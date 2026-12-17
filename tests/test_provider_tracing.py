@@ -1,4 +1,4 @@
-
+from hamilton_assistant.pricing import MODEL_PRICING, ModelPricing
 from types import SimpleNamespace
 
 import pytest
@@ -88,3 +88,41 @@ def test_failed_request_is_traced(tmp_path):
     assert records[0]["model"] == "gpt-6-luna"
     assert records[0]["status"] == "error"
     assert records[0]["latency_ms"] >= 0
+
+
+def test_provider_calculates_and_saves_request_cost(tmp_path):
+    MODEL_PRICING["test-model"] = ModelPricing(
+        input_price_per_million=2.0,
+        output_price_per_million=8.0,
+    )
+
+    try:
+        store = TraceStore(tmp_path / "traces.db")
+
+        fake_response = SimpleNamespace(
+            output_text="Test response",
+            usage=SimpleNamespace(
+                input_tokens=100_000,
+                output_tokens=50_000,
+            ),
+        )
+
+        client = FakeClient(response=fake_response)
+
+        provider = OpenAIProvider(
+            client=client,
+            model="test-model",
+            trace_store=store,
+        )
+
+        provider.generate(
+            [{"role": "user", "content": "Test question"}]
+        )
+
+        records = store.get_all()
+
+        assert len(records) == 1
+        assert records[0]["estimated_cost"] == pytest.approx(0.6)
+
+    finally:
+        del MODEL_PRICING["test-model"]

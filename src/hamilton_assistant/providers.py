@@ -1,4 +1,4 @@
-
+from hamilton_assistant.pricing import calculate_cost
 from collections.abc import Iterator
 from time import perf_counter
 from typing import Protocol
@@ -90,12 +90,18 @@ class OpenAIProvider:
             output_tokens = getattr(usage, "output_tokens", 0) or 0
 
             if self.trace_store is not None:
+                estimated_cost = calculate_cost(
+                    model=self.model,
+                    input_tokens=input_tokens,
+                    output_tokens=output_tokens,
+                )
+
                 trace = ModelTrace.create(
                     model=self.model,
                     input_tokens=input_tokens,
                     output_tokens=output_tokens,
                     latency_ms=latency_ms,
-                    estimated_cost=None,
+                    estimated_cost=estimated_cost,
                     status="success",
                 )
                 self.trace_store.save(trace)

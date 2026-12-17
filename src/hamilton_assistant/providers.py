@@ -1,4 +1,4 @@
-
+from collections.abc import Iterator
 from typing import Protocol
 
 from openai import APIConnectionError, APITimeoutError, RateLimitError
@@ -16,6 +16,8 @@ class ModelProvider(Protocol):
     def generate(self, messages: list[dict]) -> str:
         ...
 
+    def stream(self, messages: list[dict]) -> Iterator[str]:
+        ...
 
 class SimulatedLocalProvider:
     """Simulates a local model without downloading or running one."""
@@ -27,6 +29,12 @@ class SimulatedLocalProvider:
             "Simulated local response: "
             f"I received your question: {last_message}"
         )
+
+    def stream(self, messages: list[dict]) -> Iterator[str]:
+        response = self.generate(messages)
+
+        for word in response.split():
+            yield word + " "
 
 
 class OpenAIProvider:
@@ -66,3 +74,13 @@ class OpenAIProvider:
             operation,
             max_attempts=self.max_attempts,
         )
+
+    def stream(self, messages: list[dict]) -> Iterator[str]:
+        with self.client.responses.stream(
+            model=self.model,
+            input=messages,
+            max_output_tokens=self.max_output_tokens,
+        ) as stream:
+            for event in stream:
+                if event.type == "response.output_text.delta":
+                    yield event.delta

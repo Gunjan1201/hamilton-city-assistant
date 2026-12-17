@@ -1,4 +1,4 @@
-
+from types import SimpleNamespace
 import pytest
 
 import hamilton_assistant.providers as providers
@@ -161,3 +161,76 @@ def test_permanent_provider_error_is_not_retried(monkeypatch):
 
     with pytest.raises(NonRetryableError):
         provider.generate([{"role": "user", "content": "Hello"}])
+
+
+def test_simulated_local_provider_streams_chunks():
+    provider = SimulatedLocalProvider()
+
+    messages = [
+        {
+            "role": "user",
+            "content": "Hello",
+        }
+    ]
+
+    chunks = list(provider.stream(messages))
+    result = "".join(chunks)
+
+    assert len(chunks) > 1
+    assert "Simulated local response" in result
+    assert "Hello" in result
+
+
+def test_openai_provider_streams_text_deltas():
+    class FakeStream:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+        def __iter__(self):
+            yield SimpleNamespace(
+                type="response.output_text.delta",
+                delta="Hello ",
+            )
+            yield SimpleNamespace(
+                type="response.output_text.delta",
+                delta="Hamilton!",
+            )
+            yield SimpleNamespace(
+                type="response.completed",
+            )
+
+    class FakeStreamingResponses:
+        def stream(self, **kwargs):
+            assert kwargs["model"] == "test-model"
+            assert kwargs["max_output_tokens"] == 100
+            assert kwargs["input"][0]["content"] == "Hello"
+
+            return FakeStream()
+
+    class FakeStreamingClient:
+        responses = FakeStreamingResponses()
+
+        def with_options(self, **kwargs):
+            return self
+
+    provider = OpenAIProvider(
+        client=FakeStreamingClient(),
+        model="test-model",
+        max_output_tokens=100,
+    )
+
+    chunks = list(
+        provider.stream([
+            {
+                "role": "user",
+                "content": "Hello",
+            }
+        ])
+    )
+
+    assert chunks == ["Hello ", "Hamilton!"]
+    assert "".join(chunks) == "Hello Hamilton!"
+

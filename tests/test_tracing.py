@@ -83,9 +83,6 @@ def test_trace_store_saves_multiple_traces(tmp_path):
 
 
 def test_get_summary_with_multiple_traces(tmp_path):
-    from hamilton_assistant.trace_store import TraceStore
-    from hamilton_assistant.tracing import ModelTrace
-
     store = TraceStore(tmp_path / "traces.db")
 
     store.save(
@@ -123,12 +120,12 @@ def test_get_summary_with_multiple_traces(tmp_path):
     assert summary["total_input_tokens"] == 300
     assert summary["total_output_tokens"] == 150
     assert summary["total_estimated_cost"] == 0.03
-    assert summary["average_cost_per_1000_requests"] == 10.0
+    assert summary["priced_requests"] == 2
+    assert summary["unpriced_requests"] == 1
+    assert summary["average_cost_per_1000_priced_requests"] == 15.0
 
 
 def test_get_summary_with_no_traces(tmp_path):
-    from hamilton_assistant.trace_store import TraceStore
-
     store = TraceStore(tmp_path / "empty.db")
 
     summary = store.get_summary()
@@ -137,4 +134,34 @@ def test_get_summary_with_no_traces(tmp_path):
     assert summary["successful_requests"] == 0
     assert summary["failed_requests"] == 0
     assert summary["total_estimated_cost"] == 0.0
-    assert summary["average_cost_per_1000_requests"] == 0.0
+    assert summary["priced_requests"] == 0
+    assert summary["unpriced_requests"] == 0
+    assert summary["average_cost_per_1000_priced_requests"] == 0.0
+
+
+def test_get_summary_with_only_unpriced_requests(tmp_path):
+    store = TraceStore(tmp_path / "unpriced.db")
+
+    store.save(
+        ModelTrace.create(
+            model="simulated-local-model",
+            input_tokens=100,
+            output_tokens=50,
+        )
+    )
+
+    store.save(
+        ModelTrace.create(
+            model="unknown-model",
+            input_tokens=200,
+            output_tokens=100,
+        )
+    )
+
+    summary = store.get_summary()
+
+    assert summary["total_requests"] == 2
+    assert summary["priced_requests"] == 0
+    assert summary["unpriced_requests"] == 2
+    assert summary["total_estimated_cost"] == 0.0
+    assert summary["average_cost_per_1000_priced_requests"] == 0.0

@@ -73,7 +73,6 @@ class TraceStore:
 
             return [dict(row) for row in rows]
 
-    
     def get_summary(self) -> dict:
         """Return aggregate statistics for stored model requests."""
 
@@ -82,19 +81,32 @@ class TraceStore:
                 """
                 SELECT
                     COUNT(*) AS total_requests,
-                    SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END)
-                        AS successful_requests,
-                    SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END)
-                        AS failed_requests,
+
+                    SUM(
+                        CASE WHEN status = 'success'
+                        THEN 1 ELSE 0 END
+                    ) AS successful_requests,
+
+                    SUM(
+                        CASE WHEN status = 'error'
+                        THEN 1 ELSE 0 END
+                    ) AS failed_requests,
+
                     SUM(input_tokens) AS total_input_tokens,
                     SUM(output_tokens) AS total_output_tokens,
-                    SUM(estimated_cost) AS total_estimated_cost
+
+                    SUM(estimated_cost) AS total_estimated_cost,
+
+                    COUNT(estimated_cost) AS priced_requests
+
                 FROM traces
                 """
             ).fetchone()
 
         total_requests = row[0] or 0
         total_cost = row[5] or 0.0
+        priced_requests = row[6] or 0
+        unpriced_requests = total_requests - priced_requests
 
         return {
             "total_requests": total_requests,
@@ -103,10 +115,11 @@ class TraceStore:
             "total_input_tokens": row[3] or 0,
             "total_output_tokens": row[4] or 0,
             "total_estimated_cost": total_cost,
-            "average_cost_per_1000_requests": (
-                total_cost / total_requests * 1000
-                if total_requests > 0
+            "priced_requests": priced_requests,
+            "unpriced_requests": unpriced_requests,
+            "average_cost_per_1000_priced_requests": (
+                total_cost / priced_requests * 1000
+                if priced_requests > 0
                 else 0.0
             ),
         }
-

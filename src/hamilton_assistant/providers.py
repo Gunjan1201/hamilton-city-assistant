@@ -34,7 +34,11 @@ class ModelProvider(Protocol):
 class SimulatedLocalProvider:
     """Simulates a local model without downloading or running one."""
 
-    def generate(self, messages: list[dict]) -> str:
+    def __init__(self, trace_store: TraceStore | None = None):
+        self.trace_store = trace_store
+        self.model = "simulated-local-model"
+
+    def _generate_response(self, messages: list[dict]) -> str:
         last_message = messages[-1]["content"]
 
         return (
@@ -42,11 +46,52 @@ class SimulatedLocalProvider:
             f"I received your question: {last_message}"
         )
 
+    def _save_trace(
+        self,
+        messages: list[dict],
+        response: str,
+        latency_ms: float,
+    ) -> None:
+        if self.trace_store is None:
+            return
+
+        input_tokens = sum(
+            len(str(message.get("content", "")).split())
+            for message in messages
+        )
+        output_tokens = len(response.split())
+
+        trace = ModelTrace.create(
+            model=self.model,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            latency_ms=latency_ms,
+            estimated_cost=None,
+            status="success",
+        )
+
+        self.trace_store.save(trace)
+
+    def generate(self, messages: list[dict]) -> str:
+        start_time = perf_counter()
+
+        response = self._generate_response(messages)
+
+        latency_ms = (perf_counter() - start_time) * 1000
+        self._save_trace(messages, response, latency_ms)
+
+        return response
+
     def stream(self, messages: list[dict]) -> Iterator[str]:
-        response = self.generate(messages)
+        start_time = perf_counter()
+
+        response = self._generate_response(messages)
 
         for word in response.split():
             yield word + " "
+
+        latency_ms = (perf_counter() - start_time) * 1000
+        self._save_trace(messages, response, latency_ms)
 
 
 class OpenAIProvider:
@@ -197,7 +242,7 @@ def create_provider(
     """Create a provider based on the selected model configuration."""
 
     if config.provider == "local":
-        return SimulatedLocalProvider()
+        return SimulatedLocalProvider(trace_store=trace_store)
 
     if config.provider in ("openai", "cheap"):
         if client is None:

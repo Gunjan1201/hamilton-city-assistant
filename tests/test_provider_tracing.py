@@ -3,7 +3,10 @@ from types import SimpleNamespace
 import pytest
 
 from hamilton_assistant.pricing import MODEL_PRICING, ModelPricing
-from hamilton_assistant.providers import OpenAIProvider
+from hamilton_assistant.providers import (
+    OpenAIProvider,
+    SimulatedLocalProvider,
+)
 from hamilton_assistant.retry import NonRetryableError
 from hamilton_assistant.trace_store import TraceStore
 
@@ -298,3 +301,43 @@ def test_stream_works_without_trace_store():
     )
 
     assert chunks == ["Hello"]
+
+
+def test_simulated_local_request_is_traced(tmp_path):
+    store = TraceStore(tmp_path / "local.db")
+
+    provider = SimulatedLocalProvider(trace_store=store)
+
+    result = provider.generate([
+        {"role": "user", "content": "When is garbage collection?"}
+    ])
+
+    records = store.get_all()
+
+    assert "Simulated local response" in result
+    assert len(records) == 1
+    assert records[0]["model"] == "simulated-local-model"
+    assert records[0]["input_tokens"] > 0
+    assert records[0]["output_tokens"] > 0
+    assert records[0]["estimated_cost"] is None
+    assert records[0]["status"] == "success"
+
+
+def test_simulated_local_stream_is_traced(tmp_path):
+    store = TraceStore(tmp_path / "local-stream.db")
+
+    provider = SimulatedLocalProvider(trace_store=store)
+
+    chunks = list(provider.stream([
+        {"role": "user", "content": "Hello Hamilton"}
+    ]))
+
+    records = store.get_all()
+
+    assert len(chunks) > 1
+    assert len(records) == 1
+    assert records[0]["model"] == "simulated-local-model"
+    assert records[0]["input_tokens"] > 0
+    assert records[0]["output_tokens"] > 0
+    assert records[0]["estimated_cost"] is None
+    assert records[0]["status"] == "success"

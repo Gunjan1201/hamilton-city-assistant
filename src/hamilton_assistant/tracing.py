@@ -1,6 +1,6 @@
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 @dataclass(frozen=True)
@@ -24,7 +24,7 @@ class ModelTrace:
         latency_ms: float = 0.0,
         estimated_cost: float | None = None,
         status: str = "success",
-    ) -> "ModelTrace":
+    ) -> ModelTrace:
         return cls(
             model=model,
             input_tokens=input_tokens,
@@ -32,5 +32,5 @@ class ModelTrace:
             latency_ms=latency_ms,
             estimated_cost=estimated_cost,
             status=status,
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
         )

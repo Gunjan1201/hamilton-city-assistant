@@ -1,8 +1,8 @@
-from hamilton_assistant.pricing import MODEL_PRICING, ModelPricing
 from types import SimpleNamespace
 
 import pytest
 
+from hamilton_assistant.pricing import MODEL_PRICING, ModelPricing
 from hamilton_assistant.providers import OpenAIProvider
 from hamilton_assistant.retry import NonRetryableError
 from hamilton_assistant.trace_store import TraceStore

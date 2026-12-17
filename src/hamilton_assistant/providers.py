@@ -1,17 +1,17 @@
-from hamilton_assistant.pricing import calculate_cost
 from collections.abc import Iterator
 from time import perf_counter
 from typing import Protocol
 
 from openai import APIConnectionError, APITimeoutError, RateLimitError
 
+from hamilton_assistant.pricing import calculate_cost
 from hamilton_assistant.retry import (
     NonRetryableError,
     RetryableError,
     call_with_retry,
 )
-from hamilton_assistant.tracing import ModelTrace
 from hamilton_assistant.trace_store import TraceStore
+from hamilton_assistant.tracing import ModelTrace
 
 
 class ModelProvider(Protocol):

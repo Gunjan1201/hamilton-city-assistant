@@ -26,7 +26,7 @@ SEARCH_CITY_WEBSITE = {
 # Execute the requested tool.
 def run_tool(name, args):
     if name == "search_city_website":
-        query = args["query"]
+        args["query"]
 
         # Temporary simulated result.
         return {

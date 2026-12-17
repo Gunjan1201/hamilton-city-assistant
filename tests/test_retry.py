@@ -1,5 +1,4 @@
-from hamilton_assistant.retry import NonRetryableError
-from hamilton_assistant.retry import RetryableError, call_with_retry
+from hamilton_assistant.retry import NonRetryableError, RetryableError, call_with_retry
 
 
 def test_retries_after_temporary_failure():

@@ -1,7 +1,8 @@
 from types import SimpleNamespace
+
 import pytest
 
-import hamilton_assistant.providers as providers
+from hamilton_assistant import providers
 from hamilton_assistant.providers import (
     NonRetryableError,
     OpenAIProvider,

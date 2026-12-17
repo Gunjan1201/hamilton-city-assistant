@@ -2,7 +2,6 @@
 from dataclasses import dataclass
 from typing import Literal
 
-
 ProviderName = Literal["openai", "cheap", "local"]
 
 

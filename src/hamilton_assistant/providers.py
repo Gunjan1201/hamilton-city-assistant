@@ -2,8 +2,9 @@ from collections.abc import Iterator
 from time import perf_counter
 from typing import Protocol
 
-from openai import APIConnectionError, APITimeoutError, RateLimitError
+from openai import APIConnectionError, APITimeoutError, OpenAI, RateLimitError
 
+from hamilton_assistant.config import ModelConfig
 from hamilton_assistant.pricing import calculate_cost
 from hamilton_assistant.retry import (
     NonRetryableError,
@@ -130,3 +131,30 @@ class OpenAIProvider:
             for event in stream:
                 if event.type == "response.output_text.delta":
                     yield event.delta
+
+    
+def create_provider(
+    config: ModelConfig,
+    client=None,
+    trace_store: TraceStore | None = None,
+) -> ModelProvider:
+    """Create a provider based on the selected model configuration."""
+
+    if config.provider == "local":
+        return SimulatedLocalProvider()
+
+    if config.provider in ("openai", "cheap"):
+        if client is None:
+            client = OpenAI()
+
+        return OpenAIProvider(
+            client=client,
+            model=config.model,
+            max_output_tokens=config.max_output_tokens,
+            trace_store=trace_store,
+        )
+
+    raise ValueError(
+        f"Unsupported provider: {config.provider}"
+    )
+

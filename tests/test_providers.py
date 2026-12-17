@@ -3,11 +3,13 @@ from types import SimpleNamespace
 import pytest
 
 from hamilton_assistant import providers
+from hamilton_assistant.config import get_model_config
 from hamilton_assistant.providers import (
     NonRetryableError,
     OpenAIProvider,
     RetryableError,
     SimulatedLocalProvider,
+    create_provider,
 )
 
 
@@ -235,3 +237,56 @@ def test_openai_provider_streams_text_deltas():
     assert chunks == ["Hello ", "Hamilton!"]
     assert "".join(chunks) == "Hello Hamilton!"
 
+
+def test_factory_creates_simulated_local_provider():
+    config = get_model_config("local")
+
+    provider = create_provider(config)
+
+    assert isinstance(provider, SimulatedLocalProvider)
+
+
+def test_factory_creates_openai_provider():
+    client = FakeClient()
+    config = get_model_config("openai")
+
+    provider = create_provider(
+        config=config,
+        client=client,
+    )
+
+    assert isinstance(provider, OpenAIProvider)
+    assert provider.model == config.model
+    assert provider.max_output_tokens == config.max_output_tokens
+
+
+def test_factory_creates_cheap_provider():
+    client = FakeClient()
+    config = get_model_config("cheap")
+
+    provider = create_provider(
+        config=config,
+        client=client,
+    )
+
+    assert isinstance(provider, OpenAIProvider)
+    assert provider.model == config.model
+    assert provider.max_output_tokens == 250
+
+
+def test_model_config_profiles():
+    openai_config = get_model_config("openai")
+    cheap_config = get_model_config("cheap")
+    local_config = get_model_config("local")
+
+    assert openai_config.provider == "openai"
+    assert cheap_config.provider == "cheap"
+    assert local_config.provider == "local"
+
+    assert cheap_config.max_output_tokens == 250
+    assert local_config.model == "simulated-local-model"
+
+
+def test_unsupported_provider_raises_error():
+    with pytest.raises(ValueError, match="Unsupported provider"):
+        get_model_config("unsupported")

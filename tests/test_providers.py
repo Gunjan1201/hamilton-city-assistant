@@ -1,6 +1,11 @@
 
+import pytest
+
+import hamilton_assistant.providers as providers
 from hamilton_assistant.providers import (
+    NonRetryableError,
     OpenAIProvider,
+    RetryableError,
     SimulatedLocalProvider,
 )
 
@@ -21,23 +26,34 @@ def test_simulated_local_provider():
     assert "When is garbage collected?" in result
 
 
+class FakeResponse:
+    output_text = "Mocked response"
+
+
+class FakeResponses:
+    def create(self, **kwargs):
+        assert kwargs["model"] == "test-model"
+        assert kwargs["max_output_tokens"] == 100
+        assert kwargs["input"][0]["content"] == "Hello"
+
+        return FakeResponse()
+
+
+class FakeClient:
+    def __init__(self):
+        self.responses = FakeResponses()
+        self.max_retries = None
+
+    def with_options(self, **kwargs):
+        self.max_retries = kwargs["max_retries"]
+        return self
+
+
 def test_openai_provider_uses_injected_client():
-    class FakeResponse:
-        output_text = "Mocked response"
-
-    class FakeResponses:
-        def create(self, **kwargs):
-            assert kwargs["model"] == "test-model"
-            assert kwargs["max_output_tokens"] == 100
-            assert kwargs["input"][0]["content"] == "Hello"
-
-            return FakeResponse()
-
-    class FakeClient:
-        responses = FakeResponses()
+    client = FakeClient()
 
     provider = OpenAIProvider(
-        client=FakeClient(),
+        client=client,
         model="test-model",
         max_output_tokens=100,
     )
@@ -50,3 +66,98 @@ def test_openai_provider_uses_injected_client():
     ])
 
     assert result == "Mocked response"
+    assert client.max_retries == 0
+
+
+def test_openai_provider_uses_configured_retry_attempts(monkeypatch):
+    client = FakeClient()
+    captured = {}
+
+    def fake_call_with_retry(operation, max_attempts):
+        captured["max_attempts"] = max_attempts
+        return operation()
+
+    monkeypatch.setattr(
+        providers,
+        "call_with_retry",
+        fake_call_with_retry,
+    )
+
+    provider = OpenAIProvider(
+        client=client,
+        model="test-model",
+        max_output_tokens=100,
+        max_attempts=4,
+    )
+
+    provider.generate([{"role": "user", "content": "Hello"}])
+
+    assert captured["max_attempts"] == 4
+
+
+def test_retryable_provider_error_is_classified(monkeypatch):
+    class TemporaryAPIError(Exception):
+        pass
+
+    monkeypatch.setattr(
+        providers,
+        "APIConnectionError",
+        TemporaryAPIError,
+    )
+
+    class FailingResponses:
+        def create(self, **kwargs):
+            raise TemporaryAPIError("Temporary connection failure")
+
+    class FailingClient(FakeClient):
+        def __init__(self):
+            super().__init__()
+            self.responses = FailingResponses()
+
+    def execute_once(operation, max_attempts):
+        return operation()
+
+    monkeypatch.setattr(
+        providers,
+        "call_with_retry",
+        execute_once,
+    )
+
+    provider = OpenAIProvider(
+        client=FailingClient(),
+        model="test-model",
+    )
+
+    with pytest.raises(RetryableError):
+        provider.generate([{"role": "user", "content": "Hello"}])
+
+
+def test_permanent_provider_error_is_not_retried(monkeypatch):
+    class PermanentAPIError(Exception):
+        pass
+
+    class FailingResponses:
+        def create(self, **kwargs):
+            raise PermanentAPIError("Invalid request")
+
+    class FailingClient(FakeClient):
+        def __init__(self):
+            super().__init__()
+            self.responses = FailingResponses()
+
+    def execute_once(operation, max_attempts):
+        return operation()
+
+    monkeypatch.setattr(
+        providers,
+        "call_with_retry",
+        execute_once,
+    )
+
+    provider = OpenAIProvider(
+        client=FailingClient(),
+        model="test-model",
+    )
+
+    with pytest.raises(NonRetryableError):
+        provider.generate([{"role": "user", "content": "Hello"}])

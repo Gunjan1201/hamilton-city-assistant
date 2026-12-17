@@ -1,4 +1,6 @@
+
 from collections.abc import Iterator
+from time import perf_counter
 from typing import Protocol
 
 from openai import APIConnectionError, APITimeoutError, RateLimitError
@@ -8,6 +10,8 @@ from hamilton_assistant.retry import (
     RetryableError,
     call_with_retry,
 )
+from hamilton_assistant.tracing import ModelTrace
+from hamilton_assistant.trace_store import TraceStore
 
 
 class ModelProvider(Protocol):
@@ -18,6 +22,7 @@ class ModelProvider(Protocol):
 
     def stream(self, messages: list[dict]) -> Iterator[str]:
         ...
+
 
 class SimulatedLocalProvider:
     """Simulates a local model without downloading or running one."""
@@ -38,7 +43,7 @@ class SimulatedLocalProvider:
 
 
 class OpenAIProvider:
-    """Calls the OpenAI Responses API with controlled retries."""
+    """Calls the OpenAI Responses API with retries and request tracing."""
 
     def __init__(
         self,
@@ -46,23 +51,24 @@ class OpenAIProvider:
         model: str,
         max_output_tokens: int = 500,
         max_attempts: int = 3,
+        trace_store: TraceStore | None = None,
     ):
         self.client = client.with_options(max_retries=0)
         self.model = model
         self.max_output_tokens = max_output_tokens
         self.max_attempts = max_attempts
+        self.trace_store = trace_store
 
     def generate(self, messages: list[dict]) -> str:
+        start_time = perf_counter()
 
         def operation():
             try:
-                response = self.client.responses.create(
+                return self.client.responses.create(
                     model=self.model,
                     input=messages,
                     max_output_tokens=self.max_output_tokens,
                 )
-
-                return response.output_text
 
             except (RateLimitError, APITimeoutError, APIConnectionError) as error:
                 raise RetryableError(str(error)) from error
@@ -70,10 +76,44 @@ class OpenAIProvider:
             except Exception as error:
                 raise NonRetryableError(str(error)) from error
 
-        return call_with_retry(
-            operation,
-            max_attempts=self.max_attempts,
-        )
+        try:
+            response = call_with_retry(
+                operation,
+                max_attempts=self.max_attempts,
+            )
+
+            latency_ms = (perf_counter() - start_time) * 1000
+
+            usage = getattr(response, "usage", None)
+
+            input_tokens = getattr(usage, "input_tokens", 0) or 0
+            output_tokens = getattr(usage, "output_tokens", 0) or 0
+
+            if self.trace_store is not None:
+                trace = ModelTrace.create(
+                    model=self.model,
+                    input_tokens=input_tokens,
+                    output_tokens=output_tokens,
+                    latency_ms=latency_ms,
+                    estimated_cost=None,
+                    status="success",
+                )
+                self.trace_store.save(trace)
+
+            return response.output_text
+
+        except Exception:
+            latency_ms = (perf_counter() - start_time) * 1000
+
+            if self.trace_store is not None:
+                trace = ModelTrace.create(
+                    model=self.model,
+                    latency_ms=latency_ms,
+                    status="error",
+                )
+                self.trace_store.save(trace)
+
+            raise
 
     def stream(self, messages: list[dict]) -> Iterator[str]:
         with self.client.responses.stream(

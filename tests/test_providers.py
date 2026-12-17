@@ -1,4 +1,3 @@
-
 from types import SimpleNamespace
 
 import pytest
@@ -12,6 +11,7 @@ from hamilton_assistant.providers import (
     SimulatedLocalProvider,
     create_provider,
 )
+from hamilton_assistant.trace_store import TraceStore
 
 
 def test_simulated_local_provider():
@@ -299,3 +299,15 @@ def test_model_config_profiles():
 def test_unsupported_provider_raises_error():
     with pytest.raises(ValueError, match="Unsupported provider"):
         get_model_config("unsupported")
+
+def test_factory_passes_trace_store_to_local_provider(tmp_path):
+    config = get_model_config("local")
+    trace_store = TraceStore(tmp_path / "traces.db")
+
+    provider = create_provider(
+        config=config,
+        trace_store=trace_store,
+    )
+
+    assert isinstance(provider, SimulatedLocalProvider)
+    assert provider.trace_store is trace_store

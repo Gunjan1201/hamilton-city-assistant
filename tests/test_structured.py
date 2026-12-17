@@ -1,102 +1,82 @@
 
 import pytest
+from pydantic import BaseModel
 
-from hamilton_assistant.schemas import CityQuestion
-from hamilton_assistant.structured import validate_with_repair
+from hamilton_assistant.structured import generate_structured
 
 
-def test_valid_response_needs_no_repair():
-    raw_response = """
-    {
-        "category": "waste_collection",
-        "requires_official_source": true,
-        "explanation": "The question concerns garbage collection."
-    }
-    """
+class CityAnswer(BaseModel):
+    category: str
+    answer: str
 
-    def repair(raw, error):
-        raise AssertionError("Repair should not be called")
 
-    result = validate_with_repair(
-        raw_response,
-        CityQuestion,
-        repair,
+class FakeProvider:
+    def __init__(self, responses):
+        self.responses = responses
+        self.calls = []
+
+    def generate(self, messages):
+        self.calls.append(messages)
+
+        if not self.responses:
+            raise RuntimeError("No fake responses remaining")
+
+        return self.responses.pop(0)
+
+
+def test_generate_structured_returns_valid_response_without_repair():
+    provider = FakeProvider(
+        [
+            '{"category": "waste_collection", "answer": "Check the city website."}'
+        ]
     )
 
+    result = generate_structured(
+        provider,
+        [{"role": "user", "content": "When is garbage collection?"}],
+        CityAnswer,
+    )
+
+    assert isinstance(result, CityAnswer)
     assert result.category == "waste_collection"
-    assert result.requires_official_source is True
+    assert len(provider.calls) == 1
 
 
-def test_invalid_response_is_successfully_repaired():
-    raw_response = """
-    {
-        "category": "healthcare",
-        "requires_official_source": true,
-        "explanation": "Invalid category."
-    }
-    """
-
-    def repair(raw, error):
-        assert raw == raw_response
-        assert "category" in error
-
-        return """
-        {
-            "category": "other",
-            "requires_official_source": true,
-            "explanation": "The question is outside the listed categories."
-        }
-        """
-
-    result = validate_with_repair(
-        raw_response,
-        CityQuestion,
-        repair,
+def test_generate_structured_repairs_invalid_response_once():
+    provider = FakeProvider(
+        [
+            '{"category": "waste_collection"}',
+            '{"category": "waste_collection", "answer": "Check the city website."}',
+        ]
     )
 
-    assert result.category == "other"
+    result = generate_structured(
+        provider,
+        [{"role": "user", "content": "When is garbage collection?"}],
+        CityAnswer,
+    )
+
+    assert isinstance(result, CityAnswer)
+    assert result.answer == "Check the city website."
+    assert len(provider.calls) == 2
 
 
-def test_invalid_response_fails_after_one_repair():
-    raw_response = '{"category": "healthcare"}'
-    repair_calls = 0
-
-    def repair(raw, error):
-        nonlocal repair_calls
-        repair_calls += 1
-
-        return '{"category": "healthcare"}'
+def test_generate_structured_fails_after_one_invalid_repair():
+    provider = FakeProvider(
+        [
+            '{"category": "waste_collection"}',
+            '{"category": "waste_collection"}',
+        ]
+    )
 
     with pytest.raises(
         ValueError,
         match="remained invalid after one repair attempt",
     ):
-        validate_with_repair(
-            raw_response,
-            CityQuestion,
-            repair,
+        generate_structured(
+            provider,
+            [{"role": "user", "content": "When is garbage collection?"}],
+            CityAnswer,
         )
 
-    assert repair_calls == 1
-
-
-def test_invalid_json_can_be_repaired():
-    raw_response = "This is not valid JSON"
-
-    def repair(raw, error):
-        return """
-        {
-            "category": "other",
-            "requires_official_source": false,
-            "explanation": "The response was corrected."
-        }
-        """
-
-    result = validate_with_repair(
-        raw_response,
-        CityQuestion,
-        repair,
-    )
-
-    assert result.category == "other"
-    assert result.requires_official_source is False
+    assert len(provider.calls) == 2

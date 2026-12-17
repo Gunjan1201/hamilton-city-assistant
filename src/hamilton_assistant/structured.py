@@ -7,12 +7,7 @@ def validate_with_repair(
     schema: type[BaseModel],
     repair,
 ) -> BaseModel:
-    """
-    Validate model output against a Pydantic schema.
-
-    If validation fails, ask the repair function once
-    to produce corrected JSON.
-    """
+    """Validate model output and allow one repair attempt."""
 
     try:
         return schema.model_validate_json(raw_response)
@@ -30,3 +25,42 @@ def validate_with_repair(
             raise ValueError(
                 "Structured output remained invalid after one repair attempt."
             ) from repair_error
+
+
+def generate_structured(
+    provider,
+    messages: list[dict],
+    schema: type[BaseModel],
+) -> BaseModel:
+    """
+    Generate structured output through any compatible provider.
+
+    The provider must implement generate(messages).
+    """
+
+    raw_response = provider.generate(messages)
+
+    def repair(invalid_response: str, validation_error: str) -> str:
+        repair_messages = messages + [
+            {
+                "role": "assistant",
+                "content": invalid_response,
+            },
+            {
+                "role": "user",
+                "content": (
+                    "Your previous response did not match the required "
+                    "JSON schema. Correct it and return only valid JSON.\n\n"
+                    f"Required schema:\n{schema.model_json_schema()}\n\n"
+                    f"Validation errors:\n{validation_error}"
+                ),
+            },
+        ]
+
+        return provider.generate(repair_messages)
+
+    return validate_with_repair(
+        raw_response,
+        schema,
+        repair,
+    )

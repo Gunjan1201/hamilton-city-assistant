@@ -9,7 +9,6 @@ ProviderName = Literal["openai", "cheap", "local"]
 class ModelConfig:
     provider: ProviderName
     model: str
-    temperature: float = 0.2
     max_output_tokens: int = 500
 
 

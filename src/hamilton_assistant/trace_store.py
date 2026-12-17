@@ -72,3 +72,41 @@ class TraceStore:
             ).fetchall()
 
             return [dict(row) for row in rows]
+
+    
+    def get_summary(self) -> dict:
+        """Return aggregate statistics for stored model requests."""
+
+        with self._connect() as connection:
+            row = connection.execute(
+                """
+                SELECT
+                    COUNT(*) AS total_requests,
+                    SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END)
+                        AS successful_requests,
+                    SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END)
+                        AS failed_requests,
+                    SUM(input_tokens) AS total_input_tokens,
+                    SUM(output_tokens) AS total_output_tokens,
+                    SUM(estimated_cost) AS total_estimated_cost
+                FROM traces
+                """
+            ).fetchone()
+
+        total_requests = row[0] or 0
+        total_cost = row[5] or 0.0
+
+        return {
+            "total_requests": total_requests,
+            "successful_requests": row[1] or 0,
+            "failed_requests": row[2] or 0,
+            "total_input_tokens": row[3] or 0,
+            "total_output_tokens": row[4] or 0,
+            "total_estimated_cost": total_cost,
+            "average_cost_per_1000_requests": (
+                total_cost / total_requests * 1000
+                if total_requests > 0
+                else 0.0
+            ),
+        }
+

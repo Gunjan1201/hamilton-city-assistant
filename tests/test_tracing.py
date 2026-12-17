@@ -1,8 +1,8 @@
 
-from datetime import timezone
+from datetime import UTC
 
-from hamilton_assistant.tracing import ModelTrace
 from hamilton_assistant.trace_store import TraceStore
+from hamilton_assistant.tracing import ModelTrace
 
 
 def test_model_trace_create():
@@ -20,7 +20,7 @@ def test_model_trace_create():
     assert trace.latency_ms == 450.5
     assert trace.estimated_cost == 0.002
     assert trace.status == "success"
-    assert trace.created_at.tzinfo == timezone.utc
+    assert trace.created_at.tzinfo == UTC
 
 
 def test_model_trace_allows_unknown_cost():
@@ -80,3 +80,61 @@ def test_trace_store_saves_multiple_traces(tmp_path):
     assert len(records) == 2
     assert records[0]["model"] == "gpt-6-luna"
     assert records[1]["model"] == "simulated-local-model"
+
+
+def test_get_summary_with_multiple_traces(tmp_path):
+    from hamilton_assistant.trace_store import TraceStore
+    from hamilton_assistant.tracing import ModelTrace
+
+    store = TraceStore(tmp_path / "traces.db")
+
+    store.save(
+        ModelTrace.create(
+            model="test-model",
+            input_tokens=100,
+            output_tokens=50,
+            estimated_cost=0.01,
+            status="success",
+        )
+    )
+
+    store.save(
+        ModelTrace.create(
+            model="test-model",
+            input_tokens=200,
+            output_tokens=100,
+            estimated_cost=0.02,
+            status="success",
+        )
+    )
+
+    store.save(
+        ModelTrace.create(
+            model="test-model",
+            status="error",
+        )
+    )
+
+    summary = store.get_summary()
+
+    assert summary["total_requests"] == 3
+    assert summary["successful_requests"] == 2
+    assert summary["failed_requests"] == 1
+    assert summary["total_input_tokens"] == 300
+    assert summary["total_output_tokens"] == 150
+    assert summary["total_estimated_cost"] == 0.03
+    assert summary["average_cost_per_1000_requests"] == 10.0
+
+
+def test_get_summary_with_no_traces(tmp_path):
+    from hamilton_assistant.trace_store import TraceStore
+
+    store = TraceStore(tmp_path / "empty.db")
+
+    summary = store.get_summary()
+
+    assert summary["total_requests"] == 0
+    assert summary["successful_requests"] == 0
+    assert summary["failed_requests"] == 0
+    assert summary["total_estimated_cost"] == 0.0
+    assert summary["average_cost_per_1000_requests"] == 0.0

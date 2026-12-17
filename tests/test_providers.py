@@ -1,3 +1,4 @@
+
 from types import SimpleNamespace
 
 import pytest
@@ -203,6 +204,14 @@ def test_openai_provider_streams_text_deltas():
             )
             yield SimpleNamespace(
                 type="response.completed",
+            )
+
+        def get_final_response(self):
+            return SimpleNamespace(
+                usage=SimpleNamespace(
+                    input_tokens=10,
+                    output_tokens=5,
+                )
             )
 
     class FakeStreamingResponses:

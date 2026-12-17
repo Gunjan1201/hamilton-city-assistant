@@ -1,8 +1,14 @@
+
 from collections.abc import Iterator
 from time import perf_counter
 from typing import Protocol
 
-from openai import APIConnectionError, APITimeoutError, OpenAI, RateLimitError
+from openai import (
+    APIConnectionError,
+    APITimeoutError,
+    OpenAI,
+    RateLimitError,
+)
 
 from hamilton_assistant.config import ModelConfig
 from hamilton_assistant.pricing import calculate_cost
@@ -71,7 +77,11 @@ class OpenAIProvider:
                     max_output_tokens=self.max_output_tokens,
                 )
 
-            except (RateLimitError, APITimeoutError, APIConnectionError) as error:
+            except (
+                RateLimitError,
+                APITimeoutError,
+                APIConnectionError,
+            ) as error:
                 raise RetryableError(str(error)) from error
 
             except Exception as error:
@@ -105,6 +115,7 @@ class OpenAIProvider:
                     estimated_cost=estimated_cost,
                     status="success",
                 )
+
                 self.trace_store.save(trace)
 
             return response.output_text
@@ -118,21 +129,66 @@ class OpenAIProvider:
                     latency_ms=latency_ms,
                     status="error",
                 )
+
                 self.trace_store.save(trace)
 
             raise
 
     def stream(self, messages: list[dict]) -> Iterator[str]:
-        with self.client.responses.stream(
-            model=self.model,
-            input=messages,
-            max_output_tokens=self.max_output_tokens,
-        ) as stream:
-            for event in stream:
-                if event.type == "response.output_text.delta":
-                    yield event.delta
+        start_time = perf_counter()
 
-    
+        try:
+            with self.client.responses.stream(
+                model=self.model,
+                input=messages,
+                max_output_tokens=self.max_output_tokens,
+            ) as stream:
+                for event in stream:
+                    if event.type == "response.output_text.delta":
+                        yield event.delta
+
+                response = stream.get_final_response()
+
+            latency_ms = (perf_counter() - start_time) * 1000
+
+            usage = getattr(response, "usage", None)
+
+            input_tokens = getattr(usage, "input_tokens", 0) or 0
+            output_tokens = getattr(usage, "output_tokens", 0) or 0
+
+            if self.trace_store is not None:
+                estimated_cost = calculate_cost(
+                    model=self.model,
+                    input_tokens=input_tokens,
+                    output_tokens=output_tokens,
+                )
+
+                trace = ModelTrace.create(
+                    model=self.model,
+                    input_tokens=input_tokens,
+                    output_tokens=output_tokens,
+                    latency_ms=latency_ms,
+                    estimated_cost=estimated_cost,
+                    status="success",
+                )
+
+                self.trace_store.save(trace)
+
+        except Exception:
+            latency_ms = (perf_counter() - start_time) * 1000
+
+            if self.trace_store is not None:
+                trace = ModelTrace.create(
+                    model=self.model,
+                    latency_ms=latency_ms,
+                    status="error",
+                )
+
+                self.trace_store.save(trace)
+
+            raise
+
+
 def create_provider(
     config: ModelConfig,
     client=None,
@@ -157,4 +213,3 @@ def create_provider(
     raise ValueError(
         f"Unsupported provider: {config.provider}"
     )
-

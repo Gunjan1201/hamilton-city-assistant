@@ -24,7 +24,6 @@ class TraceStore:
 
     def _create_table(self):
         with self._connect() as connection:
-            # Existing model trace table.
             connection.execute(
                 """
                 CREATE TABLE IF NOT EXISTS traces (
@@ -35,12 +34,36 @@ class TraceStore:
                     latency_ms REAL NOT NULL,
                     estimated_cost REAL,
                     status TEXT NOT NULL,
-                    created_at TEXT NOT NULL
+                    created_at TEXT NOT NULL,
+                    context_trace_id TEXT
                 )
                 """
             )
 
-            # New context trace table.
+            # Migrate databases created before context_trace_id existed.
+            columns = {
+                row[1]
+                for row in connection.execute(
+                    "PRAGMA table_info(traces)"
+                ).fetchall()
+            }
+
+            if "context_trace_id" not in columns:
+                connection.execute(
+                    """
+                    ALTER TABLE traces
+                    ADD COLUMN context_trace_id TEXT
+                    """
+                )
+
+            connection.execute(
+                """
+                CREATE INDEX IF NOT EXISTS
+                idx_traces_context_trace_id
+                ON traces(context_trace_id)
+                """
+            )
+
             connection.execute(
                 """
                 CREATE TABLE IF NOT EXISTS context_traces (
@@ -58,7 +81,7 @@ class TraceStore:
             )
 
     def save(self, trace: ModelTrace) -> None:
-        """Save an existing model execution trace."""
+        """Save a model execution trace."""
 
         with self._connect() as connection:
             connection.execute(
@@ -70,9 +93,10 @@ class TraceStore:
                     latency_ms,
                     estimated_cost,
                     status,
-                    created_at
+                    created_at,
+                    context_trace_id
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     trace.model,
@@ -82,6 +106,7 @@ class TraceStore:
                     trace.estimated_cost,
                     trace.status,
                     trace.created_at.isoformat(),
+                    trace.context_trace_id,
                 ),
             )
 
@@ -130,7 +155,7 @@ class TraceStore:
             )
 
     def get_context(self, trace_id: str) -> dict | None:
-        """Retrieve a previously saved context trace by its ID."""
+        """Retrieve a context trace by its ID."""
 
         with self._connect() as connection:
             connection.row_factory = sqlite3.Row
@@ -149,8 +174,9 @@ class TraceStore:
 
         result = dict(row)
 
-        # Convert stored JSON back into Python objects.
-        result["messages"] = json.loads(result.pop("messages_json"))
+        result["messages"] = json.loads(
+            result.pop("messages_json")
+        )
         result["included_history"] = json.loads(
             result.pop("included_history_json")
         )
@@ -165,6 +191,27 @@ class TraceStore:
         )
 
         return result
+
+    def get_by_context_trace_id(
+        self,
+        context_trace_id: str,
+    ) -> list[dict]:
+        """Retrieve model traces associated with a context trace."""
+
+        with self._connect() as connection:
+            connection.row_factory = sqlite3.Row
+
+            rows = connection.execute(
+                """
+                SELECT *
+                FROM traces
+                WHERE context_trace_id = ?
+                ORDER BY id
+                """,
+                (context_trace_id,),
+            ).fetchall()
+
+            return [dict(row) for row in rows]
 
     def get_all(self) -> list[dict]:
         """Return all stored model execution traces."""

@@ -15,6 +15,7 @@ class ModelTrace:
     estimated_cost: float | None
     status: str
     created_at: datetime
+    context_trace_id: str | None = None
 
     @classmethod
     def create(
@@ -25,6 +26,7 @@ class ModelTrace:
         latency_ms: float = 0.0,
         estimated_cost: float | None = None,
         status: str = "success",
+        context_trace_id: str | None = None,
     ) -> "ModelTrace":
         return cls(
             model=model,
@@ -34,6 +36,7 @@ class ModelTrace:
             estimated_cost=estimated_cost,
             status=status,
             created_at=datetime.now(UTC),
+            context_trace_id=context_trace_id,
         )
 
 

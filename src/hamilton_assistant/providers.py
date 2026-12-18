@@ -24,10 +24,20 @@ from hamilton_assistant.tracing import ModelTrace
 class ModelProvider(Protocol):
     """Common interface for all model providers."""
 
-    def generate(self, messages: list[dict]) -> str:
+    def generate(
+        self,
+        messages: list[dict],
+        *,
+        context_trace_id: str | None = None,
+    ) -> str:
         ...
 
-    def stream(self, messages: list[dict]) -> Iterator[str]:
+    def stream(
+        self,
+        messages: list[dict],
+        *,
+        context_trace_id: str | None = None,
+    ) -> Iterator[str]:
         ...
 
 
@@ -51,6 +61,7 @@ class SimulatedLocalProvider:
         messages: list[dict],
         response: str,
         latency_ms: float,
+        context_trace_id: str | None = None,
     ) -> None:
         if self.trace_store is None:
             return
@@ -68,21 +79,37 @@ class SimulatedLocalProvider:
             latency_ms=latency_ms,
             estimated_cost=None,
             status="success",
+            context_trace_id=context_trace_id,
         )
 
         self.trace_store.save(trace)
 
-    def generate(self, messages: list[dict]) -> str:
+    def generate(
+        self,
+        messages: list[dict],
+        *,
+        context_trace_id: str | None = None,
+    ) -> str:
         start_time = perf_counter()
 
         response = self._generate_response(messages)
 
         latency_ms = (perf_counter() - start_time) * 1000
-        self._save_trace(messages, response, latency_ms)
+        self._save_trace(
+            messages,
+            response,
+            latency_ms,
+            context_trace_id,
+        )
 
         return response
 
-    def stream(self, messages: list[dict]) -> Iterator[str]:
+    def stream(
+        self,
+        messages: list[dict],
+        *,
+        context_trace_id: str | None = None,
+    ) -> Iterator[str]:
         start_time = perf_counter()
 
         response = self._generate_response(messages)
@@ -91,7 +118,12 @@ class SimulatedLocalProvider:
             yield word + " "
 
         latency_ms = (perf_counter() - start_time) * 1000
-        self._save_trace(messages, response, latency_ms)
+        self._save_trace(
+            messages,
+            response,
+            latency_ms,
+            context_trace_id,
+        )
 
 
 class OpenAIProvider:
@@ -111,7 +143,12 @@ class OpenAIProvider:
         self.max_attempts = max_attempts
         self.trace_store = trace_store
 
-    def generate(self, messages: list[dict]) -> str:
+    def generate(
+        self,
+        messages: list[dict],
+        *,
+        context_trace_id: str | None = None,
+    ) -> str:
         start_time = perf_counter()
 
         def operation():
@@ -159,6 +196,7 @@ class OpenAIProvider:
                     latency_ms=latency_ms,
                     estimated_cost=estimated_cost,
                     status="success",
+                    context_trace_id=context_trace_id,
                 )
 
                 self.trace_store.save(trace)
@@ -173,13 +211,19 @@ class OpenAIProvider:
                     model=self.model,
                     latency_ms=latency_ms,
                     status="error",
+                    context_trace_id=context_trace_id,
                 )
 
                 self.trace_store.save(trace)
 
             raise
 
-    def stream(self, messages: list[dict]) -> Iterator[str]:
+    def stream(
+        self,
+        messages: list[dict],
+        *,
+        context_trace_id: str | None = None,
+    ) -> Iterator[str]:
         start_time = perf_counter()
 
         try:
@@ -215,6 +259,7 @@ class OpenAIProvider:
                     latency_ms=latency_ms,
                     estimated_cost=estimated_cost,
                     status="success",
+                    context_trace_id=context_trace_id,
                 )
 
                 self.trace_store.save(trace)
@@ -227,6 +272,7 @@ class OpenAIProvider:
                     model=self.model,
                     latency_ms=latency_ms,
                     status="error",
+                    context_trace_id=context_trace_id,
                 )
 
                 self.trace_store.save(trace)

@@ -28,11 +28,7 @@ class ContextBudget:
 
 
 def estimate_tokens(text: str) -> int:
-    """
-    Estimate token usage using whitespace-separated words.
-
-    This is a lightweight approximation, not an actual tokenizer.
-    """
+    """Estimate token usage using whitespace-separated words."""
     if not text.strip():
         return 0
 
@@ -41,7 +37,7 @@ def estimate_tokens(text: str) -> int:
 
 @dataclass
 class ContextAssembly:
-    """Contains the assembled messages and an inclusion report."""
+    """Contains assembled messages and an inclusion report."""
 
     messages: list[dict]
     included_history: list[dict]
@@ -59,6 +55,45 @@ class ContextAssembler:
         budget.validate()
         self.budget = budget
 
+    @staticmethod
+    def _build_messages(
+        system_prompt: str,
+        history: list[dict],
+        retrieved_chunks: list[str],
+        question: str,
+        memory_summary: str | None,
+    ) -> list[dict]:
+        user_content_parts = []
+
+        if memory_summary:
+            user_content_parts.append(
+                "Conversation memory:\n" + memory_summary
+            )
+
+        if retrieved_chunks:
+            user_content_parts.append(
+                "Relevant City information:\n"
+                + "\n\n".join(retrieved_chunks)
+            )
+
+        user_content_parts.append(f"Resident question:\n{question}")
+
+        return [
+            {"role": "system", "content": system_prompt},
+            *history,
+            {
+                "role": "user",
+                "content": "\n\n".join(user_content_parts),
+            },
+        ]
+
+    @staticmethod
+    def _estimate_messages(messages: list[dict]) -> int:
+        return sum(
+            estimate_tokens(message["content"])
+            for message in messages
+        )
+
     def assemble(
         self,
         system_prompt: str,
@@ -67,7 +102,6 @@ class ContextAssembler:
         question: str,
         memory_summary: str = "",
     ) -> ContextAssembly:
-        """Select and assemble context for one model request."""
 
         if not isinstance(system_prompt, str) or not system_prompt.strip():
             raise ValueError("System prompt cannot be empty.")
@@ -98,92 +132,97 @@ class ContextAssembler:
         ):
             raise ValueError("Retrieved chunks must all be strings.")
 
-        available_tokens = self.budget.available_input_tokens
+        budget = self.budget.available_input_tokens
 
-        # System instructions and the current question are mandatory.
-        mandatory_tokens = (
-            estimate_tokens(system_prompt)
-            + estimate_tokens(question)
+        # Mandatory content must fit before optional context is considered.
+        mandatory_messages = self._build_messages(
+            system_prompt,
+            [],
+            [],
+            question,
+            None,
         )
 
-        if mandatory_tokens > available_tokens:
+        mandatory_tokens = self._estimate_messages(mandatory_messages)
+
+        if mandatory_tokens > budget:
             raise ValueError(
                 "System prompt and question exceed the available "
                 "input token budget."
             )
 
-        remaining_tokens = available_tokens - mandatory_tokens
+        included_retrieved = []
+        dropped_retrieved = []
 
-        # Select retrieved information from most relevant to least
-        # relevant. The input list is ordered least-to-most relevant.
-        selected_retrieved_reversed = []
-        dropped_retrieved_reversed = []
+        included_history = []
+        dropped_history = []
 
-        for chunk in reversed(retrieved_chunks):
-            chunk_tokens = estimate_tokens(chunk)
-
-            if chunk_tokens <= remaining_tokens:
-                selected_retrieved_reversed.append(chunk)
-                remaining_tokens -= chunk_tokens
-            else:
-                dropped_retrieved_reversed.append(chunk)
-
-        included_retrieved = list(reversed(selected_retrieved_reversed))
-        dropped_retrieved = list(reversed(dropped_retrieved_reversed))
-
-        # Include the session memory summary if budget allows.
         included_memory_summary = None
 
-        if memory_summary.strip():
-            memory_tokens = estimate_tokens(memory_summary)
+        # Priority 1: Most relevant retrieved information.
+        # Input is ordered least-to-most relevant.
+        for chunk in reversed(retrieved_chunks):
+            candidate_chunks = [chunk, *included_retrieved]
+            candidate_messages = self._build_messages(
+                system_prompt,
+                [],
+                list(reversed(candidate_chunks)),
+                question,
+                None,
+            )
 
-            if memory_tokens <= remaining_tokens:
-                included_memory_summary = memory_summary.strip()
-                remaining_tokens -= memory_tokens
-
-        # Select the newest conversation messages first.
-        selected_history_reversed = []
-        dropped_history_reversed = []
-
-        for message in reversed(history):
-            message_tokens = estimate_tokens(message["content"])
-
-            if message_tokens <= remaining_tokens:
-                selected_history_reversed.append(message)
-                remaining_tokens -= message_tokens
+            if self._estimate_messages(candidate_messages) <= budget:
+                included_retrieved = candidate_chunks
             else:
-                dropped_history_reversed.append(message)
+                dropped_retrieved.append(chunk)
 
-        included_history = list(reversed(selected_history_reversed))
-        dropped_history = list(reversed(dropped_history_reversed))
+        included_retrieved.reverse()
+        dropped_retrieved.reverse()
 
-        # Assemble the final user message.
-        user_content_parts = []
-
-        if included_memory_summary:
-            user_content_parts.append(
-                "Conversation memory:\n" + included_memory_summary
+        # Priority 2: Session memory.
+        if memory_summary.strip():
+            candidate_messages = self._build_messages(
+                system_prompt,
+                [],
+                included_retrieved,
+                question,
+                memory_summary.strip(),
             )
 
-        if included_retrieved:
-            user_content_parts.append(
-                "Relevant City information:\n"
-                + "\n\n".join(included_retrieved)
+            if self._estimate_messages(candidate_messages) <= budget:
+                included_memory_summary = memory_summary.strip()
+
+        # Priority 3: Recent conversation history.
+        # Stop at the first message that does not fit.
+        for index in range(len(history) - 1, -1, -1):
+            candidate_history = [
+                *reversed(included_history),
+                history[index],
+            ]
+
+            candidate_messages = self._build_messages(
+                system_prompt,
+                candidate_history,
+                included_retrieved,
+                question,
+                included_memory_summary,
             )
 
-        user_content_parts.append(f"Resident question:\n{question}")
+            if self._estimate_messages(candidate_messages) <= budget:
+                included_history = list(reversed(candidate_history))
+            else:
+                dropped_history = history[:index + 1]
+                break
 
-        final_user_content = "\n\n".join(user_content_parts)
-
-        messages = [
-            {"role": "system", "content": system_prompt},
-            *included_history,
-            {"role": "user", "content": final_user_content},
-        ]
-
-        estimated_input_tokens = (
-            self.budget.available_input_tokens - remaining_tokens
+        messages = self._build_messages(
+            system_prompt,
+            included_history,
+            included_retrieved,
+            question,
+            included_memory_summary,
         )
+
+        estimated_input_tokens = self._estimate_messages(messages)
 
         return ContextAssembly(
             messages=messages,

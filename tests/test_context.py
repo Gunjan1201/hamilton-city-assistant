@@ -81,7 +81,7 @@ def test_assembler_preserves_required_messages():
 def test_assembler_prioritizes_recent_history():
     assembler = ContextAssembler(
         ContextBudget(
-            max_context_tokens=11,
+            max_context_tokens=14,
             reserved_output_tokens=5,
         )
     )
@@ -106,7 +106,7 @@ def test_assembler_prioritizes_recent_history():
 def test_assembler_prioritizes_most_relevant_retrieval():
     assembler = ContextAssembler(
         ContextBudget(
-            max_context_tokens=12,
+            max_context_tokens=16,
             reserved_output_tokens=2,
         )
     )
@@ -265,3 +265,123 @@ def test_assembler_rejects_invalid_memory_summary():
             question="Hello?",
             memory_summary=123,
         )
+
+
+def test_assembler_gracefully_drops_optional_context():
+    assembler = ContextAssembler(
+        ContextBudget(
+            max_context_tokens=18,
+            reserved_output_tokens=2,
+        )
+    )
+
+    result = assembler.assemble(
+        system_prompt="system rules",
+        history=[
+            {"role": "user", "content": "old conversation contains several extra words"},
+        ],
+        retrieved_chunks=[
+            "relevant city information",
+        ],
+        question="current question",
+        memory_summary="old memory details",
+    )
+
+    # Mandatory content is preserved.
+    assert result.messages[0]["content"] == "system rules"
+    assert "current question" in result.messages[-1]["content"]
+
+    # Higher-priority retrieved information is retained.
+    assert result.included_retrieved == [
+        "relevant city information"
+    ]
+
+    # Optional information that cannot fit is dropped.
+    assert result.included_memory_summary is None
+    assert result.dropped_history == [
+        {
+            "role": "user",
+            "content": "old conversation contains several extra words",
+        }
+    ]
+
+
+def test_assembler_stops_history_at_first_oversized_message():
+    assembler = ContextAssembler(
+        ContextBudget(
+            max_context_tokens=15,
+            reserved_output_tokens=5,
+        )
+    )
+
+    history = [
+        {"role": "user", "content": "old message"},
+        {"role": "assistant", "content": "this middle message is far too large"},
+        {"role": "user", "content": "new message"},
+    ]
+
+    result = assembler.assemble(
+        system_prompt="system",
+        history=history,
+        retrieved_chunks=[],
+        question="question",
+    )
+
+    assert result.included_history == [history[2]]
+    assert result.dropped_history == history[:2]
+
+
+def test_assembler_reports_dropped_retrieved_information():
+    assembler = ContextAssembler(
+        ContextBudget(
+            max_context_tokens=15,
+            reserved_output_tokens=2,
+        )
+    )
+
+    chunks = [
+        "old city information takes many words",
+        "important garbage schedule details",
+    ]
+
+    result = assembler.assemble(
+        system_prompt="system",
+        history=[],
+        retrieved_chunks=chunks,
+        question="garbage schedule",
+    )
+
+    assert result.included_retrieved == [
+        "important garbage schedule details"
+    ]
+    assert result.dropped_retrieved == [
+        "old city information takes many words"
+    ]
+
+
+def test_assembler_never_exceeds_available_input_budget():
+    budget = ContextBudget(
+        max_context_tokens=20,
+        reserved_output_tokens=5,
+    )
+
+    assembler = ContextAssembler(budget)
+
+    result = assembler.assemble(
+        system_prompt="system instructions",
+        history=[
+            {"role": "user", "content": "previous question words"},
+            {"role": "assistant", "content": "previous answer words"},
+        ],
+        retrieved_chunks=[
+            "less relevant city information",
+            "most relevant city information",
+        ],
+        question="current resident question",
+        memory_summary="conversation memory summary",
+    )
+
+    assert (
+        result.estimated_input_tokens
+        <= budget.available_input_tokens
+    )

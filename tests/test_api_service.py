@@ -1,0 +1,53 @@
+import pytest
+
+from hamilton_assistant.api import service
+
+
+class FakeProvider:
+    """A provider used to test service configuration."""
+
+    def generate(self, messages, *, context_trace_id=None):
+        return "Test response."
+
+    def stream(self, messages, *, context_trace_id=None):
+        yield "Test response."
+
+
+def test_provider_defaults_to_local(monkeypatch):
+    monkeypatch.delenv("HAMILTON_MODEL_PROVIDER", raising=False)
+    monkeypatch.setattr(service, "load_dotenv", lambda: None)
+
+    assert service.get_provider_name() == "local"
+
+
+@pytest.mark.parametrize("provider_name", ["local", "openai", "cheap"])
+def test_provider_accepts_supported_values(monkeypatch, provider_name):
+    monkeypatch.setenv("HAMILTON_MODEL_PROVIDER", provider_name)
+    monkeypatch.setattr(service, "load_dotenv", lambda: None)
+
+    assert service.get_provider_name() == provider_name
+
+
+def test_provider_rejects_unsupported_value(monkeypatch):
+    monkeypatch.setenv("HAMILTON_MODEL_PROVIDER", "unknown")
+    monkeypatch.setattr(service, "load_dotenv", lambda: None)
+
+    with pytest.raises(ValueError, match="Unsupported HAMILTON_MODEL_PROVIDER"):
+        service.get_provider_name()
+
+
+def test_create_chat_service_uses_configured_provider(monkeypatch):
+    captured = {}
+
+    def fake_create_provider(config):
+        captured["provider"] = config.provider
+        return FakeProvider()
+
+    monkeypatch.setenv("HAMILTON_MODEL_PROVIDER", "openai")
+    monkeypatch.setattr(service, "load_dotenv", lambda: None)
+    monkeypatch.setattr(service, "create_provider", fake_create_provider)
+
+    chat_service = service.create_chat_service()
+
+    assert isinstance(chat_service, service.ChatService)
+    assert captured["provider"] == "openai"

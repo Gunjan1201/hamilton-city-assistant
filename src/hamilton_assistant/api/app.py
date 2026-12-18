@@ -1,7 +1,10 @@
+import json
+from collections.abc import Iterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI
+from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
 from hamilton_assistant.api.schemas import (
@@ -13,6 +16,7 @@ from hamilton_assistant.api.service import (
     ChatService,
     create_chat_service,
 )
+from hamilton_assistant.providers import NonRetryableError, RetryableError
 
 
 @asynccontextmanager
@@ -35,6 +39,12 @@ def get_chat_service() -> ChatService:
     """Provide the chat service to API endpoints."""
 
     return app.state.chat_service
+
+
+def format_sse(event: str, data: dict) -> str:
+    """Format a server-sent event."""
+
+    return f"event: {event}\ndata: {json.dumps(data)}\n\n"
 
 
 @app.get("/health", response_model=HealthResponse)
@@ -61,3 +71,51 @@ async def chat(
     )
 
     return ChatResponse(**result)
+
+
+@app.post("/api/v1/chat/stream")
+async def chat_stream(
+    request: ChatRequest,
+    service: Annotated[ChatService, Depends(get_chat_service)],
+) -> StreamingResponse:
+    """Stream an assistant response using server-sent events."""
+
+    def generate_events():
+        stream: Iterator[str] | None = None
+
+        try:
+            conversation_id, stream = service.stream_reply(
+                request.message,
+                request.conversation_id,
+            )
+
+            yield format_sse(
+                "start",
+                {"conversation_id": conversation_id},
+            )
+
+            for chunk in stream:
+                yield format_sse("token", {"text": chunk})
+
+            yield format_sse("done", {"status": "completed"})
+
+        except RetryableError, NonRetryableError:
+            yield format_sse(
+                "error",
+                {"message": ("The assistant could not complete this response.")},
+            )
+
+        finally:
+            if stream is not None:
+                close = getattr(stream, "close", None)
+                if close is not None:
+                    close()
+
+    return StreamingResponse(
+        generate_events(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
+    )

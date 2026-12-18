@@ -10,6 +10,9 @@ from hamilton_assistant.config import (
     get_model_config,
 )
 from hamilton_assistant.context_pipeline import ContextPipeline
+from hamilton_assistant.db.conversation_repository import (
+    ConversationRepository,
+)
 from hamilton_assistant.providers import ModelProvider, create_provider
 
 
@@ -39,29 +42,61 @@ def get_provider_name() -> ProviderName:
 
 
 class ChatService:
-    """Coordinates context preparation and model response generation."""
+    """Coordinates conversation history, persistence, and model responses."""
 
     def __init__(
         self,
         provider: ModelProvider,
         context_pipeline: ContextPipeline,
+        repository: ConversationRepository | None = None,
     ):
         self.provider = provider
         self.context_pipeline = context_pipeline
+        self.repository = repository
+
+    def _prepare_conversation(
+        self,
+        message: str,
+        conversation_id: str | None,
+    ) -> tuple[str, list[dict]]:
+        """Resolve a conversation and load its previous messages."""
+
+        if self.repository is None:
+            return conversation_id or str(uuid4()), []
+
+        if conversation_id is None:
+            conversation_id = self.repository.create_conversation()
+        elif not self.repository.conversation_exists(conversation_id):
+            raise ValueError("Conversation was not found.")
+
+        stored_history = self.repository.get_history(conversation_id)
+
+        # Only role and content are needed by the context pipeline.
+        history = [
+            {
+                "role": item["role"],
+                "content": item["content"],
+            }
+            for item in stored_history
+        ]
+
+        return conversation_id, history
 
     def reply(
         self,
         message: str,
         conversation_id: str | None = None,
     ) -> dict:
-        """Prepare context and generate one assistant response."""
+        """Load history, generate a response, and persist the completed turn."""
 
-        if not conversation_id:
-            conversation_id = str(uuid4())
+        conversation_id, history = self._prepare_conversation(
+            message,
+            conversation_id,
+        )
 
         context_result = self.context_pipeline.prepare(
             question=message,
-            history=[],
+            history=history,
             retrieved_chunks=[],
         )
 
@@ -69,6 +104,13 @@ class ChatService:
             context_result.assembly.messages,
             context_trace_id=context_result.context_trace_id,
         )
+
+        if self.repository is not None:
+            self.repository.save_turn(
+                conversation_id=conversation_id,
+                user_message=message,
+                assistant_message=answer,
+            )
 
         return {
             "conversation_id": conversation_id,
@@ -81,27 +123,72 @@ class ChatService:
         message: str,
         conversation_id: str | None = None,
     ) -> tuple[str, Iterator[str]]:
-        """Prepare a conversation and return its response stream."""
+        """Stream a response and persist the completed or interrupted turn."""
 
-        if not conversation_id:
-            conversation_id = str(uuid4())
+        conversation_id, history = self._prepare_conversation(
+            message,
+            conversation_id,
+        )
 
         context_result = self.context_pipeline.prepare(
             question=message,
-            history=[],
+            history=history,
             retrieved_chunks=[],
         )
 
-        stream = self.provider.stream(
+        provider_stream = self.provider.stream(
             context_result.assembly.messages,
             context_trace_id=context_result.context_trace_id,
         )
 
-        return conversation_id, stream
+        if self.repository is None:
+            return conversation_id, provider_stream
+
+        def persisted_stream() -> Iterator[str]:
+            chunks: list[str] = []
+            completed = False
+
+            try:
+                for chunk in provider_stream:
+                    chunks.append(chunk)
+                    yield chunk
+
+                completed = True
+
+            finally:
+                try:
+                    assistant_message = "".join(chunks)
+
+                    if completed:
+                        if assistant_message:
+                            self.repository.save_turn(
+                                conversation_id=conversation_id,
+                                user_message=message,
+                                assistant_message=assistant_message,
+                            )
+                        else:
+                            self.repository.save_message(
+                                conversation_id=conversation_id,
+                                role="user",
+                                content=message,
+                            )
+                    else:
+                        self.repository.save_streamed_turn(
+                            conversation_id=conversation_id,
+                            user_message=message,
+                            assistant_message=assistant_message,
+                        )
+
+                finally:
+                    close = getattr(provider_stream, "close", None)
+                    if close is not None:
+                        close()
+
+        return conversation_id, persisted_stream()
 
 
 def create_chat_service() -> ChatService:
-    """Create the chat service using the configured provider."""
+    """Create the chat service using the configured provider and database."""
 
     provider_name = get_provider_name()
     model_config = get_model_config(provider_name)
@@ -111,7 +198,10 @@ def create_chat_service() -> ChatService:
         environment="development",
     )
 
+    repository = ConversationRepository()
+
     return ChatService(
         provider=provider,
         context_pipeline=context_pipeline,
+        repository=repository,
     )

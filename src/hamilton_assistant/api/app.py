@@ -3,7 +3,7 @@ from collections.abc import Iterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
@@ -64,11 +64,17 @@ async def chat(
 ) -> ChatResponse:
     """Generate an assistant response for a resident's message."""
 
-    result = await run_in_threadpool(
-        service.reply,
-        request.message,
-        request.conversation_id,
-    )
+    try:
+        result = await run_in_threadpool(
+            service.reply,
+            request.message,
+            request.conversation_id,
+        )
+    except ValueError as error:
+        raise HTTPException(
+            status_code=404,
+            detail=str(error),
+        ) from error
 
     return ChatResponse(**result)
 
@@ -98,6 +104,12 @@ async def chat_stream(
                 yield format_sse("token", {"text": chunk})
 
             yield format_sse("done", {"status": "completed"})
+
+        except ValueError:
+            yield format_sse(
+                "error",
+                {"message": "The requested conversation was not found."},
+            )
 
         except RetryableError, NonRetryableError:
             yield format_sse(

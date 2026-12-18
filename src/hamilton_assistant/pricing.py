@@ -9,7 +9,12 @@ class ModelPricing:
     output_price_per_million: float
 
 
-MODEL_PRICING: dict[str, ModelPricing] = {}
+MODEL_PRICING: dict[str, ModelPricing] = {
+    "gpt-6-luna": ModelPricing(
+        input_price_per_million=0.10,
+        output_price_per_million=0.50,
+    ),
+}
 
 
 def calculate_cost(
@@ -23,13 +28,13 @@ def calculate_cost(
     Returns None when pricing is not configured.
     """
 
+    if input_tokens < 0 or output_tokens < 0:
+        raise ValueError("Token counts cannot be negative.")
+
     pricing = MODEL_PRICING.get(model)
 
     if pricing is None:
         return None
-
-    if input_tokens < 0 or output_tokens < 0:
-        raise ValueError("Token counts cannot be negative.")
 
     input_cost = (input_tokens * pricing.input_price_per_million) / 1_000_000
 

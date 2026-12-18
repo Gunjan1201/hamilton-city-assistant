@@ -8,20 +8,41 @@ from hamilton_assistant.pricing import (
 
 
 def test_calculate_cost():
-    MODEL_PRICING["test-model"] = ModelPricing(
+    pricing = ModelPricing(
         input_price_per_million=2.0,
         output_price_per_million=8.0,
     )
 
-    cost = calculate_cost(
-        model="test-model",
-        input_tokens=100_000,
-        output_tokens=50_000,
+    assert (
+        calculate_cost(
+            model="test-model",
+            input_tokens=100_000,
+            output_tokens=50_000,
+        )
+        is None
     )
 
-    assert cost == pytest.approx(0.6)
+    MODEL_PRICING["test-model"] = pricing
 
-    del MODEL_PRICING["test-model"]
+    try:
+        cost = calculate_cost(
+            model="test-model",
+            input_tokens=100_000,
+            output_tokens=50_000,
+        )
+        assert cost == pytest.approx(0.6)
+    finally:
+        del MODEL_PRICING["test-model"]
+
+
+def test_gpt_6_luna_pricing():
+    cost = calculate_cost(
+        model="gpt-6-luna",
+        input_tokens=100_000,
+        output_tokens=10_000,
+    )
+
+    assert cost == pytest.approx(0.015)
 
 
 def test_unknown_model_returns_none():
@@ -36,16 +57,9 @@ def test_unknown_model_returns_none():
 
 
 def test_negative_token_count_raises_error():
-    MODEL_PRICING["test-model"] = ModelPricing(
-        input_price_per_million=2.0,
-        output_price_per_million=8.0,
-    )
-
     with pytest.raises(ValueError, match="cannot be negative"):
         calculate_cost(
-            model="test-model",
+            model="gpt-6-luna",
             input_tokens=-100,
             output_tokens=50,
         )
-
-    del MODEL_PRICING["test-model"]

@@ -63,7 +63,7 @@ def test_successful_request_is_traced(tmp_path):
     assert records[0]["input_tokens"] == 120
     assert records[0]["output_tokens"] == 45
     assert records[0]["latency_ms"] >= 0
-    assert records[0]["estimated_cost"] is None
+    assert records[0]["estimated_cost"] == pytest.approx(0.0000345)
     assert records[0]["status"] == "success"
 
 

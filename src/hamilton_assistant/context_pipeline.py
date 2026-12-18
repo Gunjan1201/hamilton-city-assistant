@@ -14,18 +14,21 @@ from hamilton_assistant.session_memory import (
     SessionMemory,
     SessionMemoryManager,
 )
+from hamilton_assistant.trace_store import TraceStore
+from hamilton_assistant.tracing import ContextTrace
 
 
 @dataclass
 class ContextPipelineResult:
-    """Contains the assembled context and session memory information."""
+    """Contains assembled context, memory, and tracing information."""
 
     assembly: ContextAssembly
     session_memory: SessionMemory
+    context_trace_id: str | None = None
 
 
 class ContextPipeline:
-    """Coordinates prompt loading, session memory, and context assembly."""
+    """Coordinates prompt loading, memory, context assembly, and tracing."""
 
     def __init__(
         self,
@@ -33,9 +36,11 @@ class ContextPipeline:
         city_name: str = "Hamilton",
         budget: ContextBudget | None = None,
         max_recent_messages: int = 6,
+        trace_store: TraceStore | None = None,
     ):
         self.environment = environment
         self.city_name = city_name
+        self.trace_store = trace_store
 
         self.prompt_registry = PromptRegistry()
 
@@ -54,7 +59,7 @@ class ContextPipeline:
         retrieved_chunks: list[str],
         existing_summary: str = "",
     ) -> ContextPipelineResult:
-        """Prepare the complete context for one model request."""
+        """Prepare and optionally trace the context for one request."""
 
         # Load the appropriate system prompt.
         system_prompt = self.prompt_registry.get_prompt(
@@ -77,7 +82,16 @@ class ContextPipeline:
             memory_summary=session_memory.summary,
         )
 
+        context_trace_id = None
+
+        # Save the completed context if tracing is enabled.
+        if self.trace_store is not None:
+            context_trace = ContextTrace.create(assembly)
+            self.trace_store.save_context(context_trace)
+            context_trace_id = context_trace.trace_id
+
         return ContextPipelineResult(
             assembly=assembly,
             session_memory=session_memory,
+            context_trace_id=context_trace_id,
         )

@@ -1,15 +1,17 @@
 
+import json
 import sqlite3
 from pathlib import Path
 
-from hamilton_assistant.tracing import ModelTrace
+from hamilton_assistant.tracing import ContextTrace, ModelTrace
 
 
 class TraceStore:
-    """Persists model request traces in a SQLite database."""
+    """Persists model and context traces in a SQLite database."""
 
     def __init__(self, database_path: str | Path):
         self.database_path = Path(database_path)
+
         self.database_path.parent.mkdir(
             parents=True,
             exist_ok=True,
@@ -22,6 +24,7 @@ class TraceStore:
 
     def _create_table(self):
         with self._connect() as connection:
+            # Existing model trace table.
             connection.execute(
                 """
                 CREATE TABLE IF NOT EXISTS traces (
@@ -37,7 +40,26 @@ class TraceStore:
                 """
             )
 
+            # New context trace table.
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS context_traces (
+                    trace_id TEXT PRIMARY KEY,
+                    messages_json TEXT NOT NULL,
+                    included_history_json TEXT NOT NULL,
+                    dropped_history_json TEXT NOT NULL,
+                    included_retrieved_json TEXT NOT NULL,
+                    dropped_retrieved_json TEXT NOT NULL,
+                    included_memory_summary TEXT,
+                    estimated_input_tokens INTEGER NOT NULL,
+                    created_at TEXT NOT NULL
+                )
+                """
+            )
+
     def save(self, trace: ModelTrace) -> None:
+        """Save an existing model execution trace."""
+
         with self._connect() as connection:
             connection.execute(
                 """
@@ -63,7 +85,90 @@ class TraceStore:
                 ),
             )
 
+    def save_context(self, trace: ContextTrace) -> None:
+        """Save the complete context assembled for a request."""
+
+        with self._connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO context_traces (
+                    trace_id,
+                    messages_json,
+                    included_history_json,
+                    dropped_history_json,
+                    included_retrieved_json,
+                    dropped_retrieved_json,
+                    included_memory_summary,
+                    estimated_input_tokens,
+                    created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    trace.trace_id,
+                    json.dumps(trace.messages, ensure_ascii=False),
+                    json.dumps(
+                        trace.included_history,
+                        ensure_ascii=False,
+                    ),
+                    json.dumps(
+                        trace.dropped_history,
+                        ensure_ascii=False,
+                    ),
+                    json.dumps(
+                        trace.included_retrieved,
+                        ensure_ascii=False,
+                    ),
+                    json.dumps(
+                        trace.dropped_retrieved,
+                        ensure_ascii=False,
+                    ),
+                    trace.included_memory_summary,
+                    trace.estimated_input_tokens,
+                    trace.created_at.isoformat(),
+                ),
+            )
+
+    def get_context(self, trace_id: str) -> dict | None:
+        """Retrieve a previously saved context trace by its ID."""
+
+        with self._connect() as connection:
+            connection.row_factory = sqlite3.Row
+
+            row = connection.execute(
+                """
+                SELECT *
+                FROM context_traces
+                WHERE trace_id = ?
+                """,
+                (trace_id,),
+            ).fetchone()
+
+        if row is None:
+            return None
+
+        result = dict(row)
+
+        # Convert stored JSON back into Python objects.
+        result["messages"] = json.loads(result.pop("messages_json"))
+        result["included_history"] = json.loads(
+            result.pop("included_history_json")
+        )
+        result["dropped_history"] = json.loads(
+            result.pop("dropped_history_json")
+        )
+        result["included_retrieved"] = json.loads(
+            result.pop("included_retrieved_json")
+        )
+        result["dropped_retrieved"] = json.loads(
+            result.pop("dropped_retrieved_json")
+        )
+
+        return result
+
     def get_all(self) -> list[dict]:
+        """Return all stored model execution traces."""
+
         with self._connect() as connection:
             connection.row_factory = sqlite3.Row
 

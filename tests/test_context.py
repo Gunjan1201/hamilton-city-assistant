@@ -216,3 +216,52 @@ def test_assembler_rejects_mandatory_content_over_budget():
             retrieved_chunks=[],
             question="four five six",
         )
+
+
+def test_assembler_includes_memory_summary():
+    assembler = ContextAssembler(ContextBudget())
+
+    result = assembler.assemble(
+        system_prompt="System instructions",
+        history=[],
+        retrieved_chunks=[],
+        question="What about my previous question?",
+        memory_summary="Resident previously asked about recycling.",
+    )
+
+    assert result.included_memory_summary == (
+        "Resident previously asked about recycling."
+    )
+    assert "Conversation memory:" in result.messages[-1]["content"]
+
+
+def test_assembler_drops_memory_summary_when_budget_is_insufficient():
+    assembler = ContextAssembler(
+        ContextBudget(
+            max_context_tokens=8,
+            reserved_output_tokens=2,
+        )
+    )
+
+    result = assembler.assemble(
+        system_prompt="one two",
+        history=[],
+        retrieved_chunks=[],
+        question="three four",
+        memory_summary="five six seven",
+    )
+
+    assert result.included_memory_summary is None
+
+
+def test_assembler_rejects_invalid_memory_summary():
+    assembler = ContextAssembler(ContextBudget())
+
+    with pytest.raises(ValueError):
+        assembler.assemble(
+            system_prompt="System instructions",
+            history=[],
+            retrieved_chunks=[],
+            question="Hello?",
+            memory_summary=123,
+        )

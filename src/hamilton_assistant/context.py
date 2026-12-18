@@ -33,7 +33,6 @@ def estimate_tokens(text: str) -> int:
 
     This is a lightweight approximation, not an actual tokenizer.
     """
-
     if not text.strip():
         return 0
 
@@ -49,6 +48,7 @@ class ContextAssembly:
     dropped_history: list[dict]
     included_retrieved: list[str]
     dropped_retrieved: list[str]
+    included_memory_summary: str | None
     estimated_input_tokens: int
 
 
@@ -65,25 +65,37 @@ class ContextAssembler:
         history: list[dict],
         retrieved_chunks: list[str],
         question: str,
+        memory_summary: str = "",
     ) -> ContextAssembly:
         """Select and assemble context for one model request."""
 
-        if not system_prompt.strip():
+        if not isinstance(system_prompt, str) or not system_prompt.strip():
             raise ValueError("System prompt cannot be empty.")
 
-        if not question.strip():
+        if not isinstance(question, str) or not question.strip():
             raise ValueError("Question cannot be empty.")
 
+        if not isinstance(memory_summary, str):
+            raise ValueError("Memory summary must be a string.")
+
+        if not isinstance(history, list):
+            raise ValueError("History must be a list.")
+
         for message in history:
-            if message.get("role") not in ("user", "assistant"):
+            if (
+                not isinstance(message, dict)
+                or message.get("role") not in ("user", "assistant")
+                or not isinstance(message.get("content"), str)
+                or not message["content"].strip()
+            ):
                 raise ValueError(
-                    "History messages must have user or assistant roles."
+                    "History messages must have valid user or assistant "
+                    "roles and non-empty text content."
                 )
 
-            if not isinstance(message.get("content"), str):
-                raise ValueError("History message content must be text.")
-
-        if not all(isinstance(chunk, str) for chunk in retrieved_chunks):
+        if not isinstance(retrieved_chunks, list) or not all(
+            isinstance(chunk, str) for chunk in retrieved_chunks
+        ):
             raise ValueError("Retrieved chunks must all be strings.")
 
         available_tokens = self.budget.available_input_tokens
@@ -116,12 +128,18 @@ class ContextAssembler:
             else:
                 dropped_retrieved_reversed.append(chunk)
 
-        included_retrieved = list(
-            reversed(selected_retrieved_reversed)
-        )
-        dropped_retrieved = list(
-            reversed(dropped_retrieved_reversed)
-        )
+        included_retrieved = list(reversed(selected_retrieved_reversed))
+        dropped_retrieved = list(reversed(dropped_retrieved_reversed))
+
+        # Include the session memory summary if budget allows.
+        included_memory_summary = None
+
+        if memory_summary.strip():
+            memory_tokens = estimate_tokens(memory_summary)
+
+            if memory_tokens <= remaining_tokens:
+                included_memory_summary = memory_summary.strip()
+                remaining_tokens -= memory_tokens
 
         # Select the newest conversation messages first.
         selected_history_reversed = []
@@ -139,9 +157,13 @@ class ContextAssembler:
         included_history = list(reversed(selected_history_reversed))
         dropped_history = list(reversed(dropped_history_reversed))
 
-        # Keep the strongest retrieved information immediately
-        # before the resident's current question.
+        # Assemble the final user message.
         user_content_parts = []
+
+        if included_memory_summary:
+            user_content_parts.append(
+                "Conversation memory:\n" + included_memory_summary
+            )
 
         if included_retrieved:
             user_content_parts.append(
@@ -149,9 +171,7 @@ class ContextAssembler:
                 + "\n\n".join(included_retrieved)
             )
 
-        user_content_parts.append(
-            f"Resident question:\n{question}"
-        )
+        user_content_parts.append(f"Resident question:\n{question}")
 
         final_user_content = "\n\n".join(user_content_parts)
 
@@ -171,5 +191,6 @@ class ContextAssembler:
             dropped_history=dropped_history,
             included_retrieved=included_retrieved,
             dropped_retrieved=dropped_retrieved,
+            included_memory_summary=included_memory_summary,
             estimated_input_tokens=estimated_input_tokens,
         )

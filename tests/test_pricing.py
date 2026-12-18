@@ -1,4 +1,3 @@
-
 import pytest
 
 from hamilton_assistant.pricing import (
@@ -26,11 +25,14 @@ def test_calculate_cost():
 
 
 def test_unknown_model_returns_none():
-    assert calculate_cost(
-        model="unknown-model",
-        input_tokens=100,
-        output_tokens=50,
-    ) is None
+    assert (
+        calculate_cost(
+            model="unknown-model",
+            input_tokens=100,
+            output_tokens=50,
+        )
+        is None
+    )
 
 
 def test_negative_token_count_raises_error():

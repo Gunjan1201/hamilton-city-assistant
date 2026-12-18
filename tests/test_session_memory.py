@@ -1,4 +1,3 @@
-
 import pytest
 
 from hamilton_assistant.session_memory import (
@@ -59,9 +58,7 @@ def test_preserves_existing_summary():
         existing_summary="Resident previously asked about waste collection.",
     )
 
-    assert memory.summary == (
-        "Resident previously asked about waste collection."
-    )
+    assert memory.summary == ("Resident previously asked about waste collection.")
 
 
 def test_handles_short_conversation():
@@ -82,15 +79,13 @@ def test_rejects_invalid_history_message():
     manager = SessionMemoryManager()
 
     with pytest.raises(ValueError):
-        manager.prepare([
-            {"role": "system", "content": "Unexpected instruction"}
-        ])
+        manager.prepare([{"role": "system", "content": "Unexpected instruction"}])
 
 
 def test_rejects_non_string_summary():
     manager = SessionMemoryManager()
 
-    with pytest.raises(ValueError):
+    with pytest.raises(TypeError):
         manager.prepare([], existing_summary=123)
 
 
@@ -98,9 +93,7 @@ class FakeMemorySummarizer:
     """Deterministic summarizer for testing without API calls."""
 
     def summarize(self, existing_summary, messages):
-        conversation = " ".join(
-            message["content"] for message in messages
-        )
+        conversation = " ".join(message["content"] for message in messages)
 
         if existing_summary:
             return f"{existing_summary} {conversation}"
@@ -126,8 +119,7 @@ def test_compresses_older_messages():
     )
 
     assert compressed.summary == (
-        "I need garbage collection information. "
-        "Check the City collection schedule."
+        "I need garbage collection information. Check the City collection schedule."
     )
     assert compressed.recent_messages == history[-2:]
     assert compressed.messages_to_summarize == []
@@ -149,9 +141,7 @@ def test_compression_preserves_existing_summary():
         FakeMemorySummarizer(),
     )
 
-    assert compressed.summary.startswith(
-        "Resident previously asked about recycling."
-    )
+    assert compressed.summary.startswith("Resident previously asked about recycling.")
     assert "garbage collection" in compressed.summary
 
 
@@ -182,10 +172,12 @@ def test_compression_does_not_call_summarizer_without_older_messages():
 def test_rejects_summarizer_without_summarize_method():
     manager = SessionMemoryManager(max_recent_messages=1)
 
-    memory = manager.prepare([
-        {"role": "user", "content": "Older message"},
-        {"role": "assistant", "content": "Recent message"},
-    ])
+    memory = manager.prepare(
+        [
+            {"role": "user", "content": "Older message"},
+            {"role": "assistant", "content": "Recent message"},
+        ]
+    )
 
     with pytest.raises(ValueError):
         manager.compress(memory, object())
@@ -198,10 +190,12 @@ def test_rejects_empty_summarizer_result():
 
     manager = SessionMemoryManager(max_recent_messages=1)
 
-    memory = manager.prepare([
-        {"role": "user", "content": "Older message"},
-        {"role": "assistant", "content": "Recent message"},
-    ])
+    memory = manager.prepare(
+        [
+            {"role": "user", "content": "Older message"},
+            {"role": "assistant", "content": "Recent message"},
+        ]
+    )
 
     with pytest.raises(ValueError):
         manager.compress(memory, EmptySummarizer())

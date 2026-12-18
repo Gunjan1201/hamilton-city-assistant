@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass
 
 
@@ -32,12 +31,8 @@ def calculate_cost(
     if input_tokens < 0 or output_tokens < 0:
         raise ValueError("Token counts cannot be negative.")
 
-    input_cost = (
-        input_tokens * pricing.input_price_per_million
-    ) / 1_000_000
+    input_cost = (input_tokens * pricing.input_price_per_million) / 1_000_000
 
-    output_cost = (
-        output_tokens * pricing.output_price_per_million
-    ) / 1_000_000
+    output_cost = (output_tokens * pricing.output_price_per_million) / 1_000_000
 
     return input_cost + output_cost

@@ -62,12 +62,14 @@ def test_openai_provider_uses_injected_client():
         max_output_tokens=100,
     )
 
-    result = provider.generate([
-        {
-            "role": "user",
-            "content": "Hello",
-        }
-    ])
+    result = provider.generate(
+        [
+            {
+                "role": "user",
+                "content": "Hello",
+            }
+        ]
+    )
 
     assert result == "Mocked response"
     assert client.max_retries == 0
@@ -235,12 +237,14 @@ def test_openai_provider_streams_text_deltas():
     )
 
     chunks = list(
-        provider.stream([
-            {
-                "role": "user",
-                "content": "Hello",
-            }
-        ])
+        provider.stream(
+            [
+                {
+                    "role": "user",
+                    "content": "Hello",
+                }
+            ]
+        )
     )
 
     assert chunks == ["Hello ", "Hamilton!"]
@@ -299,6 +303,7 @@ def test_model_config_profiles():
 def test_unsupported_provider_raises_error():
     with pytest.raises(ValueError, match="Unsupported provider"):
         get_model_config("unsupported")
+
 
 def test_factory_passes_trace_store_to_local_provider(tmp_path):
     config = get_model_config("local")

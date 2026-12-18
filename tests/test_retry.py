@@ -52,6 +52,7 @@ def test_stops_after_max_attempts():
 
     assert attempts == 3
 
+
 def test_does_not_retry_permanent_errors():
     attempts = 0
 
@@ -72,6 +73,7 @@ def test_does_not_retry_permanent_errors():
         raise AssertionError("Expected NonRetryableError")
 
     assert attempts == 1
+
 
 def test_respects_retry_after():
     attempts = 0
@@ -99,6 +101,7 @@ def test_respects_retry_after():
     assert result == "Success"
     assert attempts == 2
     assert delays == [5]
+
 
 def test_retry_after_respects_max_delay():
     attempts = 0

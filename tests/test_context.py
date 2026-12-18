@@ -1,4 +1,3 @@
-
 import pytest
 
 from hamilton_assistant.context import (
@@ -73,9 +72,7 @@ def test_assembler_preserves_required_messages():
 
     assert result.messages[0]["role"] == "system"
     assert result.messages[-1]["role"] == "user"
-    assert "When is garbage collected?" in (
-        result.messages[-1]["content"]
-    )
+    assert "When is garbage collected?" in (result.messages[-1]["content"])
 
 
 def test_assembler_prioritizes_recent_history():
@@ -124,9 +121,7 @@ def test_assembler_prioritizes_most_relevant_retrieval():
         question="Garbage collection schedule?",
     )
 
-    assert result.included_retrieved == [
-        "most relevant information"
-    ]
+    assert result.included_retrieved == ["most relevant information"]
 
     assert result.dropped_retrieved == chunks[:2]
 
@@ -181,9 +176,7 @@ def test_assembler_rejects_invalid_history_role():
     with pytest.raises(ValueError):
         assembler.assemble(
             system_prompt="System instructions",
-            history=[
-                {"role": "system", "content": "Unexpected instruction"}
-            ],
+            history=[{"role": "system", "content": "Unexpected instruction"}],
             retrieved_chunks=[],
             question="Hello?",
         )
@@ -192,7 +185,7 @@ def test_assembler_rejects_invalid_history_role():
 def test_assembler_rejects_invalid_retrieved_chunks():
     assembler = ContextAssembler(ContextBudget())
 
-    with pytest.raises(ValueError):
+    with pytest.raises(TypeError):
         assembler.assemble(
             system_prompt="System instructions",
             history=[],
@@ -257,7 +250,7 @@ def test_assembler_drops_memory_summary_when_budget_is_insufficient():
 def test_assembler_rejects_invalid_memory_summary():
     assembler = ContextAssembler(ContextBudget())
 
-    with pytest.raises(ValueError):
+    with pytest.raises(TypeError):
         assembler.assemble(
             system_prompt="System instructions",
             history=[],
@@ -278,7 +271,10 @@ def test_assembler_gracefully_drops_optional_context():
     result = assembler.assemble(
         system_prompt="system rules",
         history=[
-            {"role": "user", "content": "old conversation contains several extra words"},
+            {
+                "role": "user",
+                "content": "old conversation contains several extra words",
+            },
         ],
         retrieved_chunks=[
             "relevant city information",
@@ -292,9 +288,7 @@ def test_assembler_gracefully_drops_optional_context():
     assert "current question" in result.messages[-1]["content"]
 
     # Higher-priority retrieved information is retained.
-    assert result.included_retrieved == [
-        "relevant city information"
-    ]
+    assert result.included_retrieved == ["relevant city information"]
 
     # Optional information that cannot fit is dropped.
     assert result.included_memory_summary is None
@@ -351,12 +345,8 @@ def test_assembler_reports_dropped_retrieved_information():
         question="garbage schedule",
     )
 
-    assert result.included_retrieved == [
-        "important garbage schedule details"
-    ]
-    assert result.dropped_retrieved == [
-        "old city information takes many words"
-    ]
+    assert result.included_retrieved == ["important garbage schedule details"]
+    assert result.dropped_retrieved == ["old city information takes many words"]
 
 
 def test_assembler_never_exceeds_available_input_budget():
@@ -381,7 +371,4 @@ def test_assembler_never_exceeds_available_input_budget():
         memory_summary="conversation memory summary",
     )
 
-    assert (
-        result.estimated_input_tokens
-        <= budget.available_input_tokens
-    )
+    assert result.estimated_input_tokens <= budget.available_input_tokens

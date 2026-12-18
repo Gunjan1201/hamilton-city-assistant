@@ -1,4 +1,3 @@
-
 from collections.abc import Iterator
 from time import perf_counter
 from typing import Protocol
@@ -29,16 +28,14 @@ class ModelProvider(Protocol):
         messages: list[dict],
         *,
         context_trace_id: str | None = None,
-    ) -> str:
-        ...
+    ) -> str: ...
 
     def stream(
         self,
         messages: list[dict],
         *,
         context_trace_id: str | None = None,
-    ) -> Iterator[str]:
-        ...
+    ) -> Iterator[str]: ...
 
 
 class SimulatedLocalProvider:
@@ -51,10 +48,7 @@ class SimulatedLocalProvider:
     def _generate_response(self, messages: list[dict]) -> str:
         last_message = messages[-1]["content"]
 
-        return (
-            "Simulated local response: "
-            f"I received your question: {last_message}"
-        )
+        return f"Simulated local response: I received your question: {last_message}"
 
     def _save_trace(
         self,
@@ -67,8 +61,7 @@ class SimulatedLocalProvider:
             return
 
         input_tokens = sum(
-            len(str(message.get("content", "")).split())
-            for message in messages
+            len(str(message.get("content", "")).split()) for message in messages
         )
         output_tokens = len(response.split())
 
@@ -301,6 +294,4 @@ def create_provider(
             trace_store=trace_store,
         )
 
-    raise ValueError(
-        f"Unsupported provider: {config.provider}"
-    )
+    raise ValueError(f"Unsupported provider: {config.provider}")

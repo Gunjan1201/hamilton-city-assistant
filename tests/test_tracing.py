@@ -1,4 +1,3 @@
-
 from datetime import UTC
 
 from hamilton_assistant.trace_store import TraceStore

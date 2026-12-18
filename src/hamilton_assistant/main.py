@@ -1,4 +1,3 @@
-
 import os
 
 import openai
@@ -31,10 +30,12 @@ while True:
         print("Conversation ended.")
         break
 
-    messages.append({
-        "role": "user",
-        "content": user_message,
-    })
+    messages.append(
+        {
+            "role": "user",
+            "content": user_message,
+        }
+    )
 
     try:
         response = client.responses.create(
@@ -47,15 +48,14 @@ while True:
 
         print(f"\nAssistant: {assistant_message}\n")
 
-        messages.append({
-            "role": "assistant",
-            "content": assistant_message,
-        })
-
-        print(
-            f"Tokens used in this request: "
-            f"{response.usage.total_tokens}\n"
+        messages.append(
+            {
+                "role": "assistant",
+                "content": assistant_message,
+            }
         )
+
+        print(f"Tokens used in this request: {response.usage.total_tokens}\n")
 
     except openai.APITimeoutError:
         messages.pop()
@@ -75,7 +75,4 @@ while True:
 
     except openai.APIStatusError as error:
         messages.pop()
-        print(
-            f"API returned an error. "
-            f"Status code: {error.status_code}\n"
-        )
+        print(f"API returned an error. Status code: {error.status_code}\n")

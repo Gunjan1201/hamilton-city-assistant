@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -41,10 +40,10 @@ class SessionMemoryManager:
         """Separate recent messages from older messages."""
 
         if not isinstance(history, list):
-            raise ValueError("Conversation history must be a list.")
+            raise TypeError("Conversation history must be a list.")
 
         if not isinstance(existing_summary, str):
-            raise ValueError("Existing summary must be a string.")
+            raise TypeError("Existing summary must be a string.")
 
         if any(
             not isinstance(message, dict)
@@ -82,16 +81,16 @@ class SessionMemoryManager:
         """
 
         if not isinstance(memory, SessionMemory):
-            raise ValueError("Memory must be a SessionMemory instance.")
+            raise TypeError("Memory must be a SessionMemory instance.")
 
         if not isinstance(memory.summary, str):
-            raise ValueError("Memory summary must be a string.")
+            raise TypeError("Memory summary must be a string.")
 
         if not isinstance(memory.recent_messages, list):
-            raise ValueError("Recent messages must be a list.")
+            raise TypeError("Recent messages must be a list.")
 
         if not isinstance(memory.messages_to_summarize, list):
-            raise ValueError("Messages to summarize must be a list.")
+            raise TypeError("Messages to summarize must be a list.")
 
         if not memory.messages_to_summarize:
             return SessionMemory(
@@ -101,9 +100,7 @@ class SessionMemoryManager:
             )
 
         if not hasattr(summarizer, "summarize"):
-            raise ValueError(
-                "Summarizer must implement a summarize method."
-            )
+            raise ValueError("Summarizer must implement a summarize method.")
 
         updated_summary = summarizer.summarize(
             existing_summary=memory.summary,
@@ -111,9 +108,7 @@ class SessionMemoryManager:
         )
 
         if not isinstance(updated_summary, str) or not updated_summary.strip():
-            raise ValueError(
-                "Summarizer must return a non-empty string."
-            )
+            raise ValueError("Summarizer must return a non-empty string.")
 
         return SessionMemory(
             summary=updated_summary.strip(),

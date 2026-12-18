@@ -1,4 +1,3 @@
-
 import json
 import os
 
@@ -26,14 +25,14 @@ client = OpenAI(
 response = client.responses.create(
     model="gpt-6-luna",
     instructions=(
-    "You are the Hamilton City Assistant. "
-    "Use the search_city_website tool for questions "
-    "about City of Hamilton information. "
-    "Only provide factual answers supported by information "
-    "returned from the tool. "
-    "If the tool returns a simulated result or no verified "
-    "information, clearly tell the user that you cannot "
-    "verify the answer. Never invent city information." 
+        "You are the Hamilton City Assistant. "
+        "Use the search_city_website tool for questions "
+        "about City of Hamilton information. "
+        "Only provide factual answers supported by information "
+        "returned from the tool. "
+        "If the tool returns a simulated result or no verified "
+        "information, clearly tell the user that you cannot "
+        "verify the answer. Never invent city information."
     ),
     input="What are the opening hours of Hamilton City Hall?",
     tools=[SEARCH_CITY_WEBSITE],
@@ -43,7 +42,6 @@ response = client.responses.create(
 
 # Inspect the model's response for a tool call.
 for item in response.output:
-
     if item.type != "function_call":
         continue
 
@@ -59,10 +57,12 @@ for item in response.output:
     print(f"Tool result: {result}")
 
     if result.get("status") != "success":
-        print("\nAssistant: I couldn't verify this information "
-          "from the official City of Hamilton website.")
+        print(
+            "\nAssistant: I couldn't verify this information "
+            "from the official City of Hamilton website."
+        )
     continue
-    
+
     # Send the tool result back to the model.
     final_response = client.responses.create(
         model="gpt-6-luna",

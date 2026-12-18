@@ -1,4 +1,3 @@
-
 import json
 import sqlite3
 from pathlib import Path
@@ -43,9 +42,7 @@ class TraceStore:
             # Migrate databases created before context_trace_id existed.
             columns = {
                 row[1]
-                for row in connection.execute(
-                    "PRAGMA table_info(traces)"
-                ).fetchall()
+                for row in connection.execute("PRAGMA table_info(traces)").fetchall()
             }
 
             if "context_trace_id" not in columns:
@@ -174,21 +171,11 @@ class TraceStore:
 
         result = dict(row)
 
-        result["messages"] = json.loads(
-            result.pop("messages_json")
-        )
-        result["included_history"] = json.loads(
-            result.pop("included_history_json")
-        )
-        result["dropped_history"] = json.loads(
-            result.pop("dropped_history_json")
-        )
-        result["included_retrieved"] = json.loads(
-            result.pop("included_retrieved_json")
-        )
-        result["dropped_retrieved"] = json.loads(
-            result.pop("dropped_retrieved_json")
-        )
+        result["messages"] = json.loads(result.pop("messages_json"))
+        result["included_history"] = json.loads(result.pop("included_history_json"))
+        result["dropped_history"] = json.loads(result.pop("dropped_history_json"))
+        result["included_retrieved"] = json.loads(result.pop("included_retrieved_json"))
+        result["dropped_retrieved"] = json.loads(result.pop("dropped_retrieved_json"))
 
         return result
 
@@ -219,9 +206,7 @@ class TraceStore:
         with self._connect() as connection:
             connection.row_factory = sqlite3.Row
 
-            rows = connection.execute(
-                "SELECT * FROM traces ORDER BY id"
-            ).fetchall()
+            rows = connection.execute("SELECT * FROM traces ORDER BY id").fetchall()
 
             return [dict(row) for row in rows]
 
@@ -270,8 +255,6 @@ class TraceStore:
             "priced_requests": priced_requests,
             "unpriced_requests": unpriced_requests,
             "average_cost_per_1000_priced_requests": (
-                total_cost / priced_requests * 1000
-                if priced_requests > 0
-                else 0.0
+                total_cost / priced_requests * 1000 if priced_requests > 0 else 0.0
             ),
         }

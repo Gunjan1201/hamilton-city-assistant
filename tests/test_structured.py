@@ -1,4 +1,3 @@
-
 import pytest
 from pydantic import BaseModel
 
@@ -26,9 +25,7 @@ class FakeProvider:
 
 def test_generate_structured_returns_valid_response_without_repair():
     provider = FakeProvider(
-        [
-            '{"category": "waste_collection", "answer": "Check the city website."}'
-        ]
+        ['{"category": "waste_collection", "answer": "Check the city website."}']
     )
 
     result = generate_structured(

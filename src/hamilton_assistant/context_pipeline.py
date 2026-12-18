@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass
 
 from hamilton_assistant.context import (
@@ -77,10 +76,7 @@ class ContextPipeline:
         )
 
         # Compress older messages when a summarizer is configured.
-        if (
-            self.memory_summarizer is not None
-            and session_memory.messages_to_summarize
-        ):
+        if self.memory_summarizer is not None and session_memory.messages_to_summarize:
             session_memory = self.memory_manager.compress(
                 session_memory,
                 self.memory_summarizer,

@@ -1,4 +1,3 @@
-
 import pytest
 
 from hamilton_assistant.config import get_model_config

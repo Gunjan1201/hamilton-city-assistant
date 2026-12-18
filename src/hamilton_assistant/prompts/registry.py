@@ -1,6 +1,5 @@
 from pathlib import Path
-from typing import Literal
-
+from typing import ClassVar, Literal
 
 PromptEnvironment = Literal["development", "production"]
 
@@ -8,7 +7,7 @@ PromptEnvironment = Literal["development", "production"]
 class PromptRegistry:
     """Loads and renders environment-specific assistant prompts."""
 
-    PROMPT_FILES = {
+    PROMPT_FILES: ClassVar[dict[str, str]] = {
         "development": "city_assistant_dev.txt",
         "production": "city_assistant.txt",
     }
@@ -26,26 +25,18 @@ class PromptRegistry:
         **variables: str,
     ) -> str:
         if environment not in self.PROMPT_FILES:
-            raise ValueError(
-                f"Unsupported prompt environment: {environment}"
-            )
+            raise ValueError(f"Unsupported prompt environment: {environment}")
 
-        template_path = (
-            self.templates_dir / self.PROMPT_FILES[environment]
-        )
+        template_path = self.templates_dir / self.PROMPT_FILES[environment]
 
         if not template_path.is_file():
-            raise FileNotFoundError(
-                f"Prompt template not found: {template_path}"
-            )
+            raise FileNotFoundError(f"Prompt template not found: {template_path}")
 
         template = template_path.read_text(encoding="utf-8")
 
         try:
             prompt = template.format(**variables)
         except KeyError as error:
-            raise ValueError(
-                f"Missing prompt variable: {error.args[0]}"
-            ) from error
+            raise ValueError(f"Missing prompt variable: {error.args[0]}") from error
 
         return prompt.strip()

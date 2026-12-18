@@ -1,4 +1,3 @@
-
 from hamilton_assistant.tools import run_tool
 
 
@@ -26,15 +25,19 @@ def answer(question, model, max_steps=5):
             print(f"Tool result: {result}\n")
 
             # Record both the tool request and its result.
-            messages.append({
-                "role": "assistant",
-                "call": reply,
-            })
+            messages.append(
+                {
+                    "role": "assistant",
+                    "call": reply,
+                }
+            )
 
-            messages.append({
-                "role": "tool",
-                "content": result,
-            })
+            messages.append(
+                {
+                    "role": "tool",
+                    "content": result,
+                }
+            )
 
     # Stop if the model keeps requesting tools.
     return "Stopped: reached the maximum number of steps."

@@ -70,9 +70,7 @@ def test_successful_request_is_traced(tmp_path):
 def test_failed_request_is_traced(tmp_path):
     store = TraceStore(tmp_path / "traces.db")
 
-    client = FakeClient(
-        error=ValueError("Simulated API failure")
-    )
+    client = FakeClient(error=ValueError("Simulated API failure"))
 
     provider = OpenAIProvider(
         client=client,
@@ -81,9 +79,7 @@ def test_failed_request_is_traced(tmp_path):
     )
 
     with pytest.raises(NonRetryableError):
-        provider.generate(
-            [{"role": "user", "content": "Test failure"}]
-        )
+        provider.generate([{"role": "user", "content": "Test failure"}])
 
     records = store.get_all()
 
@@ -118,9 +114,7 @@ def test_provider_calculates_and_saves_request_cost(tmp_path):
             trace_store=store,
         )
 
-        provider.generate(
-            [{"role": "user", "content": "Test question"}]
-        )
+        provider.generate([{"role": "user", "content": "Test question"}])
 
         records = store.get_all()
 
@@ -179,7 +173,6 @@ class FakeStreamingClient:
         return self
 
 
-
 def test_successful_stream_is_traced(tmp_path):
     MODEL_PRICING["test-stream-model"] = ModelPricing(
         input_price_per_million=2.0,
@@ -219,11 +212,7 @@ def test_successful_stream_is_traced(tmp_path):
             trace_store=store,
         )
 
-        chunks = list(
-            provider.stream([
-                {"role": "user", "content": "Hello"}
-            ])
-        )
+        chunks = list(provider.stream([{"role": "user", "content": "Hello"}]))
 
         records = store.get_all()
 
@@ -254,11 +243,7 @@ def test_failed_stream_is_traced(tmp_path):
     )
 
     with pytest.raises(RuntimeError, match="Simulated streaming failure"):
-        list(
-            provider.stream([
-                {"role": "user", "content": "Test"}
-            ])
-        )
+        list(provider.stream([{"role": "user", "content": "Test"}]))
 
     records = store.get_all()
 
@@ -294,11 +279,7 @@ def test_stream_works_without_trace_store():
         model="test-stream-model",
     )
 
-    chunks = list(
-        provider.stream([
-            {"role": "user", "content": "Hello"}
-        ])
-    )
+    chunks = list(provider.stream([{"role": "user", "content": "Hello"}]))
 
     assert chunks == ["Hello"]
 
@@ -308,9 +289,9 @@ def test_simulated_local_request_is_traced(tmp_path):
 
     provider = SimulatedLocalProvider(trace_store=store)
 
-    result = provider.generate([
-        {"role": "user", "content": "When is garbage collection?"}
-    ])
+    result = provider.generate(
+        [{"role": "user", "content": "When is garbage collection?"}]
+    )
 
     records = store.get_all()
 
@@ -328,9 +309,7 @@ def test_simulated_local_stream_is_traced(tmp_path):
 
     provider = SimulatedLocalProvider(trace_store=store)
 
-    chunks = list(provider.stream([
-        {"role": "user", "content": "Hello Hamilton"}
-    ]))
+    chunks = list(provider.stream([{"role": "user", "content": "Hello Hamilton"}]))
 
     records = store.get_all()
 

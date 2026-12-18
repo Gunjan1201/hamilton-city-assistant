@@ -1,4 +1,3 @@
-
 # Define the tool in OpenAI's function-calling format.
 SEARCH_CITY_WEBSITE = {
     "type": "function",
@@ -30,13 +29,13 @@ def run_tool(name, args):
 
         # Temporary simulated result.
         return {
-        "status": "simulated",
-        "message": (
-            "This is a simulated search. "
-            "No official City of Hamilton website was searched. "
-            "No verified information was retrieved."
-        ),
-}
+            "status": "simulated",
+            "message": (
+                "This is a simulated search. "
+                "No official City of Hamilton website was searched. "
+                "No verified information was retrieved."
+            ),
+        }
 
     return {
         "status": "error",

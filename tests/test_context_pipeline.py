@@ -1,4 +1,3 @@
-
 from hamilton_assistant.context_pipeline import ContextPipeline
 
 
@@ -45,9 +44,7 @@ def test_pipeline_combines_memory_history_and_retrieved_information():
     result = pipeline.prepare(
         question="What about my previous question?",
         history=history,
-        retrieved_chunks=[
-            "The City provides recycling collection services."
-        ],
+        retrieved_chunks=["The City provides recycling collection services."],
         existing_summary="Resident is interested in recycling.",
     )
 
@@ -56,9 +53,7 @@ def test_pipeline_combines_memory_history_and_retrieved_information():
     assert len(result.session_memory.messages_to_summarize) == 2
     assert len(result.session_memory.recent_messages) == 2
 
-    assert assembly.included_memory_summary == (
-        "Resident is interested in recycling."
-    )
+    assert assembly.included_memory_summary == ("Resident is interested in recycling.")
 
     assert len(assembly.included_history) == 2
 
@@ -116,9 +111,7 @@ class FakeMemorySummarizer:
     """Test summarizer that does not require an external API."""
 
     def summarize(self, existing_summary, messages):
-        new_information = " ".join(
-            message["content"] for message in messages
-        )
+        new_information = " ".join(message["content"] for message in messages)
 
         if existing_summary:
             return f"{existing_summary} {new_information}"
@@ -145,9 +138,7 @@ def test_pipeline_compresses_older_messages_when_summarizer_is_configured():
         retrieved_chunks=[],
     )
 
-    assert result.session_memory.summary == (
-        "I live in Hamilton. How can I help?"
-    )
+    assert result.session_memory.summary == ("I live in Hamilton. How can I help?")
 
     assert result.session_memory.recent_messages == history[-2:]
     assert result.session_memory.messages_to_summarize == []

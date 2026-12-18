@@ -1,4 +1,3 @@
-
 import sqlite3
 from types import SimpleNamespace
 
@@ -43,9 +42,7 @@ def test_simulated_provider_stream_saves_context_trace_id(tmp_path):
 
     assert chunks
 
-    traces = trace_store.get_by_context_trace_id(
-        "context-stream-123"
-    )
+    traces = trace_store.get_by_context_trace_id("context-stream-123")
 
     assert len(traces) == 1
     assert traces[0]["status"] == "success"
@@ -83,9 +80,7 @@ def test_openai_provider_saves_context_trace_id(tmp_path):
 
     assert result == "Mocked response"
 
-    traces = trace_store.get_by_context_trace_id(
-        "context-openai-123"
-    )
+    traces = trace_store.get_by_context_trace_id("context-openai-123")
 
     assert len(traces) == 1
     assert traces[0]["context_trace_id"] == "context-openai-123"
@@ -131,9 +126,7 @@ def test_openai_provider_saves_context_id_for_failed_request(
             context_trace_id="context-failed-123",
         )
 
-    traces = trace_store.get_by_context_trace_id(
-        "context-failed-123"
-    )
+    traces = trace_store.get_by_context_trace_id("context-failed-123")
 
     assert len(traces) == 1
     assert traces[0]["status"] == "error"
@@ -145,9 +138,7 @@ def test_model_trace_without_context_id_remains_supported(tmp_path):
     provider = SimulatedLocalProvider(trace_store=trace_store)
 
     # Existing calls without context_trace_id must still work.
-    provider.generate(
-        [{"role": "user", "content": "Hello"}]
-    )
+    provider.generate([{"role": "user", "content": "Hello"}])
 
     traces = trace_store.get_all()
 
@@ -184,9 +175,7 @@ def test_existing_database_is_migrated(tmp_path):
         context_trace_id="migrated-context-123",
     )
 
-    traces = trace_store.get_by_context_trace_id(
-        "migrated-context-123"
-    )
+    traces = trace_store.get_by_context_trace_id("migrated-context-123")
 
     assert len(traces) == 1
     assert traces[0]["context_trace_id"] == "migrated-context-123"

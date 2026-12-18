@@ -1,4 +1,3 @@
-
 import random
 import time
 
@@ -49,15 +48,12 @@ def call_with_retry(
             # Otherwise, use exponential backoff with jitter.
             else:
                 exponential_delay = min(
-                    base_delay * (2 ** attempt),
+                    base_delay * (2**attempt),
                     max_delay,
                 )
 
                 delay = random_value() * exponential_delay
 
-            print(
-                f"Attempt {attempt + 1} failed. "
-                f"Retrying in {delay:.2f} seconds..."
-            )
+            print(f"Attempt {attempt + 1} failed. Retrying in {delay:.2f} seconds...")
 
             sleep(delay)

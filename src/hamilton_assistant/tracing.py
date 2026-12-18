@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import uuid4
@@ -27,7 +26,7 @@ class ModelTrace:
         estimated_cost: float | None = None,
         status: str = "success",
         context_trace_id: str | None = None,
-    ) -> "ModelTrace":
+    ) -> ModelTrace:
         return cls(
             model=model,
             input_tokens=input_tokens,
@@ -55,7 +54,7 @@ class ContextTrace:
     created_at: datetime
 
     @classmethod
-    def create(cls, assembly) -> "ContextTrace":
+    def create(cls, assembly) -> ContextTrace:
         """Create a context trace from a completed context assembly."""
 
         return cls(

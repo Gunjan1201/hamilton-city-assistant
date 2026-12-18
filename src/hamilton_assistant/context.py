@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass
 
 
@@ -22,8 +21,7 @@ class ContextBudget:
 
         if self.reserved_output_tokens >= self.max_context_tokens:
             raise ValueError(
-                "Reserved output tokens must be less than "
-                "maximum context tokens."
+                "Reserved output tokens must be less than maximum context tokens."
             )
 
 
@@ -66,14 +64,11 @@ class ContextAssembler:
         user_content_parts = []
 
         if memory_summary:
-            user_content_parts.append(
-                "Conversation memory:\n" + memory_summary
-            )
+            user_content_parts.append("Conversation memory:\n" + memory_summary)
 
         if retrieved_chunks:
             user_content_parts.append(
-                "Relevant City information:\n"
-                + "\n\n".join(retrieved_chunks)
+                "Relevant City information:\n" + "\n\n".join(retrieved_chunks)
             )
 
         user_content_parts.append(f"Resident question:\n{question}")
@@ -89,10 +84,7 @@ class ContextAssembler:
 
     @staticmethod
     def _estimate_messages(messages: list[dict]) -> int:
-        return sum(
-            estimate_tokens(message["content"])
-            for message in messages
-        )
+        return sum(estimate_tokens(message["content"]) for message in messages)
 
     def assemble(
         self,
@@ -110,10 +102,10 @@ class ContextAssembler:
             raise ValueError("Question cannot be empty.")
 
         if not isinstance(memory_summary, str):
-            raise ValueError("Memory summary must be a string.")
+            raise TypeError("Memory summary must be a string.")
 
         if not isinstance(history, list):
-            raise ValueError("History must be a list.")
+            raise TypeError("History must be a list.")
 
         for message in history:
             if (
@@ -130,7 +122,7 @@ class ContextAssembler:
         if not isinstance(retrieved_chunks, list) or not all(
             isinstance(chunk, str) for chunk in retrieved_chunks
         ):
-            raise ValueError("Retrieved chunks must all be strings.")
+            raise TypeError("Retrieved chunks must all be strings.")
 
         budget = self.budget.available_input_tokens
 
@@ -147,8 +139,7 @@ class ContextAssembler:
 
         if mandatory_tokens > budget:
             raise ValueError(
-                "System prompt and question exceed the available "
-                "input token budget."
+                "System prompt and question exceed the available input token budget."
             )
 
         included_retrieved = []
@@ -211,7 +202,7 @@ class ContextAssembler:
             if self._estimate_messages(candidate_messages) <= budget:
                 included_history = list(reversed(candidate_history))
             else:
-                dropped_history = history[:index + 1]
+                dropped_history = history[: index + 1]
                 break
 
         messages = self._build_messages(

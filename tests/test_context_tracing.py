@@ -1,4 +1,3 @@
-
 from hamilton_assistant.context_pipeline import ContextPipeline
 from hamilton_assistant.trace_store import TraceStore
 from hamilton_assistant.tracing import ContextTrace, ModelTrace
@@ -14,9 +13,7 @@ def test_pipeline_saves_context_trace(tmp_path):
     result = pipeline.prepare(
         question="When is garbage collection?",
         history=[],
-        retrieved_chunks=[
-            "The City provides waste collection services."
-        ],
+        retrieved_chunks=["The City provides waste collection services."],
         existing_summary="Resident is interested in waste collection.",
     )
 
@@ -69,12 +66,8 @@ def test_context_trace_preserves_dropped_information(tmp_path):
     saved_trace = store.get_context(result.context_trace_id)
 
     assert saved_trace is not None
-    assert saved_trace["included_history"] == (
-        result.assembly.included_history
-    )
-    assert saved_trace["dropped_history"] == (
-        result.assembly.dropped_history
-    )
+    assert saved_trace["included_history"] == (result.assembly.included_history)
+    assert saved_trace["dropped_history"] == (result.assembly.dropped_history)
 
 
 def test_get_context_returns_none_for_unknown_id(tmp_path):
@@ -119,6 +112,4 @@ def test_context_trace_can_be_created():
 
     assert trace.trace_id
     assert trace.messages == result.assembly.messages
-    assert trace.estimated_input_tokens == (
-        result.assembly.estimated_input_tokens
-    )
+    assert trace.estimated_input_tokens == (result.assembly.estimated_input_tokens)

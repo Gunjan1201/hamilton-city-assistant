@@ -1,10 +1,7 @@
-from collections.abc import Iterator
-
 import pytest
 
 from hamilton_assistant.api.service import ChatService
 from hamilton_assistant.context_pipeline import ContextPipeline
-
 
 CONVERSATION_ID = "12345678-1234-5678-1234-567812345678"
 
@@ -54,8 +51,7 @@ class FakeProvider:
     def stream(self, messages, *, context_trace_id=None):
         self.messages = messages
 
-        for chunk in self.chunks:
-            yield chunk
+        yield from self.chunks
 
         if self.raise_during_stream:
             raise RuntimeError("Simulated stream interruption.")
@@ -122,8 +118,7 @@ def test_reply_loads_previous_conversation_history():
     assert provider.messages is not None
 
     combined_messages = " ".join(
-        str(message["content"])
-        for message in provider.messages
+        str(message["content"]) for message in provider.messages
     )
 
     assert "I need recycling information." in combined_messages
@@ -146,9 +141,7 @@ def test_reply_rejects_unknown_conversation():
 def test_stream_reply_saves_completed_turn():
     repository = FakeRepository()
 
-    provider = FakeProvider(
-        chunks=["Hello ", "from ", "Hamilton."]
-    )
+    provider = FakeProvider(chunks=["Hello ", "from ", "Hamilton."])
 
     service, _ = create_service(repository, provider)
 
@@ -172,9 +165,7 @@ def test_stream_reply_saves_completed_turn():
 def test_stream_reply_saves_partial_response_when_interrupted():
     repository = FakeRepository()
 
-    provider = FakeProvider(
-        chunks=["Partial ", "response."]
-    )
+    provider = FakeProvider(chunks=["Partial ", "response."])
     provider.raise_during_stream = True
 
     service, _ = create_service(repository, provider)
@@ -196,9 +187,7 @@ def test_stream_reply_saves_partial_response_when_interrupted():
 def test_stream_reply_saves_partial_response_when_closed_early():
     repository = FakeRepository()
 
-    provider = FakeProvider(
-        chunks=["First ", "second ", "third."]
-    )
+    provider = FakeProvider(chunks=["First ", "second ", "third."])
 
     service, _ = create_service(repository, provider)
 

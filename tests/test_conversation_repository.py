@@ -2,7 +2,7 @@ from uuid import UUID
 
 import pytest
 
-from hamilton_assistant.db.connection import get_connection
+from hamilton_assistant.db.connection import get_admin_connection
 from hamilton_assistant.db.conversation_repository import (
     ConversationRepository,
 )
@@ -22,13 +22,14 @@ def conversation(repository):
 
     yield conversation_id
 
-    with get_connection() as connection:
+    with get_admin_connection() as connection:
         connection.execute(
             """
             DELETE FROM conversations
             WHERE id = %s
+              AND tenant_id = %s
             """,
-            (UUID(conversation_id),),
+            (UUID(conversation_id), "repository-test-tenant"),
         )
 
 
@@ -41,10 +42,14 @@ def test_create_conversation_returns_uuid(repository):
     try:
         assert UUID(conversation_id)
     finally:
-        with get_connection() as connection:
+        with get_admin_connection() as connection:
             connection.execute(
-                "DELETE FROM conversations WHERE id = %s",
-                (UUID(conversation_id),),
+                """
+                DELETE FROM conversations
+                WHERE id = %s
+                  AND tenant_id = %s
+                """,
+                (UUID(conversation_id), "test-tenant"),
             )
 
 

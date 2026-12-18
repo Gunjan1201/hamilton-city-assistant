@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from hamilton_assistant.db.connection import get_connection
+from hamilton_assistant.db.connection import get_admin_connection
 
 MIGRATIONS_DIR = Path(__file__).parent / "migrations"
 
@@ -10,7 +10,7 @@ def run_migrations() -> list[str]:
 
     applied_migrations = []
 
-    with get_connection() as connection:
+    with get_admin_connection() as connection:
         connection.execute(
             """
             CREATE TABLE IF NOT EXISTS schema_migrations (

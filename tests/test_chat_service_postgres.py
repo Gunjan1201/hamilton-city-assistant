@@ -2,7 +2,10 @@ import pytest
 
 from hamilton_assistant.api.service import ChatService
 from hamilton_assistant.context_pipeline import ContextPipeline
-from hamilton_assistant.db.connection import get_connection
+from hamilton_assistant.db.connection import (
+    get_admin_connection,
+    get_connection,
+)
 from hamilton_assistant.db.conversation_repository import (
     ConversationRepository,
 )
@@ -23,8 +26,7 @@ class FakeProvider:
     def stream(self, messages, *, context_trace_id=None):
         self.messages = messages
 
-        for chunk in self.chunks:
-            yield chunk
+        yield from self.chunks
 
         if self.fail_after_chunks:
             raise RuntimeError("Simulated stream interruption.")
@@ -43,7 +45,7 @@ def conversation_id(repository):
 
     yield conversation_id
 
-    with get_connection() as connection:
+    with get_admin_connection() as connection:
         connection.execute(
             """
             DELETE FROM conversations
@@ -85,8 +87,7 @@ def test_chat_service_persists_and_reloads_conversation_history(
     assert provider.messages is not None
 
     combined_messages = " ".join(
-        str(message["content"])
-        for message in provider.messages
+        str(message["content"]) for message in provider.messages
     )
 
     assert "I need recycling information." in combined_messages
@@ -105,9 +106,7 @@ def test_chat_service_persists_completed_stream(
     repository,
     conversation_id,
 ):
-    provider = FakeProvider(
-        chunks=["Hello ", "from ", "Hamilton."]
-    )
+    provider = FakeProvider(chunks=["Hello ", "from ", "Hamilton."])
     service = create_service(repository, provider)
 
     returned_id, stream = service.stream_reply(
@@ -151,18 +150,13 @@ def test_chat_service_persists_interrupted_stream_as_incomplete(
     history = repository.get_history(conversation_id)
 
     # Incomplete assistant messages are excluded from normal history.
-    assert history == [
-        {
-            "id": history[0]["id"],
-            "role": "user",
-            "content": "Hello",
-            "complete": True,
-            "created_at": history[0]["created_at"],
-        }
-    ]
+    assert len(history) == 1
+    assert history[0]["role"] == "user"
+    assert history[0]["content"] == "Hello"
+    assert history[0]["complete"] is True
 
-    # Confirm the incomplete assistant response is actually in PostgreSQL.
-    with get_connection() as connection:
+    # Confirm the incomplete assistant response using the runtime role.
+    with get_connection("hamilton-city") as connection:
         row = connection.execute(
             """
             SELECT role, content, complete

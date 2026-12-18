@@ -15,7 +15,7 @@ class ConversationRepository:
 
         conversation_id = uuid4()
 
-        with get_connection() as connection:
+        with get_connection(tenant_id) as connection:
             connection.execute(
                 """
                 INSERT INTO conversations (
@@ -42,7 +42,7 @@ class ConversationRepository:
         except ValueError:
             raise ValueError("Invalid conversation ID.") from None
 
-        with get_connection() as connection:
+        with get_connection(tenant_id) as connection:
             row = connection.execute(
                 """
                 SELECT 1
@@ -76,7 +76,7 @@ class ConversationRepository:
         except ValueError:
             raise ValueError("Invalid conversation ID.") from None
 
-        with get_connection() as connection:
+        with get_connection(tenant_id) as connection:
             row = connection.execute(
                 """
                 INSERT INTO messages (
@@ -117,7 +117,7 @@ class ConversationRepository:
         except ValueError:
             raise ValueError("Invalid conversation ID.") from None
 
-        with get_connection() as connection:
+        with get_connection(tenant_id) as connection:
             rows = connection.execute(
                 """
                 INSERT INTO messages (
@@ -161,7 +161,7 @@ class ConversationRepository:
         except ValueError:
             raise ValueError("Invalid conversation ID.") from None
 
-        with get_connection() as connection:
+        with get_connection(tenant_id) as connection:
             rows = connection.execute(
                 """
                 INSERT INTO messages (
@@ -200,7 +200,7 @@ class ConversationRepository:
         except ValueError:
             raise ValueError("Invalid conversation ID.") from None
 
-        with get_connection() as connection:
+        with get_connection(tenant_id) as connection:
             rows = connection.execute(
                 """
                 SELECT

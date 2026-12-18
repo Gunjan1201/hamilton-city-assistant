@@ -11,6 +11,7 @@ from hamilton_assistant.prompts.registry import (
     PromptRegistry,
 )
 from hamilton_assistant.session_memory import (
+    MemorySummarizer,
     SessionMemory,
     SessionMemoryManager,
 )
@@ -28,7 +29,7 @@ class ContextPipelineResult:
 
 
 class ContextPipeline:
-    """Coordinates prompt loading, memory, context assembly, and tracing."""
+    """Coordinates prompts, memory, context assembly, and tracing."""
 
     def __init__(
         self,
@@ -37,10 +38,12 @@ class ContextPipeline:
         budget: ContextBudget | None = None,
         max_recent_messages: int = 6,
         trace_store: TraceStore | None = None,
+        memory_summarizer: MemorySummarizer | None = None,
     ):
         self.environment = environment
         self.city_name = city_name
         self.trace_store = trace_store
+        self.memory_summarizer = memory_summarizer
 
         self.prompt_registry = PromptRegistry()
 
@@ -59,21 +62,31 @@ class ContextPipeline:
         retrieved_chunks: list[str],
         existing_summary: str = "",
     ) -> ContextPipelineResult:
-        """Prepare and optionally trace the context for one request."""
+        """Prepare, assemble, and optionally trace one request."""
 
-        # Load the appropriate system prompt.
+        # Load the environment-specific system prompt.
         system_prompt = self.prompt_registry.get_prompt(
             self.environment,
             city_name=self.city_name,
         )
 
-        # Separate older conversation messages from recent messages.
+        # Separate older messages from recent conversation history.
         session_memory = self.memory_manager.prepare(
             history=history,
             existing_summary=existing_summary,
         )
 
-        # Assemble everything within the configured token budget.
+        # Compress older messages when a summarizer is configured.
+        if (
+            self.memory_summarizer is not None
+            and session_memory.messages_to_summarize
+        ):
+            session_memory = self.memory_manager.compress(
+                session_memory,
+                self.memory_summarizer,
+            )
+
+        # Assemble context within the configured token budget.
         assembly = self.context_assembler.assemble(
             system_prompt=system_prompt,
             history=session_memory.recent_messages,
@@ -84,7 +97,7 @@ class ContextPipeline:
 
         context_trace_id = None
 
-        # Save the completed context if tracing is enabled.
+        # Persist the exact assembled context when tracing is enabled.
         if self.trace_store is not None:
             context_trace = ContextTrace.create(assembly)
             self.trace_store.save_context(context_trace)

@@ -110,3 +110,94 @@ def test_pipeline_preserves_existing_summary():
     assert result.assembly.included_memory_summary == (
         "Resident previously asked about waste collection."
     )
+
+
+class FakeMemorySummarizer:
+    """Test summarizer that does not require an external API."""
+
+    def summarize(self, existing_summary, messages):
+        new_information = " ".join(
+            message["content"] for message in messages
+        )
+
+        if existing_summary:
+            return f"{existing_summary} {new_information}"
+
+        return new_information
+
+
+def test_pipeline_compresses_older_messages_when_summarizer_is_configured():
+    pipeline = ContextPipeline(
+        max_recent_messages=2,
+        memory_summarizer=FakeMemorySummarizer(),
+    )
+
+    history = [
+        {"role": "user", "content": "I live in Hamilton."},
+        {"role": "assistant", "content": "How can I help?"},
+        {"role": "user", "content": "I need recycling information."},
+        {"role": "assistant", "content": "I can help with that."},
+    ]
+
+    result = pipeline.prepare(
+        question="What about recycling?",
+        history=history,
+        retrieved_chunks=[],
+    )
+
+    assert result.session_memory.summary == (
+        "I live in Hamilton. How can I help?"
+    )
+
+    assert result.session_memory.recent_messages == history[-2:]
+    assert result.session_memory.messages_to_summarize == []
+
+    assert result.assembly.included_memory_summary == (
+        "I live in Hamilton. How can I help?"
+    )
+
+    assert result.assembly.included_history == history[-2:]
+
+
+def test_pipeline_compression_preserves_existing_summary():
+    pipeline = ContextPipeline(
+        max_recent_messages=1,
+        memory_summarizer=FakeMemorySummarizer(),
+    )
+
+    result = pipeline.prepare(
+        question="What did we discuss?",
+        history=[
+            {"role": "user", "content": "I asked about waste collection."},
+            {"role": "assistant", "content": "Check the City schedule."},
+        ],
+        retrieved_chunks=[],
+        existing_summary="Resident is interested in recycling.",
+    )
+
+    assert result.session_memory.summary.startswith(
+        "Resident is interested in recycling."
+    )
+
+    assert "waste collection" in result.session_memory.summary
+
+    assert result.session_memory.messages_to_summarize == []
+
+
+def test_pipeline_keeps_pending_messages_without_summarizer():
+    pipeline = ContextPipeline(max_recent_messages=1)
+
+    history = [
+        {"role": "user", "content": "Older question"},
+        {"role": "assistant", "content": "Recent answer"},
+    ]
+
+    result = pipeline.prepare(
+        question="New question",
+        history=history,
+        retrieved_chunks=[],
+    )
+
+    assert result.session_memory.messages_to_summarize == history[:1]
+    assert result.session_memory.recent_messages == history[1:]
+    assert result.session_memory.summary == ""

@@ -19,17 +19,55 @@ class FakeProvider:
         self.chunks = chunks or ["PostgreSQL response."]
         self.fail_after_chunks = fail_after_chunks
 
-    def generate(self, messages, *, context_trace_id=None):
+    def generate(
+        self,
+        messages,
+        *,
+        context_trace_id=None,
+        usage_callback=None,
+    ):
         self.messages = messages
-        return "PostgreSQL response."
+        response = "PostgreSQL response."
 
-    def stream(self, messages, *, context_trace_id=None):
+        if usage_callback is not None:
+            from hamilton_assistant.providers import ModelUsage
+
+            usage_callback(
+                ModelUsage(
+                    model="test-model",
+                    input_tokens=10,
+                    output_tokens=5,
+                    estimated_cost_usd=None,
+                )
+            )
+
+        return response
+
+    def stream(
+        self,
+        messages,
+        *,
+        context_trace_id=None,
+        usage_callback=None,
+    ):
         self.messages = messages
 
         yield from self.chunks
 
         if self.fail_after_chunks:
             raise RuntimeError("Simulated stream interruption.")
+
+        if usage_callback is not None:
+            from hamilton_assistant.providers import ModelUsage
+
+            usage_callback(
+                ModelUsage(
+                    model="test-model",
+                    input_tokens=10,
+                    output_tokens=5,
+                    estimated_cost_usd=None,
+                )
+            )
 
 
 @pytest.fixture

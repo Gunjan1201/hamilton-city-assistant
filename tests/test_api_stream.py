@@ -8,10 +8,22 @@ from hamilton_assistant.context_pipeline import ContextPipeline
 class FakeProvider:
     """Provides predictable streaming responses for tests."""
 
-    def generate(self, messages, *, context_trace_id=None):
+    def generate(
+        self,
+        messages,
+        *,
+        context_trace_id=None,
+        usage_callback=None,
+    ):
         return "Complete test response."
 
-    def stream(self, messages, *, context_trace_id=None):
+    def stream(
+        self,
+        messages,
+        *,
+        context_trace_id=None,
+        usage_callback=None,
+    ):
         yield "Hello "
         yield "from "
         yield "Hamilton."

@@ -2,6 +2,7 @@ import pytest
 
 from hamilton_assistant.api.service import ChatService
 from hamilton_assistant.context_pipeline import ContextPipeline
+from hamilton_assistant.providers import ModelUsage
 
 CONVERSATION_ID = "12345678-1234-5678-1234-567812345678"
 
@@ -44,17 +45,51 @@ class FakeProvider:
         self.chunks = chunks or ["Complete response."]
         self.raise_during_stream = False
 
-    def generate(self, messages, *, context_trace_id=None):
+    def generate(
+        self,
+        messages,
+        *,
+        context_trace_id=None,
+        usage_callback=None,
+    ):
         self.messages = messages
-        return "Complete response."
+        response = "Complete response."
 
-    def stream(self, messages, *, context_trace_id=None):
+        if usage_callback is not None:
+            usage_callback(
+                ModelUsage(
+                    model="test-model",
+                    input_tokens=10,
+                    output_tokens=5,
+                    estimated_cost_usd=None,
+                )
+            )
+
+        return response
+
+    def stream(
+        self,
+        messages,
+        *,
+        context_trace_id=None,
+        usage_callback=None,
+    ):
         self.messages = messages
 
         yield from self.chunks
 
         if self.raise_during_stream:
             raise RuntimeError("Simulated stream interruption.")
+
+        if usage_callback is not None:
+            usage_callback(
+                ModelUsage(
+                    model="test-model",
+                    input_tokens=10,
+                    output_tokens=5,
+                    estimated_cost_usd=None,
+                )
+            )
 
 
 def create_service(repository, provider=None):

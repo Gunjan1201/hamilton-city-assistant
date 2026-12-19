@@ -1,4 +1,6 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+from decimal import Decimal
 from time import perf_counter
 from typing import Protocol
 
@@ -20,6 +22,16 @@ from hamilton_assistant.trace_store import TraceStore
 from hamilton_assistant.tracing import ModelTrace
 
 
+@dataclass(frozen=True)
+class ModelUsage:
+    """Token usage and estimated cost for one model request."""
+
+    model: str
+    input_tokens: int
+    output_tokens: int
+    estimated_cost_usd: Decimal | None
+
+
 class ModelProvider(Protocol):
     """Common interface for all model providers."""
 
@@ -28,6 +40,7 @@ class ModelProvider(Protocol):
         messages: list[dict],
         *,
         context_trace_id: str | None = None,
+        usage_callback: Callable[[ModelUsage], None] | None = None,
     ) -> str: ...
 
     def stream(
@@ -35,6 +48,7 @@ class ModelProvider(Protocol):
         messages: list[dict],
         *,
         context_trace_id: str | None = None,
+        usage_callback: Callable[[ModelUsage], None] | None = None,
     ) -> Iterator[str]: ...
 
 
@@ -82,6 +96,7 @@ class SimulatedLocalProvider:
         messages: list[dict],
         *,
         context_trace_id: str | None = None,
+        usage_callback: Callable[[ModelUsage], None] | None = None,
     ) -> str:
         start_time = perf_counter()
 
@@ -94,6 +109,18 @@ class SimulatedLocalProvider:
             latency_ms,
             context_trace_id,
         )
+        if usage_callback is not None:
+            usage_callback(
+                ModelUsage(
+                    model=self.model,
+                    input_tokens=sum(
+                        len(str(message.get("content", "")).split())
+                        for message in messages
+                    ),
+                    output_tokens=len(response.split()),
+                    estimated_cost_usd=None,
+                )
+            )
 
         return response
 
@@ -102,6 +129,7 @@ class SimulatedLocalProvider:
         messages: list[dict],
         *,
         context_trace_id: str | None = None,
+        usage_callback: Callable[[ModelUsage], None] | None = None,
     ) -> Iterator[str]:
         start_time = perf_counter()
 
@@ -117,6 +145,19 @@ class SimulatedLocalProvider:
             latency_ms,
             context_trace_id,
         )
+
+        if usage_callback is not None:
+            usage_callback(
+                ModelUsage(
+                    model=self.model,
+                    input_tokens=sum(
+                        len(str(message.get("content", "")).split())
+                        for message in messages
+                    ),
+                    output_tokens=len(response.split()),
+                    estimated_cost_usd=None,
+                )
+            )
 
 
 class OpenAIProvider:
@@ -141,6 +182,7 @@ class OpenAIProvider:
         messages: list[dict],
         *,
         context_trace_id: str | None = None,
+        usage_callback: Callable[[ModelUsage], None] | None = None,
     ) -> str:
         start_time = perf_counter()
 
@@ -174,6 +216,20 @@ class OpenAIProvider:
 
             input_tokens = getattr(usage, "input_tokens", 0) or 0
             output_tokens = getattr(usage, "output_tokens", 0) or 0
+
+            if usage_callback is not None and usage is not None:
+                usage_callback(
+                    ModelUsage(
+                        model=self.model,
+                        input_tokens=input_tokens,
+                        output_tokens=output_tokens,
+                        estimated_cost_usd=calculate_cost(
+                            model=self.model,
+                            input_tokens=input_tokens,
+                            output_tokens=output_tokens,
+                        ),
+                    )
+                )
 
             if self.trace_store is not None:
                 estimated_cost = calculate_cost(
@@ -216,6 +272,7 @@ class OpenAIProvider:
         messages: list[dict],
         *,
         context_trace_id: str | None = None,
+        usage_callback: Callable[[ModelUsage], None] | None = None,
     ) -> Iterator[str]:
         start_time = perf_counter()
 
@@ -237,6 +294,20 @@ class OpenAIProvider:
 
             input_tokens = getattr(usage, "input_tokens", 0) or 0
             output_tokens = getattr(usage, "output_tokens", 0) or 0
+
+            if usage_callback is not None and usage is not None:
+                usage_callback(
+                    ModelUsage(
+                        model=self.model,
+                        input_tokens=input_tokens,
+                        output_tokens=output_tokens,
+                        estimated_cost_usd=calculate_cost(
+                            model=self.model,
+                            input_tokens=input_tokens,
+                            output_tokens=output_tokens,
+                        ),
+                    )
+                )
 
             if self.trace_store is not None:
                 estimated_cost = calculate_cost(

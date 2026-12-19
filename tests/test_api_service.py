@@ -6,10 +6,22 @@ from hamilton_assistant.api import service
 class FakeProvider:
     """A provider used to test service configuration."""
 
-    def generate(self, messages, *, context_trace_id=None):
+    def generate(
+        self,
+        messages,
+        *,
+        context_trace_id=None,
+        usage_callback=None,
+    ):
         return "Test response."
 
-    def stream(self, messages, *, context_trace_id=None):
+    def stream(
+        self,
+        messages,
+        *,
+        context_trace_id=None,
+        usage_callback=None,
+    ):
         yield "Test response."
 
 

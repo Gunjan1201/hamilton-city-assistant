@@ -8,10 +8,22 @@ from hamilton_assistant.context_pipeline import ContextPipeline
 class FakeProvider:
     """Returns a predictable response without an external API call."""
 
-    def generate(self, messages, *, context_trace_id=None):
+    def generate(
+        self,
+        messages,
+        *,
+        context_trace_id=None,
+        usage_callback=None,
+    ):
         return "This is a test response from the assistant."
 
-    def stream(self, messages, *, context_trace_id=None):
+    def stream(
+        self,
+        messages,
+        *,
+        context_trace_id=None,
+        usage_callback=None,
+    ):
         yield "This is a test response."
 
 

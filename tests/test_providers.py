@@ -316,3 +316,73 @@ def test_factory_passes_trace_store_to_local_provider(tmp_path):
 
     assert isinstance(provider, SimulatedLocalProvider)
     assert provider.trace_store is trace_store
+
+
+def test_simulated_provider_reports_usage():
+    provider = SimulatedLocalProvider()
+    captured = []
+
+    messages = [{"role": "user", "content": "Hello Hamilton"}]
+
+    provider.generate(
+        messages,
+        usage_callback=captured.append,
+    )
+
+    assert len(captured) == 1
+    assert captured[0].model == "simulated-local-model"
+    assert captured[0].input_tokens == 2
+    assert captured[0].output_tokens > 0
+    assert captured[0].estimated_cost_usd is None
+
+
+def test_openai_provider_reports_actual_usage():
+    class UsageResponse:
+        output_text = "Mocked response"
+        usage = SimpleNamespace(
+            input_tokens=25,
+            output_tokens=12,
+        )
+
+    class UsageResponses:
+        def create(self, **kwargs):
+            return UsageResponse()
+
+    class UsageClient(FakeClient):
+        def __init__(self):
+            super().__init__()
+            self.responses = UsageResponses()
+
+    provider = OpenAIProvider(
+        client=UsageClient(),
+        model="gpt-6-luna",
+    )
+
+    captured = []
+
+    provider.generate(
+        [{"role": "user", "content": "Hello"}],
+        usage_callback=captured.append,
+    )
+
+    assert len(captured) == 1
+    assert captured[0].input_tokens == 25
+    assert captured[0].output_tokens == 12
+    assert captured[0].estimated_cost_usd is not None
+
+
+def test_openai_provider_does_not_report_usage_when_unavailable():
+    provider = OpenAIProvider(
+        client=FakeClient(),
+        model="test-model",
+        max_output_tokens=100,
+    )
+
+    captured = []
+
+    provider.generate(
+        [{"role": "user", "content": "Hello"}],
+        usage_callback=captured.append,
+    )
+
+    assert captured == []

@@ -16,6 +16,7 @@ from hamilton_assistant.api.service import (
     ChatService,
     create_chat_service,
 )
+from hamilton_assistant.db.quota_repository import QuotaExceededError
 from hamilton_assistant.providers import NonRetryableError, RetryableError
 
 
@@ -70,10 +71,23 @@ async def chat(
             request.message,
             request.conversation_id,
         )
+
+    except QuotaExceededError as error:
+        raise HTTPException(
+            status_code=429,
+            detail="Daily token quota exceeded. Please try again tomorrow.",
+        ) from error
+
     except ValueError as error:
         raise HTTPException(
             status_code=404,
             detail=str(error),
+        ) from error
+
+    except (RetryableError, NonRetryableError) as error:
+        raise HTTPException(
+            status_code=503,
+            detail="The assistant could not complete this response. Please try again.",
         ) from error
 
     return ChatResponse(**result)
@@ -105,6 +119,12 @@ async def chat_stream(
 
             yield format_sse("done", {"status": "completed"})
 
+        except QuotaExceededError:
+            yield format_sse(
+                "error",
+                {"message": ("Daily token quota exceeded. Please try again tomorrow.")},
+            )
+
         except ValueError:
             yield format_sse(
                 "error",
@@ -114,7 +134,7 @@ async def chat_stream(
         except RetryableError, NonRetryableError:
             yield format_sse(
                 "error",
-                {"message": ("The assistant could not complete this response.")},
+                {"message": "The assistant could not complete this response."},
             )
 
         finally:

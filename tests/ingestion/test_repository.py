@@ -153,7 +153,7 @@ def test_mark_not_modified_updates_fetch_metadata():
 
     query, params = fake_connection.queries[0]
 
-    assert "fetched_at = NOW()" in query
+    assert "fetched_at = clock_timestamp()" in query
     assert params == ('"etag-456"', None, SOURCE_URL)
 
 

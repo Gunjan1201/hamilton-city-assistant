@@ -79,7 +79,7 @@ class SourceDocumentRepository:
             )
             VALUES (
                 %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
-                NOW(), NOW(), TRUE
+                clock_timestamp(), clock_timestamp(), TRUE
             )
             ON CONFLICT (source_url)
             DO UPDATE SET
@@ -92,11 +92,11 @@ class SourceDocumentRepository:
                 raw_file_path = EXCLUDED.raw_file_path,
                 processed_file_path = EXCLUDED.processed_file_path,
                 source_metadata = EXCLUDED.source_metadata,
-                fetched_at = NOW(),
+                fetched_at = clock_timestamp(),
                 updated_at = CASE
                     WHEN source_documents.content_hash
                          IS DISTINCT FROM EXCLUDED.content_hash
-                    THEN NOW()
+                    THEN clock_timestamp()
                     ELSE source_documents.updated_at
                 END,
                 is_active = TRUE
@@ -135,7 +135,7 @@ class SourceDocumentRepository:
         query = """
             UPDATE source_documents
             SET
-                fetched_at = NOW(),
+                fetched_at = clock_timestamp(),
                 etag = COALESCE(%s, etag),
                 last_modified = COALESCE(%s, last_modified)
             WHERE source_url = %s

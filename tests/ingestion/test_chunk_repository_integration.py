@@ -7,8 +7,8 @@ import pytest
 from hamilton_assistant.db.connection import get_admin_connection
 from hamilton_assistant.ingestion import chunk_repository as chunk_repository_module
 from hamilton_assistant.ingestion import repository as repository_module
-from hamilton_assistant.ingestion.chunker import DocumentChunk
 from hamilton_assistant.ingestion.chunk_repository import ChunkRepository
+from hamilton_assistant.ingestion.chunker import DocumentChunk
 from hamilton_assistant.ingestion.repository import SourceDocumentRepository
 
 

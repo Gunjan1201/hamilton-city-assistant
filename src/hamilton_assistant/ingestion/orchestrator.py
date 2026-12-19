@@ -103,10 +103,13 @@ class DocumentIngestionService:
                 last_modified=fetch_result.last_modified,
             )
 
-            if existing is not None and existing.id is not None:
-                if self.chunk_repository.count_chunks(existing.id) == 0:
-                    stored_content = self.repository.get_content(existing.id)
-                    self._backfill_chunks(existing.id, stored_content)
+            if (
+                existing is not None
+                and existing.id is not None
+                and self.chunk_repository.count_chunks(existing.id) == 0
+            ):
+                stored_content = self.repository.get_content(existing.id)
+                self._backfill_chunks(existing.id, stored_content)
 
             return IngestionResult(
                 source_url=source_url,

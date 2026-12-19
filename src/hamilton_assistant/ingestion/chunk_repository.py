@@ -6,8 +6,8 @@ from typing import Any
 from psycopg.types.json import Jsonb
 
 from hamilton_assistant.db.connection import get_admin_connection
-from hamilton_assistant.ingestion.repository import DocumentNotFoundError
 from hamilton_assistant.ingestion.chunker import DocumentChunk
+from hamilton_assistant.ingestion.repository import DocumentNotFoundError
 
 
 @dataclass(frozen=True)

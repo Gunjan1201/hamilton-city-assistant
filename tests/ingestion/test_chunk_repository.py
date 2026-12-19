@@ -4,8 +4,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from hamilton_assistant.ingestion.chunker import DocumentChunk
 from hamilton_assistant.ingestion.chunk_repository import ChunkRepository
+from hamilton_assistant.ingestion.chunker import DocumentChunk
 from hamilton_assistant.ingestion.repository import DocumentNotFoundError
 
 

@@ -2,7 +2,6 @@
 import re
 from dataclasses import dataclass
 
-
 DEFAULT_CHUNK_SIZE = 1200
 DEFAULT_CHUNK_OVERLAP = 150
 

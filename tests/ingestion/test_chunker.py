@@ -1,4 +1,6 @@
 
+import itertools
+
 import pytest
 
 from hamilton_assistant.ingestion.chunker import (
@@ -52,7 +54,7 @@ def test_chunks_include_overlapping_content():
 
     assert len(chunks) > 1
 
-    for previous, current in zip(chunks, chunks[1:]):
+    for previous, current in itertools.pairwise(chunks):
         assert previous.end_char > current.start_char
 
 
@@ -63,7 +65,7 @@ def test_chunk_offsets_are_ordered():
 
     assert chunks[0].start_char == 0
 
-    for previous, current in zip(chunks, chunks[1:]):
+    for previous, current in itertools.pairwise(chunks):
         assert current.start_char > previous.start_char
         assert current.end_char > current.start_char
         assert previous.end_char >= current.start_char

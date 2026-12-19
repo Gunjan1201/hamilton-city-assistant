@@ -1,7 +1,6 @@
-
 {
   "version": 1,
-  "description": "Approved official City of Hamilton pages for the initial residential waste and recycling ingestion batch.",
+  "description": "Curated official City of Hamilton public informational pages for the initial resident-service knowledge base. URLs were selected from the official City sitemap; page access and content should be checked by the controlled ingestion pipeline before ingestion.",
   "allowed_domains": [
     "www.hamilton.ca",
     "hamilton.ca"
@@ -63,7 +62,7 @@
       "enabled": true,
       "priority": 8
     },
-        {
+    {
       "url": "https://www.hamilton.ca/home-neighbourhood/home-property/home-water-services/hamilton-utilities-billing",
       "title": "Hamilton Utilities Billing",
       "category": "water_wastewater",
@@ -118,13 +117,734 @@
       "category": "water_wastewater",
       "enabled": true,
       "priority": 16
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/getting-around/biking-cyclists",
+      "title": "Biking Cyclists",
+      "category": "getting_around",
+      "enabled": true,
+      "priority": 17
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/getting-around/biking-cyclists/bike-parking",
+      "title": "Bike Parking",
+      "category": "getting_around",
+      "enabled": true,
+      "priority": 18
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/getting-around/biking-cyclists/cycling-infrastructure",
+      "title": "Cycling Infrastructure",
+      "category": "getting_around",
+      "enabled": true,
+      "priority": 19
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/getting-around/biking-cyclists/cycling-infrastructure/active-transportation",
+      "title": "Active Transportation",
+      "category": "getting_around",
+      "enabled": true,
+      "priority": 20
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/getting-around/biking-cyclists/cycling-routes-maps",
+      "title": "Cycling Routes Maps",
+      "category": "getting_around",
+      "enabled": true,
+      "priority": 21
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/getting-around/biking-cyclists/cycling-safety-education",
+      "title": "Cycling Safety Education",
+      "category": "getting_around",
+      "enabled": true,
+      "priority": 22
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic",
+      "title": "Driving Traffic",
+      "category": "getting_around",
+      "enabled": true,
+      "priority": 23
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/traffic-signals-signage",
+      "title": "Traffic Signals Signage",
+      "category": "getting_around",
+      "enabled": true,
+      "priority": 24
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/truck-route-network",
+      "title": "Truck Route Network",
+      "category": "getting_around",
+      "enabled": true,
+      "priority": 25
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/vision-zero-roadway-safety",
+      "title": "Vision Zero Roadway Safety",
+      "category": "getting_around",
+      "enabled": true,
+      "priority": 26
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/vision-zero-roadway-safety/pedestrian-crossovers",
+      "title": "Pedestrian Crossovers",
+      "category": "getting_around",
+      "enabled": true,
+      "priority": 27
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/getting-around/parking",
+      "title": "Parking",
+      "category": "getting_around",
+      "enabled": true,
+      "priority": 28
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/hsr/accessible-transit",
+      "title": "Accessible Transit",
+      "category": "transit",
+      "enabled": true,
+      "priority": 29
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/hsr/accessible-transit/ats-eligibility-registration",
+      "title": "Ats Eligibility Registration",
+      "category": "transit",
+      "enabled": true,
+      "priority": 30
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/hsr/accessible-transit/darts",
+      "title": "Darts",
+      "category": "transit",
+      "enabled": true,
+      "priority": 31
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/hsr/fares",
+      "title": "Fares",
+      "category": "transit",
+      "enabled": true,
+      "priority": 32
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/hsr/fares/hsr-fare-assist",
+      "title": "Hsr Fare Assist",
+      "category": "transit",
+      "enabled": true,
+      "priority": 33
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/hsr/fares/presto-cards",
+      "title": "Presto Cards",
+      "category": "transit",
+      "enabled": true,
+      "priority": 34
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/hsr/fares/transfers-connections",
+      "title": "Transfers Connections",
+      "category": "transit",
+      "enabled": true,
+      "priority": 35
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/hsr/riding-hsr",
+      "title": "Riding Hsr",
+      "category": "transit",
+      "enabled": true,
+      "priority": 36
+    },
+    {
+      "url": "https://www.hamilton.ca/things-do/parks-green-space/beach-water-quality",
+      "title": "Beach Water Quality",
+      "category": "parks",
+      "enabled": true,
+      "priority": 37
+    },
+    {
+      "url": "https://www.hamilton.ca/things-do/parks-green-space/parks-trails",
+      "title": "Parks Trails",
+      "category": "parks",
+      "enabled": true,
+      "priority": 38
+    },
+    {
+      "url": "https://www.hamilton.ca/things-do/parks-green-space/parks-trails/parkfinder",
+      "title": "Parkfinder",
+      "category": "parks",
+      "enabled": true,
+      "priority": 39
+    },
+    {
+      "url": "https://www.hamilton.ca/things-do/parks-green-space/parks-trails/park-washrooms",
+      "title": "Park Washrooms",
+      "category": "parks",
+      "enabled": true,
+      "priority": 40
+    },
+    {
+      "url": "https://www.hamilton.ca/things-do/parks-green-space/parks-trails/trails-listing",
+      "title": "Trails Listing",
+      "category": "parks",
+      "enabled": true,
+      "priority": 41
+    },
+    {
+      "url": "https://www.hamilton.ca/things-do/parks-green-space/parks-trails/water-drinking-fountains",
+      "title": "Water Drinking Fountains",
+      "category": "parks",
+      "enabled": true,
+      "priority": 42
+    },
+    {
+      "url": "https://www.hamilton.ca/things-do/parks-green-space/waterfall-safety",
+      "title": "Waterfall Safety",
+      "category": "parks",
+      "enabled": true,
+      "priority": 43
+    },
+    {
+      "url": "https://www.hamilton.ca/things-do/recreation/customer-service/admissions-memberships",
+      "title": "Admissions Memberships",
+      "category": "recreation",
+      "enabled": true,
+      "priority": 44
+    },
+    {
+      "url": "https://www.hamilton.ca/things-do/recreation/customer-service/how-register",
+      "title": "How Register",
+      "category": "recreation",
+      "enabled": true,
+      "priority": 45
+    },
+    {
+      "url": "https://www.hamilton.ca/things-do/recreation/customer-service/recreation-assistance-program",
+      "title": "Recreation Assistance Program",
+      "category": "recreation",
+      "enabled": true,
+      "priority": 46
+    },
+    {
+      "url": "https://www.hamilton.ca/things-do/recreation/customer-service/recreation-refunds",
+      "title": "Recreation Refunds",
+      "category": "recreation",
+      "enabled": true,
+      "priority": 47
+    },
+    {
+      "url": "https://www.hamilton.ca/things-do/recreation/customer-service/swimming-policies-guidelines",
+      "title": "Swimming Policies Guidelines",
+      "category": "recreation",
+      "enabled": true,
+      "priority": 48
+    },
+    {
+      "url": "https://www.hamilton.ca/things-do/recreation/facility-park-rentals",
+      "title": "Facility Park Rentals",
+      "category": "recreation",
+      "enabled": true,
+      "priority": 49
+    },
+    {
+      "url": "https://www.hamilton.ca/things-do/recreation/facility-park-rentals/community-hall-rentals",
+      "title": "Community Hall Rentals",
+      "category": "recreation",
+      "enabled": true,
+      "priority": 50
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/public-health/alcohol-drugs-gambling/alcohol-drug-gambling-services",
+      "title": "Alcohol Drug Gambling Services",
+      "category": "public_health",
+      "enabled": true,
+      "priority": 51
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/public-health/alcohol-drugs-gambling/harm-reduction-services",
+      "title": "Harm Reduction Services",
+      "category": "public_health",
+      "enabled": true,
+      "priority": 52
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/public-health/dental-health",
+      "title": "Dental Health",
+      "category": "public_health",
+      "enabled": true,
+      "priority": 53
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/public-health/dental-health/adult-seniors-dental-health",
+      "title": "Adult Seniors Dental Health",
+      "category": "public_health",
+      "enabled": true,
+      "priority": 54
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/public-health/dental-health/childrens-dental-health",
+      "title": "Childrens Dental Health",
+      "category": "public_health",
+      "enabled": true,
+      "priority": 55
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/public-health/diseases-conditions/respiratory-illnesses",
+      "title": "Respiratory Illnesses",
+      "category": "public_health",
+      "enabled": true,
+      "priority": 56
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/public-health/diseases-conditions/respiratory-illnesses/protect-yourself-and-others",
+      "title": "Protect Yourself And Others",
+      "category": "public_health",
+      "enabled": true,
+      "priority": 57
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/public-health/environmental-health-hazards/air-quality-hamilton",
+      "title": "Air Quality Hamilton",
+      "category": "public_health",
+      "enabled": true,
+      "priority": 58
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/public-health/environmental-health-hazards/heat-warnings-heat-related-illness",
+      "title": "Heat Warnings Heat Related Illness",
+      "category": "public_health",
+      "enabled": true,
+      "priority": 59
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/public-health/environmental-health-hazards/safe-water-program",
+      "title": "Safe Water Program",
+      "category": "public_health",
+      "enabled": true,
+      "priority": 60
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/housing-shelter/housing-services",
+      "title": "Housing Services",
+      "category": "housing",
+      "enabled": true,
+      "priority": 61
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/housing-shelter/housing-services/social-housing",
+      "title": "Social Housing",
+      "category": "housing",
+      "enabled": true,
+      "priority": 62
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/housing-shelter/housing-supports",
+      "title": "Housing Supports",
+      "category": "housing",
+      "enabled": true,
+      "priority": 63
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/housing-shelter/housing-supports/canada-ontario-housing-benefit",
+      "title": "Canada Ontario Housing Benefit",
+      "category": "housing",
+      "enabled": true,
+      "priority": 64
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/housing-shelter/housing-supports/eviction-prevention",
+      "title": "Eviction Prevention",
+      "category": "housing",
+      "enabled": true,
+      "priority": 65
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/housing-shelter/housing-supports/housing-allowances",
+      "title": "Housing Allowances",
+      "category": "housing",
+      "enabled": true,
+      "priority": 66
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/cityhousing-hamilton/applicants",
+      "title": "Applicants",
+      "category": "cityhousing",
+      "enabled": true,
+      "priority": 67
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/cityhousing-hamilton/applicants/application-process",
+      "title": "Application Process",
+      "category": "cityhousing",
+      "enabled": true,
+      "priority": 68
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/cityhousing-hamilton/applicants/housing-search",
+      "title": "Housing Search",
+      "category": "cityhousing",
+      "enabled": true,
+      "priority": 69
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/cityhousing-hamilton/tenants",
+      "title": "Tenants",
+      "category": "cityhousing",
+      "enabled": true,
+      "priority": 70
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/cityhousing-hamilton/tenants/maintenance-and-repairs",
+      "title": "Maintenance And Repairs",
+      "category": "cityhousing",
+      "enabled": true,
+      "priority": 71
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/animals-pets/adopt-or-foster-pet",
+      "title": "Adopt Or Foster Pet",
+      "category": "animals_pets",
+      "enabled": true,
+      "priority": 72
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/animals-pets/adopt-or-foster-pet/adoptions",
+      "title": "Adoptions",
+      "category": "animals_pets",
+      "enabled": true,
+      "priority": 73
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/animals-pets/cats",
+      "title": "Cats",
+      "category": "animals_pets",
+      "enabled": true,
+      "priority": 74
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/animals-pets/cats/register-your-cat",
+      "title": "Register Your Cat",
+      "category": "animals_pets",
+      "enabled": true,
+      "priority": 75
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/animals-pets/dogs",
+      "title": "Dogs",
+      "category": "animals_pets",
+      "enabled": true,
+      "priority": 76
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/animals-pets/dogs/dog-bite-prevention",
+      "title": "Dog Bite Prevention",
+      "category": "animals_pets",
+      "enabled": true,
+      "priority": 77
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/emergency-services/emergency-preparedness",
+      "title": "Emergency Preparedness",
+      "category": "emergency_services",
+      "enabled": true,
+      "priority": 78
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/emergency-services/emergency-preparedness/after-emergency",
+      "title": "After Emergency",
+      "category": "emergency_services",
+      "enabled": true,
+      "priority": 79
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/emergency-services/emergency-preparedness/during-emergency",
+      "title": "During Emergency",
+      "category": "emergency_services",
+      "enabled": true,
+      "priority": 80
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/emergency-services/emergency-preparedness/preparing-emergencies",
+      "title": "Preparing Emergencies",
+      "category": "emergency_services",
+      "enabled": true,
+      "priority": 81
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/emergency-services/emergency-preparedness/preparing-emergencies/tips-flooding",
+      "title": "Tips Flooding",
+      "category": "emergency_services",
+      "enabled": true,
+      "priority": 82
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/emergency-services/emergency-preparedness/preparing-emergencies/tips-winter",
+      "title": "Tips Winter",
+      "category": "emergency_services",
+      "enabled": true,
+      "priority": 83
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/emergency-services/fire-department",
+      "title": "Fire Department",
+      "category": "emergency_services",
+      "enabled": true,
+      "priority": 84
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/environmental-stewardship/bird-friendly-city",
+      "title": "Bird Friendly City",
+      "category": "environment",
+      "enabled": true,
+      "priority": 85
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/environmental-stewardship/community-environmental-initiatives",
+      "title": "Community Environmental Initiatives",
+      "category": "environment",
+      "enabled": true,
+      "priority": 86
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/environmental-stewardship/community-environmental-initiatives/adopt-park",
+      "title": "Adopt Park",
+      "category": "environment",
+      "enabled": true,
+      "priority": 87
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/environmental-stewardship/community-environmental-initiatives/community-tree",
+      "title": "Community Tree",
+      "category": "environment",
+      "enabled": true,
+      "priority": 88
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/environmental-stewardship/environmental-plans-strategies",
+      "title": "Environmental Plans Strategies",
+      "category": "environment",
+      "enabled": true,
+      "priority": 89
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/environmental-stewardship/environmental-plans-strategies/biodiversity-action",
+      "title": "Biodiversity Action",
+      "category": "environment",
+      "enabled": true,
+      "priority": 90
+    },
+    {
+      "url": "https://www.hamilton.ca/build-invest-grow/construction-renovation/residential-building-renovation",
+      "title": "Residential Building Renovation",
+      "category": "construction_permits",
+      "enabled": true,
+      "priority": 91
+    },
+    {
+      "url": "https://www.hamilton.ca/build-invest-grow/construction-renovation/residential-building-renovation/additional-dwelling-units",
+      "title": "Additional Dwelling Units",
+      "category": "construction_permits",
+      "enabled": true,
+      "priority": 92
+    },
+    {
+      "url": "https://www.hamilton.ca/build-invest-grow/construction-renovation/residential-building-renovation/building-demolition",
+      "title": "Building Demolition",
+      "category": "construction_permits",
+      "enabled": true,
+      "priority": 93
+    },
+    {
+      "url": "https://www.hamilton.ca/build-invest-grow/construction-renovation/residential-building-renovation/building-inspections",
+      "title": "Building Inspections",
+      "category": "construction_permits",
+      "enabled": true,
+      "priority": 94
+    },
+    {
+      "url": "https://www.hamilton.ca/build-invest-grow/construction-renovation/residential-building-renovation/building-permit",
+      "title": "Building Permit",
+      "category": "construction_permits",
+      "enabled": true,
+      "priority": 95
+    },
+    {
+      "url": "https://www.hamilton.ca/build-invest-grow/construction-renovation/residential-building-renovation/building-permit-fees",
+      "title": "Building Permit Fees",
+      "category": "construction_permits",
+      "enabled": true,
+      "priority": 96
+    },
+    {
+      "url": "https://www.hamilton.ca/build-invest-grow/construction-renovation/residential-building-renovation/building-permit-review",
+      "title": "Building Permit Review",
+      "category": "construction_permits",
+      "enabled": true,
+      "priority": 97
+    },
+    {
+      "url": "https://www.hamilton.ca/build-invest-grow/construction-renovation/residential-building-renovation/porches-and-decks",
+      "title": "Porches And Decks",
+      "category": "construction_permits",
+      "enabled": true,
+      "priority": 98
+    },
+    {
+      "url": "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/standards-and-approved-products",
+      "title": "Standards And Approved Products",
+      "category": "planning",
+      "enabled": true,
+      "priority": 99
+    },
+    {
+      "url": "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/storm-drainage-policy",
+      "title": "Storm Drainage Policy",
+      "category": "planning",
+      "enabled": true,
+      "priority": 100
+    },
+    {
+      "url": "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/transit-oriented-development",
+      "title": "Transit Oriented Development",
+      "category": "planning",
+      "enabled": true,
+      "priority": 101
+    },
+    {
+      "url": "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/transportation-assessment",
+      "title": "Transportation Assessment",
+      "category": "planning",
+      "enabled": true,
+      "priority": 102
+    },
+    {
+      "url": "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/urban-design-guidelines",
+      "title": "Urban Design Guidelines",
+      "category": "planning",
+      "enabled": true,
+      "priority": 103
+    },
+    {
+      "url": "https://www.hamilton.ca/build-invest-grow/planning-development/zoning",
+      "title": "Zoning",
+      "category": "planning",
+      "enabled": true,
+      "priority": 104
+    },
+    {
+      "url": "https://www.hamilton.ca/build-invest-grow/planning-development/zoning/inclusionary-zoning",
+      "title": "Inclusionary Zoning",
+      "category": "planning",
+      "enabled": true,
+      "priority": 105
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/home-property/adequate-indoor-temperature-rental-homes",
+      "title": "Adequate Indoor Temperature Rental Homes",
+      "category": "home_property",
+      "enabled": true,
+      "priority": 106
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/home-property/basement-flooding",
+      "title": "Basement Flooding",
+      "category": "home_property",
+      "enabled": true,
+      "priority": 107
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/home-property/basement-flooding/basement-flooding-preparedness",
+      "title": "Basement Flooding Preparedness",
+      "category": "home_property",
+      "enabled": true,
+      "priority": 108
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/home-property/basement-flooding/protective-plumbing-devices",
+      "title": "Protective Plumbing Devices",
+      "category": "home_property",
+      "enabled": true,
+      "priority": 109
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/home-property/home-water-services/frozen-pipes",
+      "title": "Frozen Pipes",
+      "category": "home_property",
+      "enabled": true,
+      "priority": 110
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/home-property/home-water-services/lead-water-service-replacement",
+      "title": "Lead Water Service Replacement",
+      "category": "home_property",
+      "enabled": true,
+      "priority": 111
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/home-property/home-water-services/lead-your-drinking-water",
+      "title": "Lead Your Drinking Water",
+      "category": "home_property",
+      "enabled": true,
+      "priority": 112
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/property-taxes/property-tax-billing",
+      "title": "Property Tax Billing",
+      "category": "property_taxes",
+      "enabled": true,
+      "priority": 113
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/property-taxes/property-tax-billing/ebilling-property-tax",
+      "title": "Ebilling Property Tax",
+      "category": "property_taxes",
+      "enabled": true,
+      "priority": 114
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/property-taxes/property-tax-billing/pay-your-property-tax",
+      "title": "Pay Your Property Tax",
+      "category": "property_taxes",
+      "enabled": true,
+      "priority": 115
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/property-taxes/property-tax-billing/property-tax-due-dates-and-penalties",
+      "title": "Property Tax Due Dates And Penalties",
+      "category": "property_taxes",
+      "enabled": true,
+      "priority": 116
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/property-taxes/property-tax-billing/tax-assistance-programs",
+      "title": "Tax Assistance Programs",
+      "category": "property_taxes",
+      "enabled": true,
+      "priority": 117
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/property-taxes/property-tax-billing/understanding-your-property-tax-bill",
+      "title": "Understanding Your Property Tax Bill",
+      "category": "property_taxes",
+      "enabled": true,
+      "priority": 118
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/early-years-child-care/child-care-services",
+      "title": "Child Care Services",
+      "category": "early_years",
+      "enabled": true,
+      "priority": 119
+    },
+    {
+      "url": "https://www.hamilton.ca/people-programs/early-years-child-care/child-care-services/financial-support-child-care",
+      "title": "Financial Support Child Care",
+      "category": "early_years",
+      "enabled": true,
+      "priority": 120
     }
-  
-
-
-]
-
-
-
-  
+  ]
 }

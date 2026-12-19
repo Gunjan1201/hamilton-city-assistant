@@ -9,7 +9,6 @@ from hamilton_assistant.ingestion.repository import (
     SourceDocumentRepository,
 )
 
-
 SOURCE_URL = "https://www.hamilton.ca/home-neighbourhood/garbage-recycling"
 
 
@@ -163,6 +162,5 @@ def test_mark_not_modified_raises_when_document_missing():
     with patch(
         "hamilton_assistant.ingestion.repository.get_admin_connection",
         return_value=fake_connection,
-    ):
-        with pytest.raises(DocumentNotFoundError):
-            SourceDocumentRepository().mark_not_modified(SOURCE_URL)
+    ), pytest.raises(DocumentNotFoundError):
+        SourceDocumentRepository().mark_not_modified(SOURCE_URL)

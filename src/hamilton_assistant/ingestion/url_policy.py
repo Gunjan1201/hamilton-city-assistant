@@ -1,7 +1,6 @@
 
 from urllib.parse import urlsplit, urlunsplit
 
-
 ALLOWED_HOSTS = {
     "hamilton.ca",
     "www.hamilton.ca",

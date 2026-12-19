@@ -1,0 +1,164 @@
+
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+from hamilton_assistant.ingestion.extractor import ExtractedPage
+from hamilton_assistant.ingestion.orchestrator import (
+    DocumentIngestionService,
+)
+from hamilton_assistant.ingestion.repository import ExistingDocument
+
+SOURCE_URL = "https://www.hamilton.ca/test-page"
+
+
+def make_fetch_result(
+    *,
+    status_code=200,
+    html="<html>City content</html>",
+):
+    return SimpleNamespace(
+        status_code=status_code,
+        url=SOURCE_URL,
+        html=html,
+        content_type="text/html",
+        etag='"etag-123"',
+        last_modified="Wed, 18 Dec 2026 10:00:00 GMT",
+        not_modified=status_code == 304,
+    )
+
+
+def make_service(*, existing=None, fetch_result=None):
+    fetcher = Mock()
+    fetcher.fetch.return_value = fetch_result or make_fetch_result()
+
+    extractor = Mock(
+        return_value=ExtractedPage(
+            title="City Page",
+            content="New city content",
+            metadata={"description": "Test page"},
+        )
+    )
+
+    storage = Mock()
+    storage.store.return_value = SimpleNamespace(
+        raw_file_path=Path("data/raw/test.html"),
+        processed_file_path=Path("data/processed/test.txt"),
+    )
+
+    repository = Mock()
+    repository.get_existing.return_value = existing
+    repository.save_document.return_value = 42
+
+    service = DocumentIngestionService(
+        fetcher=fetcher,
+        extractor=extractor,
+        storage=storage,
+        repository=repository,
+    )
+
+    return service, fetcher, extractor, storage, repository
+
+
+def test_ingest_creates_new_document():
+    service, fetcher, extractor, storage, repository = make_service()
+
+    result = service.ingest(SOURCE_URL)
+
+    assert result.outcome == "created"
+    assert result.source_url == SOURCE_URL
+    assert result.content_hash is not None
+    assert result.document_id == 42
+
+    repository.get_existing.assert_called_once_with(SOURCE_URL)
+    fetcher.fetch.assert_called_once_with(
+        SOURCE_URL,
+        etag=None,
+        last_modified=None,
+    )
+    extractor.assert_called_once()
+    storage.store.assert_called_once()
+    repository.save_document.assert_called_once()
+
+
+def test_ingest_updates_changed_document():
+    existing = ExistingDocument(
+        content_hash="old-hash",
+        etag='"old-etag"',
+        last_modified="Tue, 17 Dec 2026 10:00:00 GMT",
+    )
+
+    service, fetcher, _extractor, storage, repository = make_service(
+        existing=existing
+    )
+
+    result = service.ingest(SOURCE_URL)
+
+    assert result.outcome == "updated"
+    assert result.document_id == 42
+
+    fetcher.fetch.assert_called_once_with(
+        SOURCE_URL,
+        etag='"old-etag"',
+        last_modified="Tue, 17 Dec 2026 10:00:00 GMT",
+    )
+    storage.store.assert_called_once()
+    repository.save_document.assert_called_once()
+
+
+def test_ingest_handles_unchanged_content():
+    from hamilton_assistant.ingestion.hashing import (
+        calculate_content_hash,
+        normalize_content,
+    )
+
+    content = normalize_content("New city content")
+    existing = ExistingDocument(
+        content_hash=calculate_content_hash(content),
+        etag='"old-etag"',
+        last_modified=None,
+    )
+
+    service, _fetcher, _extractor, storage, repository = make_service(
+        existing=existing
+    )
+
+    result = service.ingest(SOURCE_URL)
+
+    assert result.outcome == "unchanged"
+    assert result.document_id == 42
+
+    storage.store.assert_called_once()
+    repository.save_document.assert_called_once()
+
+
+def test_ingest_handles_not_modified_response():
+    existing = ExistingDocument(
+        content_hash="existing-hash",
+        etag='"existing-etag"',
+        last_modified="Tue, 17 Dec 2026 10:00:00 GMT",
+    )
+
+    service, _fetcher, extractor, storage, repository = make_service(
+        existing=existing,
+        fetch_result=make_fetch_result(
+            status_code=304,
+            html=None,
+        ),
+    )
+
+    result = service.ingest(SOURCE_URL)
+
+    assert result.outcome == "not_modified"
+    assert result.content_hash == "existing-hash"
+    assert result.document_id is None
+
+    repository.mark_not_modified.assert_called_once_with(
+        SOURCE_URL,
+        etag='"etag-123"',
+        last_modified="Wed, 18 Dec 2026 10:00:00 GMT",
+    )
+
+    extractor.assert_not_called()
+    storage.store.assert_not_called()
+    repository.save_document.assert_not_called()

@@ -4,7 +4,6 @@ from dataclasses import dataclass, field
 
 from bs4 import BeautifulSoup, Tag
 
-
 REMOVE_SELECTORS = [
     "script",
     "style",

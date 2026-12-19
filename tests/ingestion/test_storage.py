@@ -9,7 +9,6 @@ from hamilton_assistant.ingestion.storage import (
     StorageError,
 )
 
-
 SOURCE_URL = "https://www.hamilton.ca/home-neighbourhood/garbage-recycling"
 
 

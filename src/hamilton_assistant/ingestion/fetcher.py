@@ -9,7 +9,6 @@ from hamilton_assistant.ingestion.url_policy import (
     validate_city_url,
 )
 
-
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024  # 5 MB
 MAX_REDIRECTS = 5
 

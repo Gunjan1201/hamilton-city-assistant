@@ -7,7 +7,6 @@ from hamilton_assistant.ingestion.fetcher import (
     FetchError,
 )
 
-
 CITY_URL = "https://www.hamilton.ca/test-page"
 HTML = "<html><body><h1>City of Hamilton</h1></body></html>"
 

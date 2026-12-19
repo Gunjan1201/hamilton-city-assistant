@@ -1,34 +1,78 @@
-
 import os
 
+import openai
 from dotenv import load_dotenv
 from openai import OpenAI
 
-# Load environment variables from .env
 load_dotenv()
 
-# Read the API key
 api_key = os.getenv("OPENAI_API_KEY")
 
 if not api_key:
-    raise ValueError("OPENAI_API_KEY was not found in the .env file.")
+    raise ValueError("OPENAI_API_KEY was not found.")
 
-# Create the API client
-client = OpenAI(api_key=api_key)
-
-# Send a request to the model
-response = client.responses.create(
-    model="gpt-6-luna",
-    input="Explain what a municipal building permit is in two simple sentences.",
-    max_output_tokens=100,
+# Set a 30-second timeout.
+# The SDK handles eligible retries automatically.
+client = OpenAI(
+    api_key=api_key,
+    timeout=30.0,
 )
 
-# Display the response
-print("\nAssistant:")
-print(response.output_text)
+messages = []
 
-# Display token usage
-print("\nToken usage:")
-print(f"Input tokens: {response.usage.input_tokens}")
-print(f"Output tokens: {response.usage.output_tokens}")
-print(f"Total tokens: {response.usage.total_tokens}")
+print("Hamilton City Assistant - Conversation Test")
+print("Type 'exit' to end the conversation.\n")
+
+while True:
+    user_message = input("You: ")
+
+    if user_message.lower() == "exit":
+        print("Conversation ended.")
+        break
+
+    messages.append(
+        {
+            "role": "user",
+            "content": user_message,
+        }
+    )
+
+    try:
+        response = client.responses.create(
+            model="gpt-6-luna",
+            input=messages,
+            max_output_tokens=250,
+        )
+
+        assistant_message = response.output_text
+
+        print(f"\nAssistant: {assistant_message}\n")
+
+        messages.append(
+            {
+                "role": "assistant",
+                "content": assistant_message,
+            }
+        )
+
+        print(f"Tokens used in this request: {response.usage.total_tokens}\n")
+
+    except openai.APITimeoutError:
+        messages.pop()
+        print("The API request timed out. Please try again.\n")
+
+    except openai.APIConnectionError:
+        messages.pop()
+        print("Could not connect to the API. Check your internet connection.\n")
+
+    except openai.AuthenticationError:
+        messages.pop()
+        print("Authentication failed. Check your API key.\n")
+
+    except openai.RateLimitError as error:
+        messages.pop()
+        print(f"Rate or usage limit reached: {error}\n")
+
+    except openai.APIStatusError as error:
+        messages.pop()
+        print(f"API returned an error. Status code: {error.status_code}\n")

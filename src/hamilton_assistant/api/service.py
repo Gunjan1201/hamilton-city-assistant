@@ -1,0 +1,367 @@
+import os
+from collections.abc import Iterator
+from decimal import Decimal
+from typing import cast
+from uuid import uuid4
+
+from dotenv import load_dotenv
+
+from hamilton_assistant.config import (
+    ModelConfig,
+    ProviderName,
+    get_model_config,
+)
+from hamilton_assistant.context_pipeline import ContextPipeline
+from hamilton_assistant.db.conversation_repository import (
+    ConversationRepository,
+)
+from hamilton_assistant.db.quota_repository import (
+    QuotaRepository,
+)
+from hamilton_assistant.providers import (
+    ModelProvider,
+    ModelUsage,
+    create_provider,
+)
+
+DEFAULT_DAILY_TOKEN_LIMIT = 20_000
+
+
+def get_provider_name() -> ProviderName:
+    """Read and validate the configured model provider."""
+
+    load_dotenv()
+
+    provider_name = os.getenv("HAMILTON_MODEL_PROVIDER", "local").strip().lower()
+
+    supported_providers = {"openai", "cheap", "local"}
+
+    if provider_name not in supported_providers:
+        raise ValueError(
+            f"Unsupported HAMILTON_MODEL_PROVIDER: {provider_name}. "
+            "Choose one of: openai, cheap, local."
+        )
+
+    return cast(ProviderName, provider_name)
+
+
+def get_daily_token_limit() -> int:
+    """Read the configured daily token limit."""
+
+    load_dotenv()
+
+    raw_limit = os.getenv(
+        "HAMILTON_DAILY_TOKEN_LIMIT",
+        str(DEFAULT_DAILY_TOKEN_LIMIT),
+    )
+
+    try:
+        limit = int(raw_limit)
+    except ValueError:
+        raise ValueError(
+            "HAMILTON_DAILY_TOKEN_LIMIT must be a positive integer."
+        ) from None
+
+    if limit <= 0:
+        raise ValueError("HAMILTON_DAILY_TOKEN_LIMIT must be a positive integer.")
+
+    return limit
+
+
+class ChatService:
+    """Coordinates conversations, model responses, and quota accounting."""
+
+    def __init__(
+        self,
+        provider: ModelProvider,
+        context_pipeline: ContextPipeline,
+        repository: ConversationRepository | None = None,
+        quota_repository: QuotaRepository | None = None,
+        model_config: ModelConfig | None = None,
+        user_id: str = "anonymous",
+        tenant_id: str = "hamilton-city",
+        daily_token_limit: int = DEFAULT_DAILY_TOKEN_LIMIT,
+    ):
+        self.provider = provider
+        self.context_pipeline = context_pipeline
+        self.repository = repository
+        self.quota_repository = quota_repository
+        self.model_config = model_config
+        self.user_id = user_id
+        self.tenant_id = tenant_id
+        self.daily_token_limit = daily_token_limit
+
+        if daily_token_limit <= 0:
+            raise ValueError("Daily token limit must be positive.")
+
+    def _prepare_conversation(
+        self,
+        message: str,
+        conversation_id: str | None,
+    ) -> tuple[str, list[dict]]:
+        """Resolve a conversation and load its previous messages."""
+
+        if self.repository is None:
+            return conversation_id or str(uuid4()), []
+
+        if conversation_id is None:
+            conversation_id = self.repository.create_conversation()
+        elif not self.repository.conversation_exists(conversation_id):
+            raise ValueError("Conversation was not found.")
+
+        stored_history = self.repository.get_history(conversation_id)
+
+        history = [
+            {
+                "role": item["role"],
+                "content": item["content"],
+            }
+            for item in stored_history
+        ]
+
+        return conversation_id, history
+
+    def _reserve_quota(
+        self,
+        messages: list[dict],
+    ) -> str | None:
+        """Reserve an estimated prompt and output budget."""
+
+        if self.quota_repository is None:
+            return None
+
+        estimated_input_tokens = sum(
+            len(str(message.get("content", "")).split()) for message in messages
+        )
+
+        max_output_tokens = (
+            self.model_config.max_output_tokens
+            if self.model_config is not None
+            else 500
+        )
+
+        estimated_tokens = estimated_input_tokens + max_output_tokens
+
+        reservation = self.quota_repository.reserve_tokens(
+            user_id=self.user_id,
+            estimated_tokens=max(1, estimated_tokens),
+            daily_limit_tokens=self.daily_token_limit,
+            tenant_id=self.tenant_id,
+        )
+
+        return reservation["request_id"]
+
+    def _create_usage_callback(
+        self,
+        request_id: str | None,
+        conversation_id: str,
+    ):
+        """Create an isolated usage callback for one request."""
+
+        state = {
+            "attempted": False,
+            "settled": False,
+        }
+
+        def record_usage(usage: ModelUsage) -> None:
+            if request_id is None or self.quota_repository is None:
+                return
+
+            # Mark before database work. If settlement fails, keep the
+            # reservation active rather than releasing potentially billed use.
+            state["attempted"] = True
+
+            cost = usage.estimated_cost_usd
+
+            if cost is not None:
+                cost = Decimal(str(cost))
+
+            self.quota_repository.settle_tokens(
+                request_id=request_id,
+                input_tokens=usage.input_tokens,
+                output_tokens=usage.output_tokens,
+                model=usage.model,
+                estimated_cost_usd=cost,
+                tenant_id=self.tenant_id,
+                conversation_id=conversation_id,
+                status="success",
+            )
+
+            state["settled"] = True
+
+        return record_usage, state
+
+    def _release_reservation(
+        self,
+        request_id: str | None,
+        callback_state: dict,
+    ) -> None:
+        """Release a reservation only when usage settlement was not attempted."""
+
+        if (
+            request_id is None
+            or self.quota_repository is None
+            or callback_state["attempted"]
+        ):
+            return
+
+        self.quota_repository.release_tokens(
+            request_id=request_id,
+            tenant_id=self.tenant_id,
+        )
+
+    def reply(
+        self,
+        message: str,
+        conversation_id: str | None = None,
+    ) -> dict:
+        """Generate a response, account for usage, and persist the turn."""
+
+        conversation_id, history = self._prepare_conversation(
+            message,
+            conversation_id,
+        )
+
+        context_result = self.context_pipeline.prepare(
+            question=message,
+            history=history,
+            retrieved_chunks=[],
+        )
+
+        messages = context_result.assembly.messages
+
+        request_id = self._reserve_quota(messages)
+
+        usage_callback, callback_state = self._create_usage_callback(
+            request_id,
+            conversation_id,
+        )
+
+        try:
+            answer = self.provider.generate(
+                messages,
+                context_trace_id=context_result.context_trace_id,
+                usage_callback=usage_callback,
+            )
+
+        except Exception:
+            self._release_reservation(request_id, callback_state)
+            raise
+
+        if self.repository is not None:
+            self.repository.save_turn(
+                conversation_id=conversation_id,
+                user_message=message,
+                assistant_message=answer,
+            )
+
+        return {
+            "conversation_id": conversation_id,
+            "answer": answer,
+            "status": "completed",
+        }
+
+    def stream_reply(
+        self,
+        message: str,
+        conversation_id: str | None = None,
+    ) -> tuple[str, Iterator[str]]:
+        """Stream a response while tracking usage and conversation history."""
+
+        conversation_id, history = self._prepare_conversation(
+            message,
+            conversation_id,
+        )
+
+        context_result = self.context_pipeline.prepare(
+            question=message,
+            history=history,
+            retrieved_chunks=[],
+        )
+
+        messages = context_result.assembly.messages
+
+        request_id = self._reserve_quota(messages)
+
+        usage_callback, _callback_state = self._create_usage_callback(
+            request_id,
+            conversation_id,
+        )
+
+        provider_stream = self.provider.stream(
+            messages,
+            context_trace_id=context_result.context_trace_id,
+            usage_callback=usage_callback,
+        )
+
+        def persisted_stream() -> Iterator[str]:
+            chunks: list[str] = []
+            completed = False
+
+            try:
+                for chunk in provider_stream:
+                    chunks.append(chunk)
+                    yield chunk
+
+                completed = True
+
+            finally:
+                try:
+                    assistant_message = "".join(chunks)
+
+                    if self.repository is not None:
+                        if completed:
+                            if assistant_message:
+                                self.repository.save_turn(
+                                    conversation_id=conversation_id,
+                                    user_message=message,
+                                    assistant_message=assistant_message,
+                                )
+                            else:
+                                self.repository.save_message(
+                                    conversation_id=conversation_id,
+                                    role="user",
+                                    content=message,
+                                )
+                        else:
+                            self.repository.save_streamed_turn(
+                                conversation_id=conversation_id,
+                                user_message=message,
+                                assistant_message=assistant_message,
+                            )
+
+                    # An interrupted stream may already have consumed tokens.
+                    # Keep its reservation for reconciliation.
+                    # A completed stream without usage also retains its
+                    # reservation because actual usage is unknown.
+
+                finally:
+                    close = getattr(provider_stream, "close", None)
+                    if close is not None:
+                        close()
+
+        return conversation_id, persisted_stream()
+
+
+def create_chat_service() -> ChatService:
+    """Create the chat service using configured providers and repositories."""
+
+    provider_name = get_provider_name()
+    model_config = get_model_config(provider_name)
+    provider = create_provider(model_config)
+
+    context_pipeline = ContextPipeline(
+        environment="development",
+    )
+
+    repository = ConversationRepository()
+    quota_repository = QuotaRepository()
+
+    return ChatService(
+        provider=provider,
+        context_pipeline=context_pipeline,
+        repository=repository,
+        quota_repository=quota_repository,
+        model_config=model_config,
+        daily_token_limit=get_daily_token_limit(),
+    )

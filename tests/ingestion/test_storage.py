@@ -1,4 +1,3 @@
-
 import hashlib
 from pathlib import Path
 
@@ -24,9 +23,7 @@ def test_stores_raw_and_processed_content(tmp_path: Path):
     assert result.processed_file_path.exists()
 
     assert result.raw_file_path.read_text(encoding="utf-8") == raw_html
-    assert result.processed_file_path.read_text(
-        encoding="utf-8"
-    ) == processed
+    assert result.processed_file_path.read_text(encoding="utf-8") == processed
 
 
 def test_uses_deterministic_filenames(tmp_path: Path):
@@ -44,9 +41,7 @@ def test_filename_is_sha256_of_normalized_source_url(tmp_path: Path):
 
     result = storage.store(SOURCE_URL, "<html>Page</html>", "Page")
 
-    expected_id = hashlib.sha256(
-        SOURCE_URL.encode("utf-8")
-    ).hexdigest()
+    expected_id = hashlib.sha256(SOURCE_URL.encode("utf-8")).hexdigest()
 
     assert result.raw_file_path.name == f"{expected_id}.html"
     assert result.processed_file_path.name == f"{expected_id}.txt"
@@ -92,9 +87,7 @@ def test_replaces_existing_files(tmp_path: Path):
     first = storage.store(SOURCE_URL, "<html>Old</html>", "Old")
     second = storage.store(SOURCE_URL, "<html>New</html>", "New")
 
-    assert first.raw_file_path.read_text(encoding="utf-8") == (
-        "<html>New</html>"
-    )
+    assert first.raw_file_path.read_text(encoding="utf-8") == ("<html>New</html>")
     assert second.processed_file_path.read_text(encoding="utf-8") == "New"
 
 
@@ -105,6 +98,4 @@ def test_stores_unicode_content(tmp_path: Path):
 
     result = storage.store(SOURCE_URL, "<html>City</html>", content)
 
-    assert result.processed_file_path.read_text(
-        encoding="utf-8"
-    ) == content
+    assert result.processed_file_path.read_text(encoding="utf-8") == content

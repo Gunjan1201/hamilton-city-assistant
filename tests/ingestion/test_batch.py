@@ -1,10 +1,11 @@
-
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from hamilton_assistant.ingestion.batch import (
+    load_enabled_source_entries,
     load_enabled_sources,
     run_batch,
 )
@@ -25,10 +26,19 @@ def write_inventory(path: Path, sources: list[dict]) -> Path:
     return path
 
 
-def make_source(url: str, enabled: bool = True) -> dict:
+def make_source(
+    url: str,
+    enabled: bool = True,
+    category: str = "waste_recycling",
+    title: str = "Test Page",
+    priority: int = 1,
+) -> dict:
     return {
         "url": url,
         "enabled": enabled,
+        "category": category,
+        "title": title,
+        "priority": priority,
     }
 
 
@@ -39,10 +49,17 @@ class FakeIngestionService:
         failures: set[str] | None = None,
     ) -> None:
         self.calls: list[str] = []
+        self.metadata_calls: list[dict[str, Any]] = []
         self.failures = failures or set()
 
-    def ingest(self, source_url: str) -> IngestionResult:
+    def ingest(
+        self,
+        source_url: str,
+        *,
+        source_metadata: dict[str, Any] | None = None,
+    ) -> IngestionResult:
         self.calls.append(source_url)
+        self.metadata_calls.append(source_metadata or {})
 
         if source_url in self.failures:
             raise RuntimeError("Simulated ingestion failure")
@@ -61,18 +78,12 @@ def test_load_enabled_sources_returns_only_enabled_urls(
     inventory_path = write_inventory(
         tmp_path / "sources.json",
         [
-            make_source(
-                "https://www.hamilton.ca/page-one",
-                enabled=True,
-            ),
+            make_source("https://www.hamilton.ca/page-one"),
             make_source(
                 "https://www.hamilton.ca/page-two",
                 enabled=False,
             ),
-            make_source(
-                "https://www.hamilton.ca/page-three",
-                enabled=True,
-            ),
+            make_source("https://www.hamilton.ca/page-three"),
         ],
     )
 
@@ -82,6 +93,93 @@ def test_load_enabled_sources_returns_only_enabled_urls(
         "https://www.hamilton.ca/page-one",
         "https://www.hamilton.ca/page-three",
     ]
+
+
+def test_load_enabled_source_entries_includes_inventory_metadata(
+    tmp_path: Path,
+) -> None:
+    inventory_path = write_inventory(
+        tmp_path / "sources.json",
+        [
+            make_source(
+                "https://www.hamilton.ca/water",
+                category="water_wastewater",
+                title="Water Rates",
+                priority=9,
+            ),
+        ],
+    )
+
+    sources = load_enabled_source_entries(inventory_path)
+
+    assert len(sources) == 1
+    assert sources[0].url == "https://www.hamilton.ca/water"
+    assert sources[0].metadata == {
+        "category": "water_wastewater",
+        "priority": 9,
+        "inventory_title": "Water Rates",
+    }
+
+
+def test_load_enabled_sources_filters_by_category(
+    tmp_path: Path,
+) -> None:
+    inventory_path = write_inventory(
+        tmp_path / "sources.json",
+        [
+            make_source(
+                "https://www.hamilton.ca/waste",
+                category="waste_recycling",
+            ),
+            make_source(
+                "https://www.hamilton.ca/water",
+                category="water_wastewater",
+            ),
+            make_source(
+                "https://www.hamilton.ca/disabled",
+                enabled=False,
+                category="water_wastewater",
+            ),
+        ],
+    )
+
+    urls = load_enabled_sources(
+        inventory_path,
+        category="water_wastewater",
+    )
+
+    assert urls == ["https://www.hamilton.ca/water"]
+
+
+def test_load_enabled_sources_returns_empty_for_unknown_category(
+    tmp_path: Path,
+) -> None:
+    inventory_path = write_inventory(
+        tmp_path / "sources.json",
+        [make_source("https://www.hamilton.ca/waste")],
+    )
+
+    urls = load_enabled_sources(
+        inventory_path,
+        category="unknown_category",
+    )
+
+    assert urls == []
+
+
+def test_load_enabled_sources_rejects_empty_category(
+    tmp_path: Path,
+) -> None:
+    inventory_path = write_inventory(
+        tmp_path / "sources.json",
+        [],
+    )
+
+    with pytest.raises(ValueError, match="non-empty string"):
+        load_enabled_sources(
+            inventory_path,
+            category=" ",
+        )
 
 
 def test_load_enabled_sources_rejects_duplicate_urls(
@@ -118,6 +216,23 @@ def test_load_enabled_sources_rejects_invalid_enabled_type(
         load_enabled_sources(inventory_path)
 
 
+def test_load_enabled_source_entries_rejects_invalid_priority(
+    tmp_path: Path,
+) -> None:
+    inventory_path = write_inventory(
+        tmp_path / "sources.json",
+        [
+            make_source(
+                "https://www.hamilton.ca/page-one",
+                priority=0,
+            )
+        ],
+    )
+
+    with pytest.raises(ValueError, match="invalid priority"):
+        load_enabled_source_entries(inventory_path)
+
+
 def test_run_batch_processes_all_urls_and_applies_delay(
     tmp_path: Path,
 ) -> None:
@@ -146,6 +261,69 @@ def test_run_batch_processes_all_urls_and_applies_delay(
     assert summary.successful_count == 3
     assert summary.failed_count == 0
     assert recorded_delays == [1.0, 1.0]
+
+
+def test_run_batch_passes_inventory_metadata_to_service(
+    tmp_path: Path,
+) -> None:
+    url = "https://www.hamilton.ca/water"
+
+    inventory_path = write_inventory(
+        tmp_path / "sources.json",
+        [
+            make_source(
+                url,
+                category="water_wastewater",
+                title="Water Rates",
+                priority=11,
+            )
+        ],
+    )
+
+    service = FakeIngestionService()
+
+    summary = run_batch(
+        inventory_path=inventory_path,
+        service=service,
+        delay_seconds=0,
+    )
+
+    assert summary.successful_count == 1
+    assert service.metadata_calls == [
+        {
+            "category": "water_wastewater",
+            "priority": 11,
+            "inventory_title": "Water Rates",
+        }
+    ]
+
+
+def test_run_batch_filters_by_category(
+    tmp_path: Path,
+) -> None:
+    waste_url = "https://www.hamilton.ca/waste"
+    water_url = "https://www.hamilton.ca/water"
+
+    inventory_path = write_inventory(
+        tmp_path / "sources.json",
+        [
+            make_source(waste_url, category="waste_recycling"),
+            make_source(water_url, category="water_wastewater"),
+        ],
+    )
+
+    service = FakeIngestionService()
+
+    summary = run_batch(
+        inventory_path=inventory_path,
+        service=service,
+        delay_seconds=0,
+        category="water_wastewater",
+    )
+
+    assert service.calls == [water_url]
+    assert summary.successful_count == 1
+    assert summary.failed_count == 0
 
 
 def test_run_batch_continues_after_individual_failure(

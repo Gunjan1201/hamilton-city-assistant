@@ -1,4 +1,3 @@
-
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -88,9 +87,7 @@ def test_ingest_updates_changed_document():
         last_modified="Tue, 17 Dec 2026 10:00:00 GMT",
     )
 
-    service, fetcher, _extractor, storage, repository = make_service(
-        existing=existing
-    )
+    service, fetcher, _extractor, storage, repository = make_service(existing=existing)
 
     result = service.ingest(SOURCE_URL)
 
@@ -119,9 +116,7 @@ def test_ingest_handles_unchanged_content():
         last_modified=None,
     )
 
-    service, _fetcher, _extractor, storage, repository = make_service(
-        existing=existing
-    )
+    service, _fetcher, _extractor, storage, repository = make_service(existing=existing)
 
     result = service.ingest(SOURCE_URL)
 
@@ -158,6 +153,72 @@ def test_ingest_handles_not_modified_response():
         etag='"etag-123"',
         last_modified="Wed, 18 Dec 2026 10:00:00 GMT",
     )
+
+    extractor.assert_not_called()
+    storage.store.assert_not_called()
+    repository.save_document.assert_not_called()
+
+
+def test_ingest_combines_page_and_inventory_metadata():
+    service, _fetcher, _extractor, _storage, repository = make_service()
+
+    inventory_metadata = {
+        "category": "water_wastewater",
+        "priority": 9,
+        "inventory_title": "Water Rates",
+    }
+
+    result = service.ingest(
+        SOURCE_URL,
+        source_metadata=inventory_metadata,
+    )
+
+    assert result.outcome == "created"
+
+    saved_metadata = repository.save_document.call_args.kwargs[
+        "source_metadata"
+    ]
+
+    assert saved_metadata == {
+        "description": "Test page",
+        "category": "water_wastewater",
+        "priority": 9,
+        "inventory_title": "Water Rates",
+    }
+
+
+def test_ingest_updates_inventory_metadata_on_304():
+    existing = ExistingDocument(
+        content_hash="existing-hash",
+        etag='"existing-etag"',
+        last_modified=None,
+    )
+
+    service, _fetcher, extractor, storage, repository = make_service(
+        existing=existing,
+        fetch_result=make_fetch_result(
+            status_code=304,
+            html=None,
+        ),
+    )
+
+    metadata = {
+        "category": "water_wastewater",
+        "priority": 9,
+    }
+
+    result = service.ingest(
+        SOURCE_URL,
+        source_metadata=metadata,
+    )
+
+    assert result.outcome == "not_modified"
+
+    repository.update_source_metadata.assert_called_once_with(
+        SOURCE_URL,
+        metadata,
+    )
+    repository.mark_not_modified.assert_called_once()
 
     extractor.assert_not_called()
     storage.store.assert_not_called()

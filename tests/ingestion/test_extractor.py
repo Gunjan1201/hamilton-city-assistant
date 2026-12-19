@@ -1,4 +1,3 @@
-
 import pytest
 
 from hamilton_assistant.ingestion.extractor import (

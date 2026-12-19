@@ -1,6 +1,6 @@
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 
 from hamilton_assistant.ingestion.extractor import (
     ExtractedPage,
@@ -46,8 +46,18 @@ class DocumentIngestionService:
         self.storage = storage or DocumentFileStorage()
         self.repository = repository or SourceDocumentRepository()
 
-    def ingest(self, source_url: str) -> IngestionResult:
+    def ingest(
+        self,
+        source_url: str,
+        *,
+        source_metadata: dict[str, Any] | None = None,
+    ) -> IngestionResult:
         """Fetch and persist one approved City of Hamilton page."""
+
+        if source_metadata is not None and not isinstance(source_metadata, dict):
+            raise TypeError("Source metadata must be a dictionary.")
+
+        inventory_metadata = source_metadata or {}
 
         existing = self.repository.get_existing(source_url)
 
@@ -58,6 +68,12 @@ class DocumentIngestionService:
         )
 
         if fetch_result.not_modified:
+            if inventory_metadata:
+                self.repository.update_source_metadata(
+                    source_url,
+                    inventory_metadata,
+                )
+
             self.repository.mark_not_modified(
                 source_url,
                 etag=fetch_result.etag,
@@ -80,9 +96,7 @@ class DocumentIngestionService:
         content = normalize_content(page.content)
 
         if not content:
-            raise ValueError(
-                f"No usable content was extracted from {source_url}"
-            )
+            raise ValueError(f"No usable content was extracted from {source_url}")
 
         content_hash = calculate_content_hash(content)
 
@@ -91,6 +105,9 @@ class DocumentIngestionService:
             raw_html=fetch_result.html,
             processed_content=content,
         )
+
+        combined_metadata = dict(page.metadata or {})
+        combined_metadata.update(inventory_metadata)
 
         document_id = self.repository.save_document(
             source_url=source_url,
@@ -102,7 +119,7 @@ class DocumentIngestionService:
             last_modified=fetch_result.last_modified,
             raw_file_path=str(stored_files.raw_file_path),
             processed_file_path=str(stored_files.processed_file_path),
-            source_metadata=page.metadata,
+            source_metadata=combined_metadata,
         )
 
         if existing is None:

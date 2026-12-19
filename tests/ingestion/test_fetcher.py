@@ -1,4 +1,3 @@
-
 import httpx
 import pytest
 
@@ -112,9 +111,7 @@ def test_follows_approved_redirect():
             text=HTML,
         )
 
-    result = make_fetcher(handler).fetch(
-        "https://www.hamilton.ca/old"
-    )
+    result = make_fetcher(handler).fetch("https://www.hamilton.ca/old")
 
     assert result.status_code == 200
     assert result.url == "https://www.hamilton.ca/new"

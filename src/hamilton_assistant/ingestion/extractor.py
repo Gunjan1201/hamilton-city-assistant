@@ -1,4 +1,3 @@
-
 import re
 from dataclasses import dataclass, field
 
@@ -19,14 +18,12 @@ REMOVE_SELECTORS = [
     "select",
     "textarea",
     "aside",
-
     # Semantic interface elements
     "[role='navigation']",
     "[role='banner']",
     "[role='contentinfo']",
     "[aria-hidden='true']",
     "[hidden]",
-
     # Hamilton.ca / Drupal interface elements
     ".alert-message",
     ".block-hami-alerts-block",
@@ -88,11 +85,7 @@ def _extract_structured_text(element: Tag | BeautifulSoup) -> str:
         return _normalize_block(element.get_text(" ", strip=True))
 
     # Only extract leaf blocks to avoid duplicating nested content.
-    leaf_blocks = [
-        block
-        for block in blocks
-        if not block.find(BLOCK_ELEMENTS)
-    ]
+    leaf_blocks = [block for block in blocks if not block.find(BLOCK_ELEMENTS)]
 
     # If a page has only nested containers, use the outermost
     # available content blocks instead.
@@ -153,9 +146,7 @@ def extract_page(html: str) -> ExtractedPage:
         or _first_text(soup, "title")
     )
 
-    description_element = soup.select_one(
-        "meta[name='description']"
-    )
+    description_element = soup.select_one("meta[name='description']")
 
     description = ""
 
@@ -165,9 +156,7 @@ def extract_page(html: str) -> ExtractedPage:
     content = _extract_structured_text(content_element)
 
     if not content:
-        raise ExtractionError(
-            "No meaningful page content could be extracted."
-        )
+        raise ExtractionError("No meaningful page content could be extracted.")
 
     if not title:
         title = "Untitled City webpage"

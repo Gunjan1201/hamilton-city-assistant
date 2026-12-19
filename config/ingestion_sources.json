@@ -62,6 +62,69 @@
       "category": "waste_recycling",
       "enabled": true,
       "priority": 8
+    },
+        {
+      "url": "https://www.hamilton.ca/home-neighbourhood/home-property/home-water-services/hamilton-utilities-billing",
+      "title": "Hamilton Utilities Billing",
+      "category": "water_wastewater",
+      "enabled": true,
+      "priority": 9
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/home-property/home-water-services/hamilton-utilities-billing/hub-billing-payment",
+      "title": "HUB Billing and Payment Options",
+      "category": "water_wastewater",
+      "enabled": true,
+      "priority": 10
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/home-property/home-water-services/water-rates",
+      "title": "Water Rates",
+      "category": "water_wastewater",
+      "enabled": true,
+      "priority": 11
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/home-property/home-water-services/water-rates/stormwater-fee",
+      "title": "Stormwater Fee",
+      "category": "water_wastewater",
+      "enabled": true,
+      "priority": 12
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/water-wastewater-stormwater/stormwater-management",
+      "title": "Stormwater Management",
+      "category": "water_wastewater",
+      "enabled": true,
+      "priority": 13
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/water-wastewater-stormwater/water-treatment-distribution/drinking-water-system",
+      "title": "Drinking Water System",
+      "category": "water_wastewater",
+      "enabled": true,
+      "priority": 14
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/water-wastewater-stormwater/wastewater-collection-treatment/sewer-systems",
+      "title": "Sewer Systems",
+      "category": "water_wastewater",
+      "enabled": true,
+      "priority": 15
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/water-wastewater-stormwater/wastewater-collection-treatment/wastewater-systems",
+      "title": "Wastewater Systems",
+      "category": "water_wastewater",
+      "enabled": true,
+      "priority": 16
     }
-  ]
+  
+
+
+]
+
+
+
+  
 }

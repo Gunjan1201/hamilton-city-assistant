@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass
 from typing import Any
 
@@ -120,11 +119,40 @@ class SourceDocumentRepository:
             row = connection.execute(query, params).fetchone()
 
         if row is None:
-            raise RuntimeError(
-                "Database did not return the source document ID."
-            )
+            raise RuntimeError("Database did not return the source document ID.")
 
         return row[0]
+
+    def update_source_metadata(
+        self,
+        source_url: str,
+        source_metadata: dict[str, Any],
+    ) -> None:
+        """
+        Merge metadata into an existing document.
+
+        This operation does not modify content, content hashes, or timestamps.
+        """
+        if not isinstance(source_metadata, dict):
+            raise TypeError("Source metadata must be a dictionary.")
+
+        query = """
+            UPDATE source_documents
+            SET source_metadata = COALESCE(source_metadata, '{}'::jsonb)
+                                  || %s
+            WHERE source_url = %s
+        """
+
+        with get_admin_connection() as connection:
+            cursor = connection.execute(
+                query,
+                (Jsonb(source_metadata), source_url),
+            )
+
+            if cursor.rowcount == 0:
+                raise DocumentNotFoundError(
+                    f"No existing source document found for: {source_url}"
+                )
 
     def update_extracted_content(
         self,
@@ -138,9 +166,8 @@ class SourceDocumentRepository:
         """
         Update extracted content without changing fetch metadata.
 
-        This method is intended for reprocessing previously saved HTML.
-        It preserves the document ID, source URL, raw HTML path, HTTP
-        caching metadata, source metadata, and fetched_at timestamp.
+        Preserves source metadata, raw HTML path, HTTP caching metadata,
+        and fetched_at.
         """
         query = """
             UPDATE source_documents

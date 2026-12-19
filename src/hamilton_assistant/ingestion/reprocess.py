@@ -1,4 +1,3 @@
-
 import argparse
 from dataclasses import dataclass
 from pathlib import Path
@@ -52,9 +51,7 @@ def load_documents(
     missing_ids = sorted(set(document_ids) - found_ids)
 
     if missing_ids:
-        raise ValueError(
-            f"Document IDs not found: {missing_ids}"
-        )
+        raise ValueError(f"Document IDs not found: {missing_ids}")
 
     return rows
 
@@ -93,8 +90,7 @@ def reprocess_documents(
 
         if not raw_path.is_file():
             raise FileNotFoundError(
-                f"Raw HTML for document {document_id} not found: "
-                f"{raw_path}"
+                f"Raw HTML for document {document_id} not found: {raw_path}"
             )
 
         html = raw_path.read_text(encoding="utf-8")
@@ -103,14 +99,12 @@ def reprocess_documents(
 
         if not content:
             raise ValueError(
-                f"Extraction produced empty content for document "
-                f"{document_id}."
+                f"Extraction produced empty content for document {document_id}."
             )
 
         content_hash = calculate_content_hash(content)
-        changed = (
-            extracted.title != old_title
-            or content != normalize_content(old_content)
+        changed = extracted.title != old_title or content != normalize_content(
+            old_content
         )
 
         result = ReprocessingResult(
@@ -137,9 +131,7 @@ def reprocess_documents(
                 title=extracted.title,
                 content=content,
                 content_hash=content_hash,
-                processed_file_path=str(
-                    stored.processed_file_path
-                ),
+                processed_file_path=str(stored.processed_file_path),
             )
 
     return results

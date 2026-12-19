@@ -131,7 +131,7 @@ async def chat_stream(
                 {"message": "The requested conversation was not found."},
             )
 
-        except RetryableError, NonRetryableError:
+        except (RetryableError, NonRetryableError):
             yield format_sse(
                 "error",
                 {"message": "The assistant could not complete this response."},

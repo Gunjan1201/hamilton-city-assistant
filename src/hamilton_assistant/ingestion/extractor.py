@@ -1,10 +1,10 @@
-
 import re
 from dataclasses import dataclass, field
 
 from bs4 import BeautifulSoup, Tag
 
 REMOVE_SELECTORS = [
+    # Non-content elements
     "script",
     "style",
     "noscript",
@@ -18,11 +18,20 @@ REMOVE_SELECTORS = [
     "select",
     "textarea",
     "aside",
+    # Semantic interface elements
     "[role='navigation']",
     "[role='banner']",
     "[role='contentinfo']",
     "[aria-hidden='true']",
     "[hidden]",
+    # Hamilton.ca / Drupal interface elements
+    ".alert-message",
+    ".block-hami-alerts-block",
+    ".block-sidebar-menu",
+    ".menu--container",
+    ".breadcrumb",
+    "#block-main-navigation",
+    "#block-breadcrumbs",
 ]
 
 CONTENT_SELECTORS = [
@@ -73,15 +82,10 @@ def _extract_structured_text(element: Tag | BeautifulSoup) -> str:
     blocks = element.find_all(BLOCK_ELEMENTS)
 
     if not blocks:
-        text = _normalize_block(element.get_text(" ", strip=True))
-        return text
+        return _normalize_block(element.get_text(" ", strip=True))
 
     # Only extract leaf blocks to avoid duplicating nested content.
-    leaf_blocks = [
-        block
-        for block in blocks
-        if not block.find(BLOCK_ELEMENTS)
-    ]
+    leaf_blocks = [block for block in blocks if not block.find(BLOCK_ELEMENTS)]
 
     # If a page has only nested containers, use the outermost
     # available content blocks instead.
@@ -107,6 +111,7 @@ def _extract_structured_text(element: Tag | BeautifulSoup) -> str:
 
 
 def _first_text(soup: BeautifulSoup | Tag, selector: str) -> str:
+    """Return normalized text from the first matching element."""
     element = soup.select_one(selector)
 
     if element is None:
@@ -122,6 +127,7 @@ def extract_page(html: str) -> ExtractedPage:
 
     soup = BeautifulSoup(html, "html.parser")
 
+    # Remove interface elements before extracting page content.
     for element in soup.select(", ".join(REMOVE_SELECTORS)):
         element.decompose()
 
@@ -140,23 +146,17 @@ def extract_page(html: str) -> ExtractedPage:
         or _first_text(soup, "title")
     )
 
-    description_element = soup.select_one(
-        "meta[name='description']"
-    )
+    description_element = soup.select_one("meta[name='description']")
 
     description = ""
 
     if description_element is not None:
-        description = (
-            description_element.get("content", "").strip()
-        )
+        description = description_element.get("content", "").strip()
 
     content = _extract_structured_text(content_element)
 
     if not content:
-        raise ExtractionError(
-            "No meaningful page content could be extracted."
-        )
+        raise ExtractionError("No meaningful page content could be extracted.")
 
     if not title:
         title = "Untitled City webpage"

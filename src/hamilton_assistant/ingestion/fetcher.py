@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass
 from urllib.parse import urljoin
 
@@ -98,7 +97,6 @@ class CityPageFetcher:
                     current_url,
                     headers=headers,
                 ) as response:
-
                     if response.status_code in REDIRECT_STATUSES:
                         if redirect_count >= self.max_redirects:
                             raise FetchError("Maximum redirect count exceeded.")
@@ -132,9 +130,12 @@ class CityPageFetcher:
 
                     response.raise_for_status()
 
-                    content_type = response.headers.get(
-                        "content-type", ""
-                    ).split(";", maxsplit=1)[0].strip().lower()
+                    content_type = (
+                        response.headers.get("content-type", "")
+                        .split(";", maxsplit=1)[0]
+                        .strip()
+                        .lower()
+                    )
 
                     if content_type not in ALLOWED_CONTENT_TYPES:
                         raise FetchError(

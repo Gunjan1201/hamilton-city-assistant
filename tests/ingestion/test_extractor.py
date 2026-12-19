@@ -1,4 +1,3 @@
-
 import pytest
 
 from hamilton_assistant.ingestion.extractor import (
@@ -179,3 +178,73 @@ def test_rejects_empty_or_contentless_html(html):
 def test_rejects_non_string_input():
     with pytest.raises(ExtractionError):
         extract_page(None)
+
+
+def test_extract_page_removes_hamilton_alerts_and_sidebar_navigation():
+    html = """
+    <html>
+        <head><title>Garbage & Recycling</title></head>
+        <body>
+            <div class="alert-message">
+                Happy Holidays: What's Open & Closed
+            </div>
+
+            <nav id="block-main-navigation">
+                Home & Neighbourhood
+            </nav>
+
+            <div class="block-sidebar-menu">
+                Apartment Waste
+            </div>
+
+            <main>
+                <h1>Garbage & Recycling</h1>
+                <p>
+                    Learn about the City's waste management programs.
+                </p>
+                <p>
+                    Find your collection schedule.
+                </p>
+            </main>
+        </body>
+    </html>
+    """
+
+    result = extract_page(html)
+
+    assert result.title == "Garbage & Recycling"
+    assert "waste management programs" in result.content
+    assert "collection schedule" in result.content
+
+    assert "Happy Holidays" not in result.content
+    assert "Home & Neighbourhood" not in result.content
+    assert "Apartment Waste" not in result.content
+
+
+def test_extract_page_preserves_useful_content_blocks():
+    html = """
+    <html>
+        <body>
+            <main>
+                <h1>Green Bin & Composting</h1>
+
+                <div class="image-cta-inline-block">
+                    <p>
+                        Backyard composting reduces household waste.
+                    </p>
+                </div>
+
+                <section>
+                    <h2>Green Bin Tips</h2>
+                    <p>Keep your green bin clean and securely stored.</p>
+                </section>
+            </main>
+        </body>
+    </html>
+    """
+
+    result = extract_page(html)
+
+    assert "Backyard composting reduces household waste." in result.content
+    assert "Green Bin Tips" in result.content
+    assert "Keep your green bin clean" in result.content

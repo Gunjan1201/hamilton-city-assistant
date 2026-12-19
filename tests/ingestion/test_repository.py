@@ -1,4 +1,3 @@
-
 from unittest.mock import patch
 
 import pytest
@@ -37,9 +36,17 @@ class FakeConnection:
         return self.cursor
 
 
+
 def test_get_existing_returns_document_metadata():
     fake_connection = FakeConnection(
-        FakeCursor(("a" * 64, '"etag-123"', "Wed, 17 Dec 2026 10:00:00 GMT"))
+        FakeCursor(
+            (
+                42,
+                "a" * 64,
+                '"etag-123"',
+                "Wed, 17 Dec 2026 10:00:00 GMT",
+            )
+        )
     )
 
     with patch(
@@ -49,8 +56,10 @@ def test_get_existing_returns_document_metadata():
         result = SourceDocumentRepository().get_existing(SOURCE_URL)
 
     assert result is not None
+    assert result.id == 42
     assert result.content_hash == "a" * 64
     assert result.etag == '"etag-123"'
+    assert result.last_modified == "Wed, 17 Dec 2026 10:00:00 GMT"
 
 
 def test_get_existing_returns_none_when_document_missing():
@@ -159,8 +168,80 @@ def test_mark_not_modified_updates_fetch_metadata():
 def test_mark_not_modified_raises_when_document_missing():
     fake_connection = FakeConnection(FakeCursor(rowcount=0))
 
+    with (
+        patch(
+            "hamilton_assistant.ingestion.repository.get_admin_connection",
+            return_value=fake_connection,
+        ),
+        pytest.raises(DocumentNotFoundError),
+    ):
+        SourceDocumentRepository().mark_not_modified(SOURCE_URL)
+
+def test_update_source_metadata_merges_jsonb_metadata():
+    fake_connection = FakeConnection(FakeCursor(rowcount=1))
+
+    metadata = {
+        "category": "water_wastewater",
+        "priority": 9,
+        "inventory_title": "Water Rates",
+    }
+
     with patch(
         "hamilton_assistant.ingestion.repository.get_admin_connection",
         return_value=fake_connection,
-    ), pytest.raises(DocumentNotFoundError):
-        SourceDocumentRepository().mark_not_modified(SOURCE_URL)
+    ):
+        SourceDocumentRepository().update_source_metadata(
+            SOURCE_URL,
+            metadata,
+        )
+
+    query, params = fake_connection.queries[0]
+
+    assert "source_metadata = COALESCE(source_metadata, '{}'::jsonb)" in query
+    assert "|| %s" in query
+    assert isinstance(params[0], Jsonb)
+    assert params[1] == SOURCE_URL
+
+
+def test_update_source_metadata_raises_when_document_missing():
+    fake_connection = FakeConnection(FakeCursor(rowcount=0))
+
+    with (
+        patch(
+            "hamilton_assistant.ingestion.repository.get_admin_connection",
+            return_value=fake_connection,
+        ),
+        pytest.raises(DocumentNotFoundError),
+    ):
+        SourceDocumentRepository().update_source_metadata(
+            SOURCE_URL,
+            {"category": "waste_recycling"},
+        )
+
+
+def test_get_content_returns_stored_document_content():
+    fake_connection = FakeConnection(
+        FakeCursor(("Stored City webpage content.",))
+    )
+
+    with patch(
+        "hamilton_assistant.ingestion.repository.get_admin_connection",
+        return_value=fake_connection,
+    ):
+        result = SourceDocumentRepository().get_content(42)
+
+    assert result == "Stored City webpage content."
+    assert fake_connection.queries[0][1] == (42,)
+
+
+def test_get_content_raises_when_document_missing():
+    fake_connection = FakeConnection(FakeCursor(None))
+
+    with (
+        patch(
+            "hamilton_assistant.ingestion.repository.get_admin_connection",
+            return_value=fake_connection,
+        ),
+        pytest.raises(DocumentNotFoundError),
+    ):
+        SourceDocumentRepository().get_content(999)

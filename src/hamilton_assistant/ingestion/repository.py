@@ -120,9 +120,59 @@ class SourceDocumentRepository:
             row = connection.execute(query, params).fetchone()
 
         if row is None:
-            raise RuntimeError("Database did not return the source document ID.")
+            raise RuntimeError(
+                "Database did not return the source document ID."
+            )
 
         return row[0]
+
+    def update_extracted_content(
+        self,
+        *,
+        document_id: int,
+        title: str,
+        content: str,
+        content_hash: str,
+        processed_file_path: str,
+    ) -> None:
+        """
+        Update extracted content without changing fetch metadata.
+
+        This method is intended for reprocessing previously saved HTML.
+        It preserves the document ID, source URL, raw HTML path, HTTP
+        caching metadata, source metadata, and fetched_at timestamp.
+        """
+        query = """
+            UPDATE source_documents
+            SET
+                title = %s,
+                content = %s,
+                content_hash = %s,
+                processed_file_path = %s,
+                updated_at = CASE
+                    WHEN content_hash IS DISTINCT FROM %s
+                    THEN clock_timestamp()
+                    ELSE updated_at
+                END
+            WHERE id = %s
+        """
+
+        params = (
+            title,
+            content,
+            content_hash,
+            processed_file_path,
+            content_hash,
+            document_id,
+        )
+
+        with get_admin_connection() as connection:
+            cursor = connection.execute(query, params)
+
+            if cursor.rowcount == 0:
+                raise DocumentNotFoundError(
+                    f"Source document {document_id} was not found."
+                )
 
     def mark_not_modified(
         self,

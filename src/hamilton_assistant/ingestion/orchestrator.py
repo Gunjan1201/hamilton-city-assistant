@@ -1,7 +1,13 @@
+
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from hamilton_assistant.ingestion.chunk_repository import ChunkRepository
+from hamilton_assistant.ingestion.chunker import (
+    DocumentChunk,
+    chunk_text,
+)
 from hamilton_assistant.ingestion.extractor import (
     ExtractedPage,
     extract_page,
@@ -31,7 +37,7 @@ class IngestionResult:
 
 
 class DocumentIngestionService:
-    """Coordinates fetching, extracting, storing, and persisting City pages."""
+    """Coordinates fetching, extracting, chunking, and storing City pages."""
 
     def __init__(
         self,
@@ -40,11 +46,28 @@ class DocumentIngestionService:
         extractor: Callable[[str], ExtractedPage] = extract_page,
         storage: DocumentFileStorage | None = None,
         repository: SourceDocumentRepository | None = None,
+        chunk_repository: ChunkRepository | None = None,
+        chunker: Callable[[str], list[DocumentChunk]] = chunk_text,
     ) -> None:
         self.fetcher = fetcher or CityPageFetcher()
         self.extractor = extractor
         self.storage = storage or DocumentFileStorage()
         self.repository = repository or SourceDocumentRepository()
+        self.chunk_repository = chunk_repository or ChunkRepository()
+        self.chunker = chunker
+
+    def _backfill_chunks(
+        self,
+        document_id: int,
+        content: str,
+    ) -> None:
+        """Create chunks only when a document does not have any yet."""
+
+        if self.chunk_repository.count_chunks(document_id) > 0:
+            return
+
+        chunks = self.chunker(content)
+        self.chunk_repository.replace_chunks(document_id, chunks)
 
     def ingest(
         self,
@@ -79,6 +102,11 @@ class DocumentIngestionService:
                 etag=fetch_result.etag,
                 last_modified=fetch_result.last_modified,
             )
+
+            if existing is not None and existing.id is not None:
+                if self.chunk_repository.count_chunks(existing.id) == 0:
+                    stored_content = self.repository.get_content(existing.id)
+                    self._backfill_chunks(existing.id, stored_content)
 
             return IngestionResult(
                 source_url=source_url,
@@ -128,6 +156,12 @@ class DocumentIngestionService:
             outcome = "unchanged"
         else:
             outcome = "updated"
+
+        if outcome in ("created", "updated"):
+            chunks = self.chunker(content)
+            self.chunk_repository.replace_chunks(document_id, chunks)
+        else:
+            self._backfill_chunks(document_id, content)
 
         return IngestionResult(
             source_url=source_url,

@@ -1,3 +1,4 @@
+
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -49,18 +50,29 @@ def make_service(*, existing=None, fetch_result=None):
     repository.get_existing.return_value = existing
     repository.save_document.return_value = 42
 
+    chunk_repository = Mock()
+    chunk_repository.count_chunks.return_value = 0
+
     service = DocumentIngestionService(
         fetcher=fetcher,
         extractor=extractor,
         storage=storage,
         repository=repository,
+        chunk_repository=chunk_repository,
     )
 
-    return service, fetcher, extractor, storage, repository
+    return (
+        service,
+        fetcher,
+        extractor,
+        storage,
+        repository,
+        chunk_repository,
+    )
 
 
 def test_ingest_creates_new_document():
-    service, fetcher, extractor, storage, repository = make_service()
+    service, fetcher, extractor, storage, repository, _ = make_service()
 
     result = service.ingest(SOURCE_URL)
 
@@ -87,7 +99,9 @@ def test_ingest_updates_changed_document():
         last_modified="Tue, 17 Dec 2026 10:00:00 GMT",
     )
 
-    service, fetcher, _extractor, storage, repository = make_service(existing=existing)
+    service, fetcher, _, storage, repository, _ = make_service(
+        existing=existing
+    )
 
     result = service.ingest(SOURCE_URL)
 
@@ -116,7 +130,9 @@ def test_ingest_handles_unchanged_content():
         last_modified=None,
     )
 
-    service, _fetcher, _extractor, storage, repository = make_service(existing=existing)
+    service, _, _, storage, repository, _ = make_service(
+        existing=existing
+    )
 
     result = service.ingest(SOURCE_URL)
 
@@ -134,7 +150,7 @@ def test_ingest_handles_not_modified_response():
         last_modified="Tue, 17 Dec 2026 10:00:00 GMT",
     )
 
-    service, _fetcher, extractor, storage, repository = make_service(
+    service, _, extractor, storage, repository, _ = make_service(
         existing=existing,
         fetch_result=make_fetch_result(
             status_code=304,
@@ -160,7 +176,7 @@ def test_ingest_handles_not_modified_response():
 
 
 def test_ingest_combines_page_and_inventory_metadata():
-    service, _fetcher, _extractor, _storage, repository = make_service()
+    service, _, _, _, repository, _ = make_service()
 
     inventory_metadata = {
         "category": "water_wastewater",
@@ -194,7 +210,7 @@ def test_ingest_updates_inventory_metadata_on_304():
         last_modified=None,
     )
 
-    service, _fetcher, extractor, storage, repository = make_service(
+    service, _, extractor, storage, repository, _ = make_service(
         existing=existing,
         fetch_result=make_fetch_result(
             status_code=304,
@@ -223,3 +239,162 @@ def test_ingest_updates_inventory_metadata_on_304():
     extractor.assert_not_called()
     storage.store.assert_not_called()
     repository.save_document.assert_not_called()
+
+
+def test_ingest_creates_chunks_for_new_document():
+    service, _, _, _, _, chunk_repository = make_service()
+
+    result = service.ingest(SOURCE_URL)
+
+    assert result.outcome == "created"
+    chunk_repository.replace_chunks.assert_called_once()
+
+    document_id, chunks = chunk_repository.replace_chunks.call_args.args
+
+    assert document_id == 42
+    assert len(chunks) > 0
+    assert chunks[0].content == "New city content"
+
+
+def test_ingest_replaces_chunks_for_updated_document():
+    existing = ExistingDocument(
+        content_hash="old-hash",
+        etag='"old-etag"',
+        last_modified=None,
+        id=42,
+    )
+
+    service, _, _, _, _, chunk_repository = make_service(
+        existing=existing
+    )
+
+    result = service.ingest(SOURCE_URL)
+
+    assert result.outcome == "updated"
+    chunk_repository.replace_chunks.assert_called_once_with(
+        42,
+        service.chunker("New city content"),
+    )
+    chunk_repository.count_chunks.assert_not_called()
+
+
+def test_ingest_backfills_chunks_for_unchanged_document():
+    from hamilton_assistant.ingestion.hashing import (
+        calculate_content_hash,
+        normalize_content,
+    )
+
+    content = normalize_content("New city content")
+
+    existing = ExistingDocument(
+        content_hash=calculate_content_hash(content),
+        etag='"old-etag"',
+        last_modified=None,
+        id=42,
+    )
+
+    service, _, _, _, _, chunk_repository = make_service(
+        existing=existing
+    )
+
+    chunk_repository.count_chunks.return_value = 0
+
+    result = service.ingest(SOURCE_URL)
+
+    assert result.outcome == "unchanged"
+    chunk_repository.count_chunks.assert_called_once_with(42)
+    chunk_repository.replace_chunks.assert_called_once()
+
+
+def test_ingest_does_not_replace_existing_chunks():
+    from hamilton_assistant.ingestion.hashing import (
+        calculate_content_hash,
+        normalize_content,
+    )
+
+    content = normalize_content("New city content")
+
+    existing = ExistingDocument(
+        content_hash=calculate_content_hash(content),
+        etag='"old-etag"',
+        last_modified=None,
+        id=42,
+    )
+
+    service, _, _, _, _, chunk_repository = make_service(
+        existing=existing
+    )
+
+    chunk_repository.count_chunks.return_value = 5
+
+    result = service.ingest(SOURCE_URL)
+
+    assert result.outcome == "unchanged"
+    chunk_repository.count_chunks.assert_called_once_with(42)
+    chunk_repository.replace_chunks.assert_not_called()
+
+
+def test_ingest_backfills_chunks_after_not_modified_response():
+    existing = ExistingDocument(
+        content_hash="existing-hash",
+        etag='"existing-etag"',
+        last_modified=None,
+        id=42,
+    )
+
+    service, _, extractor, storage, repository, chunk_repository = make_service(
+        existing=existing,
+        fetch_result=make_fetch_result(
+            status_code=304,
+            html=None,
+        ),
+    )
+
+    repository.get_content.return_value = "Previously stored City content."
+    chunk_repository.count_chunks.return_value = 0
+
+    result = service.ingest(SOURCE_URL)
+
+    assert result.outcome == "not_modified"
+    assert result.document_id is None
+
+    repository.get_content.assert_called_once_with(42)
+    chunk_repository.replace_chunks.assert_called_once()
+
+    document_id, chunks = chunk_repository.replace_chunks.call_args.args
+
+    assert document_id == 42
+    assert chunks[0].content == "Previously stored City content."
+
+    extractor.assert_not_called()
+    storage.store.assert_not_called()
+
+
+def test_ingest_skips_backfill_after_not_modified_when_chunks_exist():
+    existing = ExistingDocument(
+        content_hash="existing-hash",
+        etag='"existing-etag"',
+        last_modified=None,
+        id=42,
+    )
+
+    service, _, extractor, storage, repository, chunk_repository = make_service(
+        existing=existing,
+        fetch_result=make_fetch_result(
+            status_code=304,
+            html=None,
+        ),
+    )
+
+    chunk_repository.count_chunks.return_value = 5
+
+    result = service.ingest(SOURCE_URL)
+
+    assert result.outcome == "not_modified"
+    chunk_repository.count_chunks.assert_called_once_with(42)
+
+    repository.get_content.assert_not_called()
+    chunk_repository.replace_chunks.assert_not_called()
+
+    extractor.assert_not_called()
+    storage.store.assert_not_called()

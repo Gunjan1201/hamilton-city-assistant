@@ -1,3 +1,4 @@
+
 from dataclasses import dataclass
 from typing import Any
 
@@ -15,15 +16,16 @@ class ExistingDocument:
     content_hash: str
     etag: str | None
     last_modified: str | None
+    id: int | None = None
 
 
 class SourceDocumentRepository:
     """Persist and retrieve official City webpage records."""
 
     def get_existing(self, source_url: str) -> ExistingDocument | None:
-        """Retrieve existing content and HTTP caching metadata."""
+        """Retrieve an existing document's ID and HTTP caching metadata."""
         query = """
-            SELECT content_hash, etag, last_modified
+            SELECT id, content_hash, etag, last_modified
             FROM source_documents
             WHERE source_url = %s
         """
@@ -35,10 +37,32 @@ class SourceDocumentRepository:
             return None
 
         return ExistingDocument(
-            content_hash=row[0].strip(),
-            etag=row[1],
-            last_modified=row[2],
+            id=row[0],
+            content_hash=row[1].strip(),
+            etag=row[2],
+            last_modified=row[3],
         )
+
+    def get_content(self, document_id: int) -> str:
+        """Retrieve the stored content for an existing source document."""
+        query = """
+            SELECT content
+            FROM source_documents
+            WHERE id = %s
+        """
+
+        with get_admin_connection() as connection:
+            row = connection.execute(
+                query,
+                (document_id,),
+            ).fetchone()
+
+        if row is None:
+            raise DocumentNotFoundError(
+                f"Source document {document_id} was not found."
+            )
+
+        return row[0]
 
     def save_document(
         self,

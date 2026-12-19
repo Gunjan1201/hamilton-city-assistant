@@ -36,9 +36,17 @@ class FakeConnection:
         return self.cursor
 
 
+
 def test_get_existing_returns_document_metadata():
     fake_connection = FakeConnection(
-        FakeCursor(("a" * 64, '"etag-123"', "Wed, 17 Dec 2026 10:00:00 GMT"))
+        FakeCursor(
+            (
+                42,
+                "a" * 64,
+                '"etag-123"',
+                "Wed, 17 Dec 2026 10:00:00 GMT",
+            )
+        )
     )
 
     with patch(
@@ -48,8 +56,10 @@ def test_get_existing_returns_document_metadata():
         result = SourceDocumentRepository().get_existing(SOURCE_URL)
 
     assert result is not None
+    assert result.id == 42
     assert result.content_hash == "a" * 64
     assert result.etag == '"etag-123"'
+    assert result.last_modified == "Wed, 17 Dec 2026 10:00:00 GMT"
 
 
 def test_get_existing_returns_none_when_document_missing():
@@ -207,3 +217,31 @@ def test_update_source_metadata_raises_when_document_missing():
             SOURCE_URL,
             {"category": "waste_recycling"},
         )
+
+
+def test_get_content_returns_stored_document_content():
+    fake_connection = FakeConnection(
+        FakeCursor(("Stored City webpage content.",))
+    )
+
+    with patch(
+        "hamilton_assistant.ingestion.repository.get_admin_connection",
+        return_value=fake_connection,
+    ):
+        result = SourceDocumentRepository().get_content(42)
+
+    assert result == "Stored City webpage content."
+    assert fake_connection.queries[0][1] == (42,)
+
+
+def test_get_content_raises_when_document_missing():
+    fake_connection = FakeConnection(FakeCursor(None))
+
+    with (
+        patch(
+            "hamilton_assistant.ingestion.repository.get_admin_connection",
+            return_value=fake_connection,
+        ),
+        pytest.raises(DocumentNotFoundError),
+    ):
+        SourceDocumentRepository().get_content(999)

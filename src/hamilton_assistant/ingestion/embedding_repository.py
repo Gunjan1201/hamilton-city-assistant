@@ -206,6 +206,62 @@ class EmbeddingRepository:
 
         return [row[0] for row in rows]
 
+
+    def get_missing_chunks(
+        self,
+        model: str,
+        limit: int = 100,
+    ) -> list[tuple[int, str]]:
+        """Retrieve chunk IDs and content missing an embedding."""
+
+        if not model.strip():
+            raise ValueError("Embedding model cannot be empty.")
+
+        if not isinstance(limit, int) or isinstance(limit, bool):
+            raise TypeError("Limit must be an integer.")
+
+        if limit <= 0:
+            raise ValueError("Limit must be greater than zero.")
+
+        query = """
+            SELECT chunks.id, chunks.content
+            FROM document_chunks AS chunks
+            LEFT JOIN document_chunk_embeddings AS embeddings
+                ON embeddings.chunk_id = chunks.id
+                AND embeddings.embedding_model = %s
+            WHERE embeddings.chunk_id IS NULL
+            ORDER BY chunks.id
+            LIMIT %s
+        """
+
+        with get_admin_connection() as connection:
+            rows = connection.execute(
+                query,
+                (model, limit),
+            ).fetchall()
+
+        return [(row[0], row[1]) for row in rows]
+
+    def count_missing_chunks(self, model: str) -> int:
+        """Count chunks that do not yet have an embedding for a model."""
+
+        if not isinstance(model, str) or not model.strip():
+            raise ValueError("Embedding model cannot be empty.")
+
+        query = """
+            SELECT COUNT(*)
+            FROM document_chunks AS chunks
+            LEFT JOIN document_chunk_embeddings AS embeddings
+                ON embeddings.chunk_id = chunks.id
+                AND embeddings.embedding_model = %s
+            WHERE embeddings.chunk_id IS NULL
+        """
+
+        with get_admin_connection() as connection:
+            row = connection.execute(query, (model,)).fetchone()
+
+        return row[0]
+
     def count_embeddings(self, model: str) -> int:
         """Count stored embeddings for a specific model."""
 

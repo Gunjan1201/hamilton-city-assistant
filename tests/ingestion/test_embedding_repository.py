@@ -310,3 +310,53 @@ def test_count_embeddings_rejects_empty_model(
 ) -> None:
     with pytest.raises(ValueError, match="cannot be empty"):
         repository.count_embeddings(" ")
+
+
+def test_get_missing_chunks_returns_ids_and_content(repository):
+    connection = MagicMock()
+    connection.execute.return_value.fetchall.return_value = [
+        (101, "Garbage collection information."),
+        (102, "Recycling collection information."),
+    ]
+
+    with patch(
+        "hamilton_assistant.ingestion.embedding_repository.get_admin_connection"
+    ) as get_connection:
+        get_connection.return_value.__enter__.return_value = connection
+
+        result = repository.get_missing_chunks(
+            "text-embedding-3-small",
+            limit=10,
+        )
+
+    assert result == [
+        (101, "Garbage collection information."),
+        (102, "Recycling collection information."),
+    ]
+
+    query, parameters = connection.execute.call_args.args
+
+    assert "chunks.content" in query
+    assert "LIMIT %s" in query
+    assert parameters == ("text-embedding-3-small", 10)
+
+
+def test_get_missing_chunks_rejects_empty_model(repository):
+    with pytest.raises(ValueError, match="model cannot be empty"):
+        repository.get_missing_chunks("")
+
+
+def test_get_missing_chunks_rejects_invalid_limit(repository):
+    with pytest.raises(ValueError, match="greater than zero"):
+        repository.get_missing_chunks(
+            "text-embedding-3-small",
+            limit=0,
+        )
+
+
+def test_get_missing_chunks_rejects_boolean_limit(repository):
+    with pytest.raises(TypeError, match="Limit must be an integer"):
+        repository.get_missing_chunks(
+            "text-embedding-3-small",
+            limit=True,
+        )

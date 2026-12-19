@@ -1,0 +1,181 @@
+
+import pytest
+
+from hamilton_assistant.ingestion.extractor import (
+    ExtractionError,
+    extract_page,
+)
+
+
+def test_extracts_title_and_main_content():
+    html = """
+    <html>
+      <head>
+        <title>Waste Collection</title>
+      </head>
+      <body>
+        <nav>Home Services Contact</nav>
+        <main>
+          <h1>Waste Collection</h1>
+          <p>Find your waste collection schedule.</p>
+          <p>Set out your bins by 7 AM.</p>
+        </main>
+        <footer>Copyright City of Hamilton</footer>
+      </body>
+    </html>
+    """
+
+    result = extract_page(html)
+
+    assert result.title == "Waste Collection"
+    assert "Find your waste collection schedule." in result.content
+    assert "Set out your bins by 7 AM." in result.content
+    assert "Home Services Contact" not in result.content
+    assert "Copyright City of Hamilton" not in result.content
+
+
+def test_prefers_main_over_other_page_content():
+    html = """
+    <html>
+      <body>
+        <div>Unrelated promotional content</div>
+        <main>
+          <h1>Parking</h1>
+          <p>Learn about parking permits.</p>
+        </main>
+      </body>
+    </html>
+    """
+
+    result = extract_page(html)
+
+    assert result.title == "Parking"
+    assert "Learn about parking permits." in result.content
+    assert "Unrelated promotional content" not in result.content
+
+
+def test_supports_article_content():
+    html = """
+    <html>
+      <body>
+        <article>
+          <h1>Recycling</h1>
+          <p>Recycling information for residents.</p>
+        </article>
+      </body>
+    </html>
+    """
+
+    result = extract_page(html)
+
+    assert result.title == "Recycling"
+    assert "Recycling information for residents." in result.content
+
+
+def test_extracts_meta_description():
+    html = """
+    <html>
+      <head>
+        <meta name="description"
+              content="Official information about city services.">
+      </head>
+      <body>
+        <main>
+          <h1>City Services</h1>
+          <p>Information for residents.</p>
+        </main>
+      </body>
+    </html>
+    """
+
+    result = extract_page(html)
+
+    assert result.metadata["description"] == (
+        "Official information about city services."
+    )
+
+
+def test_removes_scripts_styles_and_hidden_content():
+    html = """
+    <html>
+      <body>
+        <main>
+          <h1>Public Transit</h1>
+          <p>Transit information for residents.</p>
+          <script>secretScriptData()</script>
+          <style>.hidden { display: none; }</style>
+          <div hidden>Hidden content</div>
+          <div aria-hidden="true">Invisible content</div>
+        </main>
+      </body>
+    </html>
+    """
+
+    result = extract_page(html)
+
+    assert "Transit information for residents." in result.content
+    assert "secretScriptData" not in result.content
+    assert "display: none" not in result.content
+    assert "Hidden content" not in result.content
+    assert "Invisible content" not in result.content
+
+
+def test_falls_back_to_body_when_no_main_or_article_exists():
+    html = """
+    <html>
+      <head><title>City News</title></head>
+      <body>
+        <h1>City News</h1>
+        <p>Latest updates from the City.</p>
+      </body>
+    </html>
+    """
+
+    result = extract_page(html)
+
+    assert result.title == "City News"
+    assert "Latest updates from the City." in result.content
+
+
+def test_uses_fallback_title_when_no_title_exists():
+    html = """
+    <html>
+      <body>
+        <main>
+          <p>Information for residents.</p>
+        </main>
+      </body>
+    </html>
+    """
+
+    result = extract_page(html)
+
+    assert result.title == "Untitled City webpage"
+
+
+def test_normalizes_whitespace():
+    html = """
+    <main>
+      <h1>Waste Services</h1>
+      <p>
+        Collection
+        schedules     and
+        services.
+      </p>
+    </main>
+    """
+
+    result = extract_page(html)
+
+    assert "Collection schedules and services." in result.content
+
+
+@pytest.mark.parametrize("html", ["", "   ", "<html><body></body></html>"])
+def test_rejects_empty_or_contentless_html(html):
+    with pytest.raises(ExtractionError):
+        extract_page(html)
+
+
+def test_rejects_non_string_input():
+    with pytest.raises(ExtractionError):
+        extract_page(None)

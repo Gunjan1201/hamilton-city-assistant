@@ -1,0 +1,67 @@
+
+{
+  "version": 1,
+  "description": "Approved official City of Hamilton pages for the initial residential waste and recycling ingestion batch.",
+  "allowed_domains": [
+    "www.hamilton.ca",
+    "hamilton.ca"
+  ],
+  "sources": [
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/garbage-recycling",
+      "title": "Garbage and Recycling",
+      "category": "waste_recycling",
+      "enabled": true,
+      "priority": 1
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/garbage-bulk-items/garbage",
+      "title": "Garbage",
+      "category": "waste_recycling",
+      "enabled": true,
+      "priority": 2
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/garbage-bulk-items/bulk-items-and-furniture",
+      "title": "Bulk Items and Furniture",
+      "category": "waste_recycling",
+      "enabled": true,
+      "priority": 3
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/blue-box-recycling",
+      "title": "Blue Box Recycling",
+      "category": "waste_recycling",
+      "enabled": true,
+      "priority": 4
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/green-bin-composting",
+      "title": "Green Bin Composting",
+      "category": "waste_recycling",
+      "enabled": true,
+      "priority": 5
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/waste-collection-schedule",
+      "title": "Waste Collection Schedule",
+      "category": "waste_recycling",
+      "enabled": true,
+      "priority": 6
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/yard-waste",
+      "title": "Yard Waste",
+      "category": "waste_recycling",
+      "enabled": true,
+      "priority": 7
+    },
+    {
+      "url": "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/waste-recycling-facilities/community-recycling-centres",
+      "title": "Community Recycling Centres",
+      "category": "waste_recycling",
+      "enabled": true,
+      "priority": 8
+    }
+  ]
+}

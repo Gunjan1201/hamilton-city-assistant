@@ -436,3 +436,197 @@ I use deterministic review datasets and automated tests, but I also recognize th
 - **Irrelevant citation rate:** Citations judged irrelevant divided by all generated citations in the reviewed cases.
 
 **Reporting principle:** Always state the benchmark size and evaluation scope beside a metric. A small reviewed sample is useful for debugging and comparing iterations, but it is not a substitute for a larger representative evaluation.
+
+
+##  LangChain Chunking Comparison
+
+**Experiment:** Custom Chunker vs. LangChain RecursiveCharacterTextSplitter  
+**Date:** December 20, 2026  
+**Dataset:** 120 processed City of Hamilton website documents  
+**Purpose:** Evaluate whether LangChain's recursive text-splitting implementation offers measurable advantages over the existing custom chunker.
+
+### 1. Experiment Configuration
+
+Both implementations processed the same 120 locally stored documents.
+
+| Configuration | Value |
+|---|---|
+| Source documents | 120 |
+| Maximum chunk size | 1,200 characters |
+| Configured overlap | 150 characters |
+| Custom implementation | `hamilton_assistant.ingestion.chunker.chunk_text` |
+| LangChain implementation | `RecursiveCharacterTextSplitter` |
+| LangChain package | `langchain-text-splitters==1.2.0` |
+| Length function | Python `len()` |
+| LangChain start index | Enabled |
+| Processing input | Local processed corpus |
+| External API calls | None |
+| Database writes | None |
+
+LangChain separator priority:
+
+1. Paragraph boundary (`\n\n`)
+2. Line boundary (`\n`)
+3. Sentence boundary (`. `)
+4. Word boundary (` `)
+5. Character boundary (`""`)
+
+The existing custom implementation uses paragraph, sentence, whitespace, and hard-split boundary selection. It also adjusts subsequent chunk positions to maintain overlap near the configured target.
+
+### 2. Quantitative Results
+
+Both implementations successfully processed all 120 source documents.
+
+| Metric | Custom Chunker | LangChain |
+|---|---:|---:|
+| Source documents | 120 | 120 |
+| Total chunks generated | 756 | 743 |
+| Average chunks per source | 6.30 | 6.19 |
+| Minimum chunk size | 210 | 33 |
+| Average chunk size | 1,048.32 | 1,000.95 |
+| Median chunk size | 1,122 | 1,113 |
+| Maximum chunk size | 1,199 | 1,200 |
+| Average actual overlap | 145.74 | 69.41 |
+| Maximum actual overlap | 149 | 150 |
+| Processing time | 0.0120 seconds | 0.0207 seconds |
+
+### 3. Key Observations
+
+**Chunk generation**
+
+The custom implementation generated 756 chunks, while LangChain generated 743. LangChain produced 13 fewer chunks, approximately 1.72% fewer than the custom implementation.
+
+**Chunk size distribution**
+
+The custom chunker produced an average chunk size of 1,048.32 characters, compared with 1,000.95 characters for LangChain.
+
+The smallest custom chunk contained 210 characters, while LangChain generated a minimum chunk of 33 characters. This indicates that the recursive splitting strategy can produce substantially smaller fragments depending on separator boundaries.
+
+**Overlap consistency**
+
+Although both implementations were configured with 150 characters of overlap, their measured average overlap differed.
+
+- Custom chunker: 145.74 characters.
+- LangChain: 69.41 characters.
+
+The custom implementation maintained overlap much closer to its configured target. LangChain's recursive separator-based splitting resulted in lower actual overlap.
+
+**Processing performance**
+
+The custom implementation completed in 0.0120 seconds, while LangChain completed in 0.0207 seconds.
+
+The custom implementation was faster in this execution. However, both execution times were extremely low, and this small single-run experiment is insufficient to establish a general performance advantage.
+
+### 4. Automated Test Coverage
+
+The following automated tests were implemented for the LangChain splitter:
+
+| Test | Expected behaviour | Result |
+|---|---|---|
+| Long document splitting | Splits documents into chunks within configured size | Passed |
+| Source metadata preservation | Retains source ID, URL, title, and category | Passed |
+| Chunk indexing | Adds sequential chunk index and total chunk count | Passed |
+| Start index metadata | Records the original character position | Passed |
+| Short document handling | Keeps short documents as one chunk | Passed |
+| Empty document list | Returns an empty list | Passed |
+| Invalid chunk size | Rejects zero and negative values | Passed |
+| Invalid overlap | Rejects negative overlap and overlap greater than or equal to chunk size | Passed |
+| Full corpus processing | Successfully splits all 120 source documents | Passed |
+| Chunk size validation | Ensures every generated chunk is at most 1,200 characters | Passed |
+| Source coverage | Ensures all source IDs remain represented | Passed |
+
+**Automated test result:** All 11 test cases passed, including parameterized configuration validation.
+
+The document loader tests also passed, confirming that the LangChain implementation receives the complete local corpus with the required source metadata.
+
+### 5. Implementation and Isolation
+
+The experiment was implemented separately from the existing production ingestion code.
+
+Files added:
+
+- `src/hamilton_assistant/backends/langchain/document_splitter.py`
+- `tests/backends/langchain/test_document_splitter.py`
+- `experiments/langchain/ingestion/compare_chunkers.py`
+
+The comparison reused:
+
+- Existing local processed documents.
+- Existing custom chunking implementation.
+- New LangChain document splitter.
+
+No production chunker code was modified. No external website crawling, embedding API requests, or database writes were performed.
+
+The experiment used a separate Python 3.13.7 environment to avoid changing the main project's Python 3.15 environment.
+
+### 6. Conclusion
+
+The existing custom chunker performed better against the measured characteristics in this experiment.
+
+It produced more consistent overlap, larger average chunks, and fewer extremely small fragments. Its measured execution time was also lower.
+
+LangChain's `RecursiveCharacterTextSplitter` remains a viable alternative, but the current measurements do not demonstrate a practical advantage over the existing implementation.
+
+**Decision:** Retain the custom chunker as the production baseline. Keep the LangChain splitter as an experimental alternative for subsequent retrieval and answer-quality evaluation.
+
+Importantly, this experiment evaluates chunk generation characteristics only. It does not establish which implementation produces better retrieval relevance, answer accuracy, or overall RAG performance. Those questions require downstream retrieval and answer evaluation using comparable datasets and metrics.
+
+## LangChain Embedding Integration
+
+### Objective
+
+Evaluate LangChain's OpenAI embedding integration while preserving compatibility with the existing Hamilton City Assistant embedding interface.
+
+### Implementation
+
+Created `src/hamilton_assistant/backends/langchain/embeddings.py` with a `LangChainEmbeddingProvider` implementation.
+
+The adapter uses:
+- LangChain `OpenAIEmbeddings`.
+- `text-embedding-3-small` as the default model.
+- 1536-dimensional vectors by default.
+- Configurable batch processing.
+- The existing project's `EmbeddingResult` data structure.
+- The existing `EmbeddingCostEstimator` and `tiktoken` tokenizer.
+
+### Compatibility
+
+The original application expects embedding providers to return `EmbeddingResult` objects rather than raw vectors.
+
+The LangChain adapter converts its returned vectors into `EmbeddingResult` instances. This preserves compatibility with the existing provider contract without modifying production ingestion, retrieval, or repository implementations.
+
+Token counts are calculated locally using `tiktoken` and represent estimates, not provider-reported API usage.
+
+### Testing
+
+The LangChain embedding test suite passed.
+
+Coverage includes:
+- Configuration validation.
+- API client initialization.
+- Mocked embedding generation.
+- Empty input and invalid text handling.
+- Configurable batching.
+- Vector dimension validation.
+- Response count validation.
+- `EmbeddingResult` compatibility.
+- Token-count estimation.
+- Unsupported model handling.
+
+The existing production embedding test suite also passed.
+
+No live OpenAI API requests were made.
+
+### Architectural Decision
+
+The existing custom embedding provider remains the production baseline.
+
+The LangChain implementation is isolated under `backends/langchain/`. It does not write to the production embedding repository or database.
+
+The shared embedding result contract provides a potential integration path for future backend selection without coupling the application to LangChain-specific return types.
+
+### Limitations
+
+This step validates adapter behavior and interface compatibility. It does not establish that LangChain produces identical vectors, better retrieval quality, lower latency, or lower actual API costs.
+
+Those comparisons require separate controlled evaluation.

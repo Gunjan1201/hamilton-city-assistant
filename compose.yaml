@@ -22,5 +22,30 @@ services:
       retries: 5
       start_period: 10s
 
+  langchain-postgres:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: hamilton-city-assistant-langchain-postgres:17-pgvector
+    container_name: hamilton-city-assistant-langchain-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${LANGCHAIN_POSTGRES_DB}
+      POSTGRES_USER: ${LANGCHAIN_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${LANGCHAIN_POSTGRES_PASSWORD}
+    ports:
+      - "${LANGCHAIN_POSTGRES_PORT:-5434}:5432"
+    volumes:
+      - langchain_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
 volumes:
   postgres_data:
+  langchain_postgres_data:

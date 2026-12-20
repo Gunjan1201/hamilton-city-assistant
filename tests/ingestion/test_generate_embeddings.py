@@ -1,4 +1,3 @@
-
 import pytest
 
 from hamilton_assistant.ingestion.generate_embeddings import build_parser

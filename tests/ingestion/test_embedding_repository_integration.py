@@ -1,3 +1,4 @@
+
 from contextlib import contextmanager
 from uuid import uuid4
 
@@ -118,7 +119,18 @@ def test_embedding_repository_database_lifecycle(monkeypatch):
         )
 
         assert saved_count == 2
-        assert embedding_repository.count_embeddings(model) == 2
+
+        stored_test_embeddings = connection.execute(
+            """
+            SELECT COUNT(*)
+            FROM document_chunk_embeddings
+            WHERE chunk_id = ANY(%s)
+              AND embedding_model = %s
+            """,
+            (chunk_ids, model),
+        ).fetchone()[0]
+
+        assert stored_test_embeddings == 2
 
         missing_ids = set(embedding_repository.get_missing_chunk_ids(model))
         assert not set(chunk_ids).intersection(missing_ids)
@@ -169,7 +181,17 @@ def test_embedding_repository_database_lifecycle(monkeypatch):
             == 1
         )
 
-        assert embedding_repository.count_embeddings(model) == 2
+        stored_test_embeddings = connection.execute(
+            """
+            SELECT COUNT(*)
+            FROM document_chunk_embeddings
+            WHERE chunk_id = ANY(%s)
+              AND embedding_model = %s
+            """,
+            (chunk_ids, model),
+        ).fetchone()[0]
+
+        assert stored_test_embeddings == 2
 
         updated_stored = embedding_repository.get_embedding(
             chunk_ids[0],
@@ -209,7 +231,18 @@ def test_embedding_repository_database_lifecycle(monkeypatch):
             == 1
         )
 
-        assert embedding_repository.count_embeddings(model) == 0
+        remaining_test_embeddings = connection.execute(
+            """
+            SELECT COUNT(*)
+            FROM document_chunk_embeddings
+            WHERE chunk_id = ANY(%s)
+              AND embedding_model = %s
+            """,
+            (chunk_ids, model),
+        ).fetchone()[0]
+
+        assert remaining_test_embeddings == 0
+
         assert (
             embedding_repository.get_embedding(
                 chunk_ids[0],

@@ -17,6 +17,7 @@ dependencies = [
 
 [project.scripts]
 hamilton-embed = "hamilton_assistant.ingestion.generate_embeddings:main"
+hamilton-evaluate-retrieval = "hamilton_assistant.retrieval.retrieval_benchmark:main"
 
 [build-system]
 requires = ["hatchling"]

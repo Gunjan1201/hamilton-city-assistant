@@ -1,0 +1,112 @@
+from hamilton_assistant.embeddings import EmbeddingProvider, EmbeddingResult
+from hamilton_assistant.retrieval.hybrid_ranker import ReciprocalRankFusion
+from hamilton_assistant.retrieval.keyword_repository import KeywordSearchRepository
+from hamilton_assistant.retrieval.models import HybridRankedChunk
+from hamilton_assistant.retrieval.semantic_repository import SemanticSearchRepository
+
+
+class RetrievalService:
+    """Coordinate semantic and keyword retrieval, then fuse their rankings."""
+
+    DEFAULT_TENANT_ID = "hamilton-city"
+    DEFAULT_CANDIDATE_LIMIT = 20
+    MAX_LIMIT = 100
+
+    def __init__(
+        self,
+        embedding_provider: EmbeddingProvider,
+        tenant_id: str = DEFAULT_TENANT_ID,
+        candidate_limit: int = DEFAULT_CANDIDATE_LIMIT,
+        semantic_repository: SemanticSearchRepository | None = None,
+        keyword_repository: KeywordSearchRepository | None = None,
+        ranker: ReciprocalRankFusion | None = None,
+    ) -> None:
+        if not isinstance(tenant_id, str) or not tenant_id.strip():
+            raise ValueError("Tenant ID cannot be empty.")
+
+        if not isinstance(candidate_limit, int) or isinstance(candidate_limit, bool):
+            raise TypeError("Candidate limit must be an integer.")
+
+        if not 1 <= candidate_limit <= self.MAX_LIMIT:
+            raise ValueError(f"Candidate limit must be between 1 and {self.MAX_LIMIT}.")
+
+        if not callable(getattr(embedding_provider, "embed", None)):
+            raise TypeError("Embedding provider must implement embed().")
+
+        self.tenant_id = tenant_id
+        self.embedding_provider = embedding_provider
+        self.candidate_limit = candidate_limit
+
+        self.semantic_repository = (
+            semantic_repository
+            if semantic_repository is not None
+            else SemanticSearchRepository(tenant_id=tenant_id)
+        )
+        self.keyword_repository = (
+            keyword_repository
+            if keyword_repository is not None
+            else KeywordSearchRepository(tenant_id=tenant_id)
+        )
+        self.ranker = ranker if ranker is not None else ReciprocalRankFusion()
+
+    def retrieve(
+        self,
+        query_text: str,
+        limit: int = 10,
+    ) -> list[HybridRankedChunk]:
+        """Retrieve relevant City chunks using hybrid search.
+
+        The query is embedded once. Semantic and keyword searches then run
+        independently, and Reciprocal Rank Fusion combines their rankings.
+        """
+
+        self._validate_query(query_text)
+        self._validate_limit(limit)
+
+        if limit > self.candidate_limit:
+            raise ValueError("Final result limit cannot exceed the candidate limit.")
+
+        embedding_results = self.embedding_provider.embed([query_text])
+
+        if not isinstance(embedding_results, list):
+            raise TypeError("Embedding provider must return a list.")
+
+        if len(embedding_results) != 1:
+            raise ValueError(
+                "Embedding provider must return exactly one query embedding."
+            )
+
+        embedding = embedding_results[0]
+
+        if not isinstance(embedding, EmbeddingResult):
+            raise TypeError("Embedding provider must return an EmbeddingResult.")
+
+        semantic_results = self.semantic_repository.search(
+            query_vector=embedding.vector,
+            model=embedding.model,
+            limit=self.candidate_limit,
+        )
+
+        keyword_results = self.keyword_repository.search(
+            query_text=query_text,
+            limit=self.candidate_limit,
+        )
+
+        return self.ranker.fuse(
+            semantic_results=semantic_results,
+            keyword_results=keyword_results,
+            limit=limit,
+        )
+
+    @staticmethod
+    def _validate_query(query_text: str) -> None:
+        if not isinstance(query_text, str) or not query_text.strip():
+            raise ValueError("Search query cannot be empty.")
+
+    @classmethod
+    def _validate_limit(cls, limit: int) -> None:
+        if not isinstance(limit, int) or isinstance(limit, bool):
+            raise TypeError("Limit must be an integer.")
+
+        if not 1 <= limit <= cls.MAX_LIMIT:
+            raise ValueError(f"Limit must be between 1 and {cls.MAX_LIMIT}.")

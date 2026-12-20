@@ -106,3 +106,37 @@ def save_evaluation_run(
     )
 
     return destination
+
+
+def print_end_to_end_report(run: EndToEndEvaluationRun) -> None:
+    """Print generated answers and their citations for manual review."""
+
+    print("\nEND-TO-END ANSWER EVALUATION")
+    print("=" * 70)
+    print(f"Run ID: {run.run_id}")
+    print(f"Generated: {run.generated_at.isoformat()}")
+    print(f"Cases evaluated: {run.case_count}")
+
+    for result in run.results:
+        print("\n" + "-" * 70)
+        print(f"Case: {result.case_id}")
+        print(f"Question: {result.query}")
+        print(f"Status: {result.status}")
+        print(f"Abstained: {result.abstained}")
+
+        print("\nGenerated answer:")
+        print(result.answer)
+
+        print("\nCitations:")
+        if result.citations:
+            for citation in result.citations:
+                print(
+                    f"  [{citation.get('label', 'N/A')}] "
+                    f"{citation.get('title', 'Untitled')}"
+                )
+                print(f"      {citation.get('url', 'No URL')}")
+        else:
+            print("  No citations returned.")
+
+    print("\n" + "=" * 70)
+    print("Claim-level factual accuracy requires manual review.")

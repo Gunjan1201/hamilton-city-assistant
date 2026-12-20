@@ -5,6 +5,7 @@ import pytest
 from hamilton_assistant.api.answer_generation import NO_EVIDENCE_RESPONSE
 from hamilton_assistant.api.end_to_end_evaluation import (
     generate_case_answer,
+    print_end_to_end_report,
     run_end_to_end_evaluation,
     save_evaluation_run,
 )
@@ -161,3 +162,39 @@ def test_run_end_to_end_evaluation_rejects_empty_dataset(tmp_path):
         match="Evaluation dataset contains no cases",
     ):
         run_end_to_end_evaluation(dataset_path, chat_service)
+
+
+def test_print_end_to_end_report_displays_answer_and_citations(
+    tmp_path,
+    capsys,
+):
+    dataset_path = write_dataset(
+        tmp_path / "cases.json",
+        [create_case_data()],
+    )
+    sources = [
+        {
+            "label": "S1",
+            "title": "Garbage and Recycling",
+            "url": "https://www.hamilton.ca/garbage-recycling",
+            "category": "waste_recycling",
+        }
+    ]
+    chat_service = FakeChatService(
+        answer="Collection information is available.",
+        sources=sources,
+    )
+
+    run = run_end_to_end_evaluation(dataset_path, chat_service)
+
+    print_end_to_end_report(run)
+
+    output = capsys.readouterr().out
+
+    assert "END-TO-END ANSWER EVALUATION" in output
+    assert "test_case" in output
+    assert "Collection information is available." in output
+    assert "Garbage and Recycling" in output
+    assert "https://www.hamilton.ca/garbage-recycling" in output
+    assert "Abstained: False" in output
+    assert "Claim-level factual accuracy requires manual review." in output

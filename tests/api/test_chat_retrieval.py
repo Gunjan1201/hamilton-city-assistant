@@ -11,9 +11,13 @@ from hamilton_assistant.retrieval.models import (
 
 
 class FakeProvider:
-    def __init__(self):
+    def __init__(
+        self,
+        answer="Collection information is available from the City. [S1]",
+    ):
         self.received_messages = None
         self.generate_calls = 0
+        self.answer = answer
 
     def generate(
         self,
@@ -24,7 +28,7 @@ class FakeProvider:
     ):
         self.generate_calls += 1
         self.received_messages = messages
-        return "Collection information is available from the City."
+        return self.answer
 
     def stream(
         self,
@@ -33,8 +37,7 @@ class FakeProvider:
         context_trace_id=None,
         usage_callback=None,
     ):
-        yield "Collection information "
-        yield "is available from the City."
+        yield self.answer
 
 
 def create_result(
@@ -60,8 +63,8 @@ def create_result(
     )
 
 
-def create_service(results):
-    provider = FakeProvider()
+def create_service(results, answer=None):
+    provider = FakeProvider() if answer is None else FakeProvider(answer)
     retrieval_service = MagicMock()
     retrieval_service.retrieve.return_value = results
 
@@ -90,23 +93,45 @@ def test_reply_includes_retrieved_evidence_in_model_context():
 
     assert "Garbage collection schedules are available online." in combined_context
     assert "[S1]" in combined_context
-
     assert result["status"] == "completed"
 
 
-def test_reply_returns_source_citations():
-    service, _, _ = create_service([create_result()])
+def test_reply_returns_only_source_cited_by_answer():
+    service, _, _ = create_service(
+        [
+            create_result(),
+            create_result(
+                chunk_id=2,
+                title="Recycling",
+                url="https://www.hamilton.ca/recycling",
+                content="Recycling information.",
+            ),
+        ],
+        answer="Recycling information is available. [S2]",
+    )
 
-    result = service.reply("When is garbage collection?")
+    result = service.reply("Where can I find recycling information?")
 
     assert result["sources"] == [
         {
-            "label": "S1",
-            "title": "Garbage Collection",
-            "url": "https://www.hamilton.ca/garbage",
+            "label": "S2",
+            "title": "Recycling",
+            "url": "https://www.hamilton.ca/recycling",
             "category": "waste_recycling",
         }
     ]
+
+
+def test_reply_returns_no_sources_when_answer_has_no_citations():
+    service, _, _ = create_service(
+        [create_result()],
+        answer="Collection information is available from the City.",
+    )
+
+    result = service.reply("When is garbage collection?")
+
+    assert result["answer"] == "Collection information is available from the City."
+    assert result["sources"] == []
 
 
 def test_reply_abstains_when_retrieval_returns_no_results():
@@ -127,7 +152,7 @@ def test_reply_does_not_cite_evidence_excluded_by_context_budget():
     context_pipeline = ContextPipeline(
         environment="development",
         budget=ContextBudget(
-            max_context_tokens=620,
+            max_context_tokens=708,
             reserved_output_tokens=500,
         ),
     )
@@ -145,39 +170,51 @@ def test_reply_does_not_cite_evidence_excluded_by_context_budget():
     assert provider.generate_calls == 0
 
 
-def test_stream_reply_returns_source_citations():
-    service, _, _ = create_service([create_result()])
+def test_stream_reply_returns_only_source_cited_by_answer():
+    service, _, _ = create_service(
+        [
+            create_result(),
+            create_result(
+                chunk_id=2,
+                title="Recycling",
+                url="https://www.hamilton.ca/recycling",
+                content="Recycling information.",
+            ),
+        ],
+        answer="Recycling information is available. [S2]",
+    )
 
     conversation_id, stream, sources = service.stream_reply_with_sources(
-        "When is garbage collection?"
+        "Where can I find recycling information?"
     )
 
     streamed_answer = "".join(stream)
 
     assert conversation_id
-    assert (
-        streamed_answer
-        == (
-            "Collection information is available from the City.".replace(
-                "Collection information is available from the City.",
-                "Collection information is available from the City.",
-            )
-        )
-        if False
-        else streamed_answer
+    assert streamed_answer == "Recycling information is available. [S2]"
+    assert sources == [
+        {
+            "label": "S2",
+            "title": "Recycling",
+            "url": "https://www.hamilton.ca/recycling",
+            "category": "waste_recycling",
+        }
+    ]
+
+
+def test_stream_reply_returns_no_sources_when_answer_has_no_citations():
+    service, _, _ = create_service(
+        [create_result()],
+        answer="Collection information is available from the City.",
     )
 
-    assert streamed_answer == (
-        "Collection information is available from the City.".replace(
-            "Collection information is available from the City.",
-            "Collection information is available from the City.",
-        )
-        if False
-        else "Collection information is available from the City."
-    ) or streamed_answer == ("Collection information is available from the City.")
+    conversation_id, stream, sources = service.stream_reply_with_sources(
+        "When is garbage collection?"
+    )
 
-    assert sources[0]["label"] == "S1"
-    assert sources[0]["url"] == "https://www.hamilton.ca/garbage"
+    assert conversation_id
+    assert "".join(stream) == "Collection information is available from the City."
+    assert sources == []
 
 
 def test_stream_reply_abstains_when_no_evidence_exists():

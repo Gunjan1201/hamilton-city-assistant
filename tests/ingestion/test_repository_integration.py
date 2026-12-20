@@ -143,7 +143,7 @@ def test_source_document_database_lifecycle(monkeypatch):
         assert not_modified[3] == changed[2]
         assert not_modified[4] == '"version-3"'
 
-                # 5. Update inventory metadata without changing content timestamps.
+        # 5. Update inventory metadata without changing content timestamps.
         before_metadata_update = connection.execute(
             """
             SELECT content_hash, fetched_at, updated_at, source_metadata
@@ -176,7 +176,6 @@ def test_source_document_database_lifecycle(monkeypatch):
         assert after_metadata_update[2] == before_metadata_update[2]
         assert after_metadata_update[3]["category"] == "water_wastewater"
         assert after_metadata_update[3]["priority"] == 9
-
 
     finally:
         # Nothing from this test remains in the database.

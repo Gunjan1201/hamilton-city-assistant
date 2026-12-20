@@ -1,4 +1,3 @@
-
 import re
 from dataclasses import dataclass
 
@@ -47,9 +46,7 @@ def _find_chunk_end(
         return paragraph_ends[-1]
 
     # Otherwise prefer sentence boundaries.
-    sentence_matches = list(
-        re.finditer(r'[.!?]["\')\]]*\s+', window)
-    )
+    sentence_matches = list(re.finditer(r'[.!?]["\')\]]*\s+', window))
     sentence_ends = [
         start + match.end()
         for match in sentence_matches

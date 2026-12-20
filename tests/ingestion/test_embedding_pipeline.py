@@ -1,4 +1,3 @@
-
 from unittest.mock import MagicMock
 
 import pytest
@@ -28,10 +27,9 @@ def provider():
 @pytest.fixture
 def repository():
     mock = MagicMock()
-    mock.save_embeddings.side_effect = lambda chunk_ids, embeddings: len(
-        chunk_ids
-    )
+    mock.save_embeddings.side_effect = lambda chunk_ids, embeddings: len(chunk_ids)
     return mock
+
 
 @pytest.fixture
 def pipeline(provider, repository):
@@ -63,14 +61,10 @@ def test_pipeline_generates_and_saves_embeddings(
         total_tokens=20,
     )
 
-    provider.embed.assert_called_once_with(
-        ["First chunk.", "Second chunk."]
-    )
+    provider.embed.assert_called_once_with(["First chunk.", "Second chunk."])
 
     repository.save_embeddings.assert_called_once()
-    saved_ids, saved_embeddings = (
-        repository.save_embeddings.call_args.args
-    )
+    saved_ids, saved_embeddings = repository.save_embeddings.call_args.args
 
     assert saved_ids == [1, 2]
     assert len(saved_embeddings) == 2
@@ -118,7 +112,6 @@ def test_pipeline_respects_max_chunks(
     assert provider.embed.call_count == 1
 
 
-
 def test_pipeline_dry_run_does_not_generate_or_save(
     pipeline,
     provider,
@@ -140,9 +133,7 @@ def test_pipeline_dry_run_does_not_generate_or_save(
         total_tokens=0,
     )
 
-    repository.count_missing_chunks.assert_called_once_with(
-        "text-embedding-3-small"
-    )
+    repository.count_missing_chunks.assert_called_once_with("text-embedding-3-small")
     repository.get_missing_chunks.assert_not_called()
     provider.embed.assert_not_called()
     repository.save_embeddings.assert_not_called()

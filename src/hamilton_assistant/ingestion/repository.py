@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass
 from typing import Any
 
@@ -58,9 +57,7 @@ class SourceDocumentRepository:
             ).fetchone()
 
         if row is None:
-            raise DocumentNotFoundError(
-                f"Source document {document_id} was not found."
-            )
+            raise DocumentNotFoundError(f"Source document {document_id} was not found.")
 
         return row[0]
 

@@ -1,4 +1,3 @@
-
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -99,9 +98,7 @@ def test_ingest_updates_changed_document():
         last_modified="Tue, 17 Dec 2026 10:00:00 GMT",
     )
 
-    service, fetcher, _, storage, repository, _ = make_service(
-        existing=existing
-    )
+    service, fetcher, _, storage, repository, _ = make_service(existing=existing)
 
     result = service.ingest(SOURCE_URL)
 
@@ -130,9 +127,7 @@ def test_ingest_handles_unchanged_content():
         last_modified=None,
     )
 
-    service, _, _, storage, repository, _ = make_service(
-        existing=existing
-    )
+    service, _, _, storage, repository, _ = make_service(existing=existing)
 
     result = service.ingest(SOURCE_URL)
 
@@ -191,9 +186,7 @@ def test_ingest_combines_page_and_inventory_metadata():
 
     assert result.outcome == "created"
 
-    saved_metadata = repository.save_document.call_args.kwargs[
-        "source_metadata"
-    ]
+    saved_metadata = repository.save_document.call_args.kwargs["source_metadata"]
 
     assert saved_metadata == {
         "description": "Test page",
@@ -264,9 +257,7 @@ def test_ingest_replaces_chunks_for_updated_document():
         id=42,
     )
 
-    service, _, _, _, _, chunk_repository = make_service(
-        existing=existing
-    )
+    service, _, _, _, _, chunk_repository = make_service(existing=existing)
 
     result = service.ingest(SOURCE_URL)
 
@@ -293,9 +284,7 @@ def test_ingest_backfills_chunks_for_unchanged_document():
         id=42,
     )
 
-    service, _, _, _, _, chunk_repository = make_service(
-        existing=existing
-    )
+    service, _, _, _, _, chunk_repository = make_service(existing=existing)
 
     chunk_repository.count_chunks.return_value = 0
 
@@ -321,9 +310,7 @@ def test_ingest_does_not_replace_existing_chunks():
         id=42,
     )
 
-    service, _, _, _, _, chunk_repository = make_service(
-        existing=existing
-    )
+    service, _, _, _, _, chunk_repository = make_service(existing=existing)
 
     chunk_repository.count_chunks.return_value = 5
 

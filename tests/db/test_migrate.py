@@ -1,4 +1,3 @@
-
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -36,19 +35,10 @@ def test_run_migrations_reads_utf8_bom_and_executes_statements(
 
     assert result == ["001"]
 
-    executed_sql = [
-        item.args[0]
-        for item in connection.execute.call_args_list
-    ]
+    executed_sql = [item.args[0] for item in connection.execute.call_args_list]
 
-    assert any(
-        "CREATE TABLE example" in sql
-        for sql in executed_sql
-    )
-    assert any(
-        "CREATE INDEX idx_example_id" in sql
-        for sql in executed_sql
-    )
+    assert any("CREATE TABLE example" in sql for sql in executed_sql)
+    assert any("CREATE INDEX idx_example_id" in sql for sql in executed_sql)
 
 
 def test_run_migrations_skips_already_applied_migrations(
@@ -76,12 +66,6 @@ def test_run_migrations_skips_already_applied_migrations(
 
     assert result == []
 
-    executed_sql = [
-        item.args[0]
-        for item in connection.execute.call_args_list
-    ]
+    executed_sql = [item.args[0] for item in connection.execute.call_args_list]
 
-    assert not any(
-        "CREATE TABLE example" in sql
-        for sql in executed_sql
-    )
+    assert not any("CREATE TABLE example" in sql for sql in executed_sql)

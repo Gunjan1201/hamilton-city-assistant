@@ -1,4 +1,3 @@
-
 import hashlib
 from dataclasses import dataclass
 from typing import Any
@@ -102,9 +101,7 @@ class ChunkRepository:
                     "chunk_index": chunk.chunk_index,
                 }
 
-                content_hash = hashlib.sha256(
-                    chunk.content.encode("utf-8")
-                ).hexdigest()
+                content_hash = hashlib.sha256(chunk.content.encode("utf-8")).hexdigest()
 
                 rows.append(
                     (

@@ -1,4 +1,3 @@
-
 from contextlib import contextmanager
 from uuid import uuid4
 
@@ -41,9 +40,7 @@ def test_chunk_repository_database_lifecycle(monkeypatch):
     source_repository = SourceDocumentRepository()
     chunk_repository = ChunkRepository()
 
-    source_url = (
-        f"https://www.hamilton.ca/__chunk_integration_test__/{uuid4()}"
-    )
+    source_url = f"https://www.hamilton.ca/__chunk_integration_test__/{uuid4()}"
 
     try:
         # 1. Create a source document.
@@ -140,9 +137,7 @@ def test_chunk_repository_database_lifecycle(monkeypatch):
         replaced_chunks = chunk_repository.get_chunks(document_id)
 
         assert len(replaced_chunks) == 1
-        assert replaced_chunks[0].content == (
-            "Updated waste collection information."
-        )
+        assert replaced_chunks[0].content == ("Updated waste collection information.")
         assert replaced_chunks[0].chunk_index == 0
 
         # 5. Replacing with an empty list removes all chunks.

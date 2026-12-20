@@ -1,4 +1,3 @@
-
 import hashlib
 from unittest.mock import MagicMock
 
@@ -96,9 +95,7 @@ def test_replace_chunks_generates_sha256_hashes(repository):
     inserted_rows = connection.cursor.return_value.executemany.call_args.args[1]
     stored_hash = inserted_rows[0][6]
 
-    expected_hash = hashlib.sha256(
-        b"Hamilton waste collection"
-    ).hexdigest()
+    expected_hash = hashlib.sha256(b"Hamilton waste collection").hexdigest()
 
     assert stored_hash == expected_hash
 

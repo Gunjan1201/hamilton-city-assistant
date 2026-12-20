@@ -108,10 +108,7 @@ def create_embedding_response(
     total_tokens: int,
 ):
     return SimpleNamespace(
-        data=[
-            SimpleNamespace(embedding=vector)
-            for vector in vectors
-        ],
+        data=[SimpleNamespace(embedding=vector) for vector in vectors],
         usage=SimpleNamespace(total_tokens=total_tokens),
     )
 
@@ -218,7 +215,6 @@ def test_openai_provider_retries_connection_errors() -> None:
     assert client.embeddings.create.call_count == 2
 
 
-
 def test_openai_provider_does_not_retry_permanent_errors() -> None:
     client = MagicMock()
     client.with_options.return_value = client
@@ -239,6 +235,7 @@ def test_openai_provider_does_not_retry_permanent_errors() -> None:
         provider.embed(["Waste collection"])
 
     assert client.embeddings.create.call_count == 1
+
 
 def test_openai_provider_rejects_invalid_configuration() -> None:
     client = MagicMock()

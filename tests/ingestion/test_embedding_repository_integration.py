@@ -1,4 +1,3 @@
-
 from contextlib import contextmanager
 from uuid import uuid4
 
@@ -47,9 +46,7 @@ def test_embedding_repository_database_lifecycle(monkeypatch):
     chunk_repository = ChunkRepository()
     embedding_repository = EmbeddingRepository()
 
-    source_url = (
-        f"https://www.hamilton.ca/__embedding_integration_test__/{uuid4()}"
-    )
+    source_url = f"https://www.hamilton.ca/__embedding_integration_test__/{uuid4()}"
     model = "text-embedding-3-small"
 
     try:
@@ -96,9 +93,7 @@ def test_embedding_repository_database_lifecycle(monkeypatch):
         chunk_ids = [chunk.id for chunk in stored_chunks]
 
         # 3. Verify both test chunks initially need embeddings.
-        missing_ids = set(
-            embedding_repository.get_missing_chunk_ids(model)
-        )
+        missing_ids = set(embedding_repository.get_missing_chunk_ids(model))
         assert set(chunk_ids).issubset(missing_ids)
 
         # 4. Save two embeddings.
@@ -125,9 +120,7 @@ def test_embedding_repository_database_lifecycle(monkeypatch):
         assert saved_count == 2
         assert embedding_repository.count_embeddings(model) == 2
 
-        missing_ids = set(
-            embedding_repository.get_missing_chunk_ids(model)
-        )
+        missing_ids = set(embedding_repository.get_missing_chunk_ids(model))
         assert not set(chunk_ids).intersection(missing_ids)
 
         # 5. Retrieve and verify the first embedding.
@@ -168,10 +161,13 @@ def test_embedding_repository_database_lifecycle(monkeypatch):
             token_count=15,
         )
 
-        assert embedding_repository.save_embeddings(
-            [chunk_ids[0]],
-            [updated_embedding],
-        ) == 1
+        assert (
+            embedding_repository.save_embeddings(
+                [chunk_ids[0]],
+                [updated_embedding],
+            )
+            == 1
+        )
 
         assert embedding_repository.count_embeddings(model) == 2
 
@@ -214,10 +210,13 @@ def test_embedding_repository_database_lifecycle(monkeypatch):
         )
 
         assert embedding_repository.count_embeddings(model) == 0
-        assert embedding_repository.get_embedding(
-            chunk_ids[0],
-            model,
-        ) is None
+        assert (
+            embedding_repository.get_embedding(
+                chunk_ids[0],
+                model,
+            )
+            is None
+        )
 
         # 10. The replacement chunk should need an embedding.
         replacement_stored_chunks = chunk_repository.get_chunks(document_id)
@@ -226,9 +225,7 @@ def test_embedding_repository_database_lifecycle(monkeypatch):
 
         replacement_id = replacement_stored_chunks[0].id
 
-        missing_ids = set(
-            embedding_repository.get_missing_chunk_ids(model)
-        )
+        missing_ids = set(embedding_repository.get_missing_chunk_ids(model))
         assert replacement_id in missing_ids
 
     finally:

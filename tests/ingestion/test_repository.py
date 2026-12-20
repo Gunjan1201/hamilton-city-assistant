@@ -36,7 +36,6 @@ class FakeConnection:
         return self.cursor
 
 
-
 def test_get_existing_returns_document_metadata():
     fake_connection = FakeConnection(
         FakeCursor(
@@ -177,6 +176,7 @@ def test_mark_not_modified_raises_when_document_missing():
     ):
         SourceDocumentRepository().mark_not_modified(SOURCE_URL)
 
+
 def test_update_source_metadata_merges_jsonb_metadata():
     fake_connection = FakeConnection(FakeCursor(rowcount=1))
 
@@ -220,9 +220,7 @@ def test_update_source_metadata_raises_when_document_missing():
 
 
 def test_get_content_returns_stored_document_content():
-    fake_connection = FakeConnection(
-        FakeCursor(("Stored City webpage content.",))
-    )
+    fake_connection = FakeConnection(FakeCursor(("Stored City webpage content.",)))
 
     with patch(
         "hamilton_assistant.ingestion.repository.get_admin_connection",

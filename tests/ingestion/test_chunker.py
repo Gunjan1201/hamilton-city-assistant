@@ -1,4 +1,3 @@
-
 import itertools
 
 import pytest
@@ -42,9 +41,7 @@ def test_chunk_indexes_are_sequential():
 
     chunks = chunk_text(content, max_chars=250, overlap=30)
 
-    assert [chunk.chunk_index for chunk in chunks] == list(
-        range(len(chunks))
-    )
+    assert [chunk.chunk_index for chunk in chunks] == list(range(len(chunks)))
 
 
 def test_chunks_include_overlapping_content():

@@ -1,4 +1,3 @@
-
 from collections.abc import Sequence
 from dataclasses import dataclass
 from hashlib import sha256
@@ -38,9 +37,7 @@ class EmbeddingResult:
             raise ValueError("Embedding dimensions must be positive.")
 
         if len(self.vector) != self.dimensions:
-            raise ValueError(
-                "Vector length must match the declared dimensions."
-            )
+            raise ValueError("Vector length must match the declared dimensions.")
 
         if self.token_count < 0:
             raise ValueError("Token count cannot be negative.")
@@ -52,8 +49,7 @@ class EmbeddingProvider(Protocol):
     def embed(
         self,
         texts: Sequence[str],
-    ) -> list[EmbeddingResult]:
-        ...
+    ) -> list[EmbeddingResult]: ...
 
 
 class SimulatedEmbeddingProvider:
@@ -73,9 +69,7 @@ class SimulatedEmbeddingProvider:
         vector: list[float] = []
 
         for index in range(self.dimensions):
-            digest = sha256(
-                f"{index}:{text}".encode()
-            ).digest()
+            digest = sha256(f"{index}:{text}".encode()).digest()
 
             integer = int.from_bytes(digest[:4], byteorder="big")
 
@@ -171,9 +165,7 @@ class OpenAIEmbeddingProvider:
         )
 
         if len(response.data) != len(texts):
-            raise ValueError(
-                "Embedding response count does not match input count."
-            )
+            raise ValueError("Embedding response count does not match input count.")
 
         results = []
 

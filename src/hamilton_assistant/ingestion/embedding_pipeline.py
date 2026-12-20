@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass
 
 from hamilton_assistant.embeddings import (
@@ -117,9 +116,7 @@ class EmbeddingPipeline:
 
             for embedding in embeddings:
                 if embedding.model != model:
-                    raise ValueError(
-                        "Embedding provider returned an unexpected model."
-                    )
+                    raise ValueError("Embedding provider returned an unexpected model.")
 
                 if embedding.dimensions != 1536:
                     raise ValueError(
@@ -132,16 +129,12 @@ class EmbeddingPipeline:
             )
 
             if saved_count != len(chunk_ids):
-                raise RuntimeError(
-                    "Not all generated embeddings were saved."
-                )
+                raise RuntimeError("Not all generated embeddings were saved.")
 
             chunks_processed += saved_count
             batches_processed += 1
 
-            total_tokens += sum(
-                embedding.token_count for embedding in embeddings
-            )
+            total_tokens += sum(embedding.token_count for embedding in embeddings)
 
             if remaining is not None:
                 remaining -= saved_count

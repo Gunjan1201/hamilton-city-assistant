@@ -45,9 +45,7 @@ def load_enabled_source_entries(
 ) -> list[InventorySource]:
     """Load enabled sources and their validated inventory metadata."""
 
-    if category is not None and (
-        not isinstance(category, str) or not category.strip()
-    ):
+    if category is not None and (not isinstance(category, str) or not category.strip()):
         raise ValueError("Category must be a non-empty string.")
 
     if not inventory_path.is_file():
@@ -100,29 +98,19 @@ def load_enabled_source_entries(
         if source_category is not None and (
             not isinstance(source_category, str) or not source_category.strip()
         ):
-            raise ValueError(
-                f"Source entry {index + 1} has an invalid category."
-            )
+            raise ValueError(f"Source entry {index + 1} has an invalid category.")
 
         title = source.get("title")
 
-        if title is not None and (
-            not isinstance(title, str) or not title.strip()
-        ):
-            raise ValueError(
-                f"Source entry {index + 1} has an invalid title."
-            )
+        if title is not None and (not isinstance(title, str) or not title.strip()):
+            raise ValueError(f"Source entry {index + 1} has an invalid title.")
 
         priority = source.get("priority")
 
         if priority is not None and (
-            isinstance(priority, bool)
-            or not isinstance(priority, int)
-            or priority < 1
+            isinstance(priority, bool) or not isinstance(priority, int) or priority < 1
         ):
-            raise ValueError(
-                f"Source entry {index + 1} has an invalid priority."
-            )
+            raise ValueError(f"Source entry {index + 1} has an invalid priority.")
 
         if not enabled:
             continue

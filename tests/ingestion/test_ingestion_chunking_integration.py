@@ -1,4 +1,3 @@
-
 from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
@@ -62,9 +61,7 @@ def test_ingestion_and_chunking_database_lifecycle(monkeypatch):
     source_repository = SourceDocumentRepository()
     chunk_repository = ChunkRepository()
 
-    source_url = (
-        f"https://www.hamilton.ca/__chunk_ingestion_test__/{uuid4()}"
-    )
+    source_url = f"https://www.hamilton.ca/__chunk_ingestion_test__/{uuid4()}"
 
     fetcher = Mock()
     fetcher.fetch.side_effect = [

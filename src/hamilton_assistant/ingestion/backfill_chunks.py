@@ -1,4 +1,3 @@
-
 import argparse
 from dataclasses import dataclass
 
@@ -67,9 +66,7 @@ def backfill_missing_chunks(
         chunks = chunk_text(content)
 
         if not chunks:
-            raise ValueError(
-                f"Document {document_id} has no usable content to chunk."
-            )
+            raise ValueError(f"Document {document_id} has no usable content to chunk.")
 
         if apply:
             # Recheck before writing to avoid replacing chunks created

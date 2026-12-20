@@ -1,4 +1,3 @@
-
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -45,9 +44,7 @@ def test_save_embeddings_inserts_vectors(
     assert result == 2
     connection.cursor.return_value.executemany.assert_called_once()
 
-    query, rows = (
-        connection.cursor.return_value.executemany.call_args.args
-    )
+    query, rows = connection.cursor.return_value.executemany.call_args.args
 
     assert "ON CONFLICT" in query
     assert len(rows) == 2
@@ -248,9 +245,7 @@ def test_get_missing_chunk_ids_returns_ids(
     ) as mock_connection:
         mock_connection.return_value.__enter__.return_value = connection
 
-        result = repository.get_missing_chunk_ids(
-            "text-embedding-3-small"
-        )
+        result = repository.get_missing_chunk_ids("text-embedding-3-small")
 
     assert result == [1, 4, 8]
 
@@ -312,7 +307,9 @@ def test_count_embeddings_rejects_empty_model(
         repository.count_embeddings(" ")
 
 
-def test_get_missing_chunks_returns_ids_and_content(repository):
+def test_get_missing_chunks_returns_ids_and_content(
+    repository: EmbeddingRepository,
+) -> None:
     connection = MagicMock()
     connection.execute.return_value.fetchall.return_value = [
         (101, "Garbage collection information."),
@@ -327,6 +324,7 @@ def test_get_missing_chunks_returns_ids_and_content(repository):
         result = repository.get_missing_chunks(
             "text-embedding-3-small",
             limit=10,
+            after_chunk_id=100,
         )
 
     assert result == [
@@ -337,16 +335,21 @@ def test_get_missing_chunks_returns_ids_and_content(repository):
     query, parameters = connection.execute.call_args.args
 
     assert "chunks.content" in query
+    assert "chunks.id > %s" in query
     assert "LIMIT %s" in query
-    assert parameters == ("text-embedding-3-small", 10)
+    assert parameters == ("text-embedding-3-small", 100, 10)
 
 
-def test_get_missing_chunks_rejects_empty_model(repository):
+def test_get_missing_chunks_rejects_empty_model(
+    repository: EmbeddingRepository,
+) -> None:
     with pytest.raises(ValueError, match="model cannot be empty"):
         repository.get_missing_chunks("")
 
 
-def test_get_missing_chunks_rejects_invalid_limit(repository):
+def test_get_missing_chunks_rejects_invalid_limit(
+    repository: EmbeddingRepository,
+) -> None:
     with pytest.raises(ValueError, match="greater than zero"):
         repository.get_missing_chunks(
             "text-embedding-3-small",
@@ -354,9 +357,37 @@ def test_get_missing_chunks_rejects_invalid_limit(repository):
         )
 
 
-def test_get_missing_chunks_rejects_boolean_limit(repository):
+def test_get_missing_chunks_rejects_boolean_limit(
+    repository: EmbeddingRepository,
+) -> None:
     with pytest.raises(TypeError, match="Limit must be an integer"):
         repository.get_missing_chunks(
             "text-embedding-3-small",
             limit=True,
+        )
+
+
+def test_get_missing_chunks_rejects_boolean_cursor(
+    repository: EmbeddingRepository,
+) -> None:
+    with pytest.raises(
+        TypeError,
+        match="After chunk ID must be an integer",
+    ):
+        repository.get_missing_chunks(
+            "text-embedding-3-small",
+            after_chunk_id=True,
+        )
+
+
+def test_get_missing_chunks_rejects_negative_cursor(
+    repository: EmbeddingRepository,
+) -> None:
+    with pytest.raises(
+        ValueError,
+        match="After chunk ID cannot be negative",
+    ):
+        repository.get_missing_chunks(
+            "text-embedding-3-small",
+            after_chunk_id=-1,
         )

@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass
 
 from hamilton_assistant.db.connection import get_admin_connection
@@ -49,10 +48,7 @@ class EmbeddingRepository:
         if len(set(chunk_ids)) != len(chunk_ids):
             raise ValueError("Chunk IDs must be unique.")
 
-        if not all(
-            isinstance(embedding, EmbeddingResult)
-            for embedding in embeddings
-        ):
+        if not all(isinstance(embedding, EmbeddingResult) for embedding in embeddings):
             raise TypeError("Every item must be an EmbeddingResult.")
 
         if not chunk_ids:
@@ -109,9 +105,7 @@ class EmbeddingRepository:
             ).fetchone()[0]
 
             if existing_ids != len(chunk_ids):
-                raise ValueError(
-                    "One or more chunk IDs do not exist."
-                )
+                raise ValueError("One or more chunk IDs do not exist.")
 
         return len(rows)
 
@@ -128,7 +122,7 @@ class EmbeddingRepository:
         if chunk_id <= 0:
             raise ValueError("Chunk ID must be greater than zero.")
 
-        if not model.strip():
+        if not isinstance(model, str) or not model.strip():
             raise ValueError("Embedding model cannot be empty.")
 
         query = """
@@ -155,9 +149,7 @@ class EmbeddingRepository:
         vector_text = row[2].strip("[]")
 
         vector = (
-            [float(value) for value in vector_text.split(",")]
-            if vector_text
-            else []
+            [float(value) for value in vector_text.split(",")] if vector_text else []
         )
 
         return StoredEmbedding(
@@ -175,7 +167,7 @@ class EmbeddingRepository:
     ) -> list[int]:
         """Find chunks that do not yet have an embedding for a model."""
 
-        if not model.strip():
+        if not isinstance(model, str) or not model.strip():
             raise ValueError("Embedding model cannot be empty.")
 
         if limit is not None:
@@ -206,15 +198,15 @@ class EmbeddingRepository:
 
         return [row[0] for row in rows]
 
-
     def get_missing_chunks(
         self,
         model: str,
         limit: int = 100,
+        after_chunk_id: int = 0,
     ) -> list[tuple[int, str]]:
-        """Retrieve chunk IDs and content missing an embedding."""
+        """Retrieve missing chunks after a specific chunk ID."""
 
-        if not model.strip():
+        if not isinstance(model, str) or not model.strip():
             raise ValueError("Embedding model cannot be empty.")
 
         if not isinstance(limit, int) or isinstance(limit, bool):
@@ -223,6 +215,12 @@ class EmbeddingRepository:
         if limit <= 0:
             raise ValueError("Limit must be greater than zero.")
 
+        if not isinstance(after_chunk_id, int) or isinstance(after_chunk_id, bool):
+            raise TypeError("After chunk ID must be an integer.")
+
+        if after_chunk_id < 0:
+            raise ValueError("After chunk ID cannot be negative.")
+
         query = """
             SELECT chunks.id, chunks.content
             FROM document_chunks AS chunks
@@ -230,6 +228,7 @@ class EmbeddingRepository:
                 ON embeddings.chunk_id = chunks.id
                 AND embeddings.embedding_model = %s
             WHERE embeddings.chunk_id IS NULL
+                AND chunks.id > %s
             ORDER BY chunks.id
             LIMIT %s
         """
@@ -237,7 +236,7 @@ class EmbeddingRepository:
         with get_admin_connection() as connection:
             rows = connection.execute(
                 query,
-                (model, limit),
+                (model, after_chunk_id, limit),
             ).fetchall()
 
         return [(row[0], row[1]) for row in rows]
@@ -265,7 +264,7 @@ class EmbeddingRepository:
     def count_embeddings(self, model: str) -> int:
         """Count stored embeddings for a specific model."""
 
-        if not model.strip():
+        if not isinstance(model, str) or not model.strip():
             raise ValueError("Embedding model cannot be empty.")
 
         query = """

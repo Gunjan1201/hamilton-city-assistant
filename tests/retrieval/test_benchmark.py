@@ -4,11 +4,19 @@ from unittest.mock import Mock
 
 import pytest
 
-from hamilton_assistant.retrieval.evaluation import RetrievalEvaluator
+from hamilton_assistant.embeddings import EmbeddingResult
+from hamilton_assistant.retrieval.evaluation import (
+    RetrievalEvaluationSummary,
+    RetrievalEvaluator,
+    RetrievalMetrics,
+)
+from hamilton_assistant.retrieval.models import RetrievalFilters
 from hamilton_assistant.retrieval.retrieval_benchmark import (
+    CATEGORY_FILTERS,
     BenchmarkCase,
     load_cases,
     run_benchmark,
+    run_comparison,
 )
 
 
@@ -167,4 +175,249 @@ def test_run_benchmark_rejects_invalid_k() -> None:
             retrieval_service=Mock(),
             evaluator=RetrievalEvaluator(),
             k=0,
+        )
+
+
+def test_category_filters_cover_all_benchmark_cases() -> None:
+    cases = [
+        "garbage_collection",
+        "water_billing",
+        "property_taxes",
+        "accessible_transit",
+        "building_permits",
+        "affordable_housing",
+        "pet_adoption",
+        "child_care_subsidy",
+        "beach_water_quality",
+        "recreation_memberships",
+    ]
+
+    assert set(CATEGORY_FILTERS) == set(cases)
+    assert CATEGORY_FILTERS["affordable_housing"] == (
+        "housing",
+        "cityhousing",
+    )
+
+
+def test_run_comparison_reuses_one_embedding_for_both_searches() -> None:
+    case = BenchmarkCase(
+        case_id="garbage_collection",
+        query="When is garbage collected?",
+        relevant_chunk_ids=frozenset({13, 29}),
+    )
+
+    embedding = EmbeddingResult(
+        model="text-embedding-3-small",
+        vector=[0.1] * 1536,
+        dimensions=1536,
+        token_count=8,
+    )
+
+    provider = Mock()
+    provider.embed.return_value = [embedding]
+
+    retrieval_service = Mock()
+    baseline_results = [Mock()]
+    filtered_results = [Mock()]
+    retrieval_service.retrieve_with_embedding.side_effect = [
+        baseline_results,
+        filtered_results,
+    ]
+
+    baseline_metrics = RetrievalMetrics(
+        hit_rate=1.0,
+        recall_at_k=0.5,
+        reciprocal_rank=1.0,
+        relevant_count=2,
+        retrieved_relevant_count=1,
+    )
+    filtered_metrics = RetrievalMetrics(
+        hit_rate=1.0,
+        recall_at_k=1.0,
+        reciprocal_rank=1.0,
+        relevant_count=2,
+        retrieved_relevant_count=2,
+    )
+
+    evaluator = Mock()
+    evaluator.evaluate_query.side_effect = [
+        baseline_metrics,
+        filtered_metrics,
+    ]
+    evaluator.summarize.side_effect = [
+        RetrievalEvaluationSummary(
+            query_count=1,
+            hit_rate=1.0,
+            recall_at_k=0.5,
+            mean_reciprocal_rank=1.0,
+        ),
+        RetrievalEvaluationSummary(
+            query_count=1,
+            hit_rate=1.0,
+            recall_at_k=1.0,
+            mean_reciprocal_rank=1.0,
+        ),
+    ]
+
+    comparison = run_comparison(
+        cases=[case],
+        retrieval_service=retrieval_service,
+        embedding_provider=provider,
+        evaluator=evaluator,
+        k=5,
+    )
+
+    provider.embed.assert_called_once_with([case.query])
+    assert retrieval_service.retrieve_with_embedding.call_count == 2
+
+    baseline_call, filtered_call = (
+        retrieval_service.retrieve_with_embedding.call_args_list
+    )
+
+    assert baseline_call.kwargs["embedding"] is embedding
+    assert filtered_call.kwargs["embedding"] is embedding
+
+    assert baseline_call.kwargs.get("filters") is None
+    assert filtered_call.kwargs["filters"] == RetrievalFilters(
+        categories=("waste_recycling",)
+    )
+
+    assert comparison.baseline_evaluations == [("garbage_collection", baseline_metrics)]
+    assert comparison.filtered_evaluations == [("garbage_collection", filtered_metrics)]
+
+    assert comparison.baseline_summary.recall_at_k == 0.5
+    assert comparison.filtered_summary.recall_at_k == 1.0
+
+
+def test_run_comparison_supports_multiple_category_filters() -> None:
+    case = BenchmarkCase(
+        case_id="affordable_housing",
+        query="How do I apply for subsidized housing?",
+        relevant_chunk_ids=frozenset({424, 441}),
+    )
+
+    embedding = EmbeddingResult(
+        model="text-embedding-3-small",
+        vector=[0.1] * 1536,
+        dimensions=1536,
+        token_count=8,
+    )
+
+    provider = Mock()
+    provider.embed.return_value = [embedding]
+
+    retrieval_service = Mock()
+    retrieval_service.retrieve_with_embedding.return_value = []
+
+    evaluator = Mock()
+    evaluator.evaluate_query.return_value = RetrievalMetrics(
+        hit_rate=0.0,
+        recall_at_k=0.0,
+        reciprocal_rank=0.0,
+        relevant_count=2,
+        retrieved_relevant_count=0,
+    )
+    evaluator.summarize.return_value = RetrievalEvaluationSummary(
+        query_count=1,
+        hit_rate=0.0,
+        recall_at_k=0.0,
+        mean_reciprocal_rank=0.0,
+    )
+
+    run_comparison(
+        cases=[case],
+        retrieval_service=retrieval_service,
+        embedding_provider=provider,
+        evaluator=evaluator,
+    )
+
+    filtered_call = retrieval_service.retrieve_with_embedding.call_args_list[1]
+
+    assert filtered_call.kwargs["filters"] == RetrievalFilters(
+        categories=("housing", "cityhousing")
+    )
+
+
+def test_run_comparison_rejects_empty_cases() -> None:
+    with pytest.raises(ValueError, match="At least one"):
+        run_comparison(
+            cases=[],
+            retrieval_service=Mock(),
+            embedding_provider=Mock(),
+            evaluator=Mock(),
+        )
+
+
+def test_run_comparison_rejects_invalid_k() -> None:
+    case = BenchmarkCase(
+        case_id="garbage_collection",
+        query="Question",
+        relevant_chunk_ids=frozenset({13}),
+    )
+
+    with pytest.raises(ValueError, match="positive integer"):
+        run_comparison(
+            cases=[case],
+            retrieval_service=Mock(),
+            embedding_provider=Mock(),
+            evaluator=Mock(),
+            k=0,
+        )
+
+
+def test_run_comparison_rejects_missing_category_mapping() -> None:
+    case = BenchmarkCase(
+        case_id="unknown_case",
+        query="Question",
+        relevant_chunk_ids=frozenset({1}),
+    )
+
+    provider = Mock()
+
+    with pytest.raises(ValueError, match="No metadata category filter"):
+        run_comparison(
+            cases=[case],
+            retrieval_service=Mock(),
+            embedding_provider=provider,
+            evaluator=Mock(),
+        )
+
+    provider.embed.assert_not_called()
+
+
+def test_run_comparison_rejects_invalid_embedding_response() -> None:
+    case = BenchmarkCase(
+        case_id="garbage_collection",
+        query="Question",
+        relevant_chunk_ids=frozenset({13}),
+    )
+
+    provider = Mock()
+    provider.embed.return_value = []
+
+    with pytest.raises(ValueError, match="exactly one embedding"):
+        run_comparison(
+            cases=[case],
+            retrieval_service=Mock(),
+            embedding_provider=provider,
+            evaluator=Mock(),
+        )
+
+
+def test_run_comparison_rejects_non_embedding_result() -> None:
+    case = BenchmarkCase(
+        case_id="garbage_collection",
+        query="Question",
+        relevant_chunk_ids=frozenset({13}),
+    )
+
+    provider = Mock()
+    provider.embed.return_value = ["invalid"]
+
+    with pytest.raises(TypeError, match="EmbeddingResult"):
+        run_comparison(
+            cases=[case],
+            retrieval_service=Mock(),
+            embedding_provider=provider,
+            evaluator=Mock(),
         )

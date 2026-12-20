@@ -58,19 +58,12 @@ class RetrievalService:
         limit: int = 10,
         filters: RetrievalFilters | None = None,
     ) -> list[HybridRankedChunk]:
-        """Retrieve relevant City chunks using filtered hybrid search.
-
-        The query is embedded once. Identical metadata filters are applied
-        independently by semantic and keyword search before their results
-        are combined using Reciprocal Rank Fusion.
-        """
+        """Embed a query and retrieve relevant City chunks."""
 
         self._validate_query(query_text)
         self._validate_limit(limit)
         self._validate_filters(filters)
-
-        if limit > self.candidate_limit:
-            raise ValueError("Final result limit cannot exceed the candidate limit.")
+        self._validate_final_limit(limit)
 
         embedding_results = self.embedding_provider.embed([query_text])
 
@@ -86,6 +79,30 @@ class RetrievalService:
 
         if not isinstance(embedding, EmbeddingResult):
             raise TypeError("Embedding provider must return an EmbeddingResult.")
+
+        return self.retrieve_with_embedding(
+            query_text=query_text,
+            embedding=embedding,
+            limit=limit,
+            filters=filters,
+        )
+
+    def retrieve_with_embedding(
+        self,
+        query_text: str,
+        embedding: EmbeddingResult,
+        limit: int = 10,
+        filters: RetrievalFilters | None = None,
+    ) -> list[HybridRankedChunk]:
+        """Retrieve using an existing embedding without another API call."""
+
+        self._validate_query(query_text)
+        self._validate_limit(limit)
+        self._validate_filters(filters)
+        self._validate_final_limit(limit)
+
+        if not isinstance(embedding, EmbeddingResult):
+            raise TypeError("embedding must be an EmbeddingResult.")
 
         semantic_results = self.semantic_repository.search(
             query_vector=embedding.vector,
@@ -105,6 +122,10 @@ class RetrievalService:
             keyword_results=keyword_results,
             limit=limit,
         )
+
+    def _validate_final_limit(self, limit: int) -> None:
+        if limit > self.candidate_limit:
+            raise ValueError("Final result limit cannot exceed the candidate limit.")
 
     @staticmethod
     def _validate_query(query_text: str) -> None:

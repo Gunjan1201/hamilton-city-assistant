@@ -1,0 +1,47 @@
+
+[
+  {
+    "id": "garbage_collection_timing",
+    "query": "When should I put my garbage and recycling at the curb, and how can I find my collection schedule?",
+    "should_abstain": false,
+    "reference_abstained": false,
+    "expected_claims": [
+      {
+        "claim_id": "curb_placement_window",
+        "description": "Waste should be placed at the curb between 7 pm the evening before collection and 7 am on the scheduled collection day.",
+        "supporting_source_urls": [
+          "https://www.hamilton.ca/home-neighbourhood/garbage-recycling"
+        ]
+      },
+      {
+        "claim_id": "collection_schedule_lookup",
+        "description": "Residents can find and download the waste collection schedule for their neighbourhood.",
+        "supporting_source_urls": [
+          "https://www.hamilton.ca/home-neighbourhood/garbage-recycling"
+        ]
+      }
+    ],
+    "reference_answer": "Place your waste at the curb in front of your property between 7 pm on the evening before your scheduled pickup and 7 am on the morning of collection. You can find and download the waste collection schedule for your neighbourhood on the City's Garbage and Recycling page.",
+    "reference_claim_annotations": [
+      {
+        "claim_id": "curb_placement_window",
+        "supported": true,
+        "citation_labels": ["S1"]
+      },
+      {
+        "claim_id": "collection_schedule_lookup",
+        "supported": true,
+        "citation_labels": ["S1"]
+      }
+    ],
+    "reference_citations": [
+      {
+        "label": "S1",
+        "title": "Garbage & Recycling",
+        "url": "https://www.hamilton.ca/home-neighbourhood/garbage-recycling",
+        "category": "waste_recycling"
+      }
+    ],
+    "evidence_chunk_ids": [13]
+  }
+]

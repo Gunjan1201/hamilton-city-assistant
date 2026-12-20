@@ -1,4 +1,3 @@
-
 from urllib.parse import urlsplit, urlunsplit
 
 ALLOWED_HOSTS = {

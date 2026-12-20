@@ -1,4 +1,3 @@
-
 import pytest
 
 from hamilton_assistant.ingestion.url_policy import (

@@ -1,6 +1,10 @@
-﻿services:
+﻿
+services:
   postgres:
-    image: postgres:17-alpine
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: hamilton-city-assistant-postgres:17-pgvector
     container_name: hamilton-city-assistant-db
     restart: unless-stopped
     environment:

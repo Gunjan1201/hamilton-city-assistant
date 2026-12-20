@@ -1,4 +1,3 @@
-
 from contextlib import contextmanager
 from uuid import uuid4
 
@@ -31,10 +30,7 @@ def test_source_document_database_lifecycle(monkeypatch):
 
     repository = SourceDocumentRepository()
 
-    source_url = (
-        "https://www.hamilton.ca/"
-        f"__integration_test__/{uuid4()}"
-    )
+    source_url = f"https://www.hamilton.ca/__integration_test__/{uuid4()}"
 
     try:
         # 1. Insert a new document.
@@ -146,6 +142,40 @@ def test_source_document_database_lifecycle(monkeypatch):
         assert not_modified[2] > not_modified[3]
         assert not_modified[3] == changed[2]
         assert not_modified[4] == '"version-3"'
+
+        # 5. Update inventory metadata without changing content timestamps.
+        before_metadata_update = connection.execute(
+            """
+            SELECT content_hash, fetched_at, updated_at, source_metadata
+            FROM source_documents
+            WHERE source_url = %s
+            """,
+            (source_url,),
+        ).fetchone()
+
+        repository.update_source_metadata(
+            source_url,
+            {
+                "category": "water_wastewater",
+                "priority": 9,
+                "inventory_title": "Integration Test",
+            },
+        )
+
+        after_metadata_update = connection.execute(
+            """
+            SELECT content_hash, fetched_at, updated_at, source_metadata
+            FROM source_documents
+            WHERE source_url = %s
+            """,
+            (source_url,),
+        ).fetchone()
+
+        assert after_metadata_update[0] == before_metadata_update[0]
+        assert after_metadata_update[1] == before_metadata_update[1]
+        assert after_metadata_update[2] == before_metadata_update[2]
+        assert after_metadata_update[3]["category"] == "water_wastewater"
+        assert after_metadata_update[3]["priority"] == 9
 
     finally:
         # Nothing from this test remains in the database.

@@ -1,4 +1,3 @@
-
 import hashlib
 import os
 import tempfile
@@ -34,9 +33,7 @@ class DocumentFileStorage:
         """Generate a deterministic identifier from a validated URL."""
         normalized_url = validate_city_url(source_url)
 
-        return hashlib.sha256(
-            normalized_url.encode("utf-8")
-        ).hexdigest()
+        return hashlib.sha256(normalized_url.encode("utf-8")).hexdigest()
 
     @staticmethod
     def _write_atomic(path: Path, content: str) -> None:
@@ -66,9 +63,7 @@ class DocumentFileStorage:
             if temporary_path is not None:
                 temporary_path.unlink(missing_ok=True)
 
-            raise StorageError(
-                f"Could not write ingestion file: {path}"
-            ) from exc
+            raise StorageError(f"Could not write ingestion file: {path}") from exc
 
     def store(
         self,
@@ -84,10 +79,7 @@ class DocumentFileStorage:
         if not isinstance(raw_html, str) or not raw_html.strip():
             raise StorageError("Raw HTML must not be empty.")
 
-        if (
-            not isinstance(processed_content, str)
-            or not processed_content.strip()
-        ):
+        if not isinstance(processed_content, str) or not processed_content.strip():
             raise StorageError("Processed content must not be empty.")
 
         source_id = self._source_id(source_url)

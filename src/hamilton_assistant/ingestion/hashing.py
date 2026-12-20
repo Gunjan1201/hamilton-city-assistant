@@ -1,4 +1,3 @@
-
 import hashlib
 import re
 
@@ -18,10 +17,7 @@ def normalize_content(content: str) -> str:
     content = content.replace("\r\n", "\n").replace("\r", "\n")
 
     # Normalize each line.
-    lines = [
-        re.sub(r"[ \t]+", " ", line).strip()
-        for line in content.split("\n")
-    ]
+    lines = [re.sub(r"[ \t]+", " ", line).strip() for line in content.split("\n")]
 
     # Preserve paragraph boundaries (two or more line breaks).
     normalized = "\n".join(lines)

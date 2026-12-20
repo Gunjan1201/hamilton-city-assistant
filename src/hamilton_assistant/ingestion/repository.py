@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass
 from typing import Any
 
@@ -16,15 +15,16 @@ class ExistingDocument:
     content_hash: str
     etag: str | None
     last_modified: str | None
+    id: int | None = None
 
 
 class SourceDocumentRepository:
     """Persist and retrieve official City webpage records."""
 
     def get_existing(self, source_url: str) -> ExistingDocument | None:
-        """Retrieve existing content and HTTP caching metadata."""
+        """Retrieve an existing document's ID and HTTP caching metadata."""
         query = """
-            SELECT content_hash, etag, last_modified
+            SELECT id, content_hash, etag, last_modified
             FROM source_documents
             WHERE source_url = %s
         """
@@ -36,10 +36,30 @@ class SourceDocumentRepository:
             return None
 
         return ExistingDocument(
-            content_hash=row[0].strip(),
-            etag=row[1],
-            last_modified=row[2],
+            id=row[0],
+            content_hash=row[1].strip(),
+            etag=row[2],
+            last_modified=row[3],
         )
+
+    def get_content(self, document_id: int) -> str:
+        """Retrieve the stored content for an existing source document."""
+        query = """
+            SELECT content
+            FROM source_documents
+            WHERE id = %s
+        """
+
+        with get_admin_connection() as connection:
+            row = connection.execute(
+                query,
+                (document_id,),
+            ).fetchone()
+
+        if row is None:
+            raise DocumentNotFoundError(f"Source document {document_id} was not found.")
+
+        return row[0]
 
     def save_document(
         self,
@@ -123,6 +143,84 @@ class SourceDocumentRepository:
             raise RuntimeError("Database did not return the source document ID.")
 
         return row[0]
+
+    def update_source_metadata(
+        self,
+        source_url: str,
+        source_metadata: dict[str, Any],
+    ) -> None:
+        """
+        Merge metadata into an existing document.
+
+        This operation does not modify content, content hashes, or timestamps.
+        """
+        if not isinstance(source_metadata, dict):
+            raise TypeError("Source metadata must be a dictionary.")
+
+        query = """
+            UPDATE source_documents
+            SET source_metadata = COALESCE(source_metadata, '{}'::jsonb)
+                                  || %s
+            WHERE source_url = %s
+        """
+
+        with get_admin_connection() as connection:
+            cursor = connection.execute(
+                query,
+                (Jsonb(source_metadata), source_url),
+            )
+
+            if cursor.rowcount == 0:
+                raise DocumentNotFoundError(
+                    f"No existing source document found for: {source_url}"
+                )
+
+    def update_extracted_content(
+        self,
+        *,
+        document_id: int,
+        title: str,
+        content: str,
+        content_hash: str,
+        processed_file_path: str,
+    ) -> None:
+        """
+        Update extracted content without changing fetch metadata.
+
+        Preserves source metadata, raw HTML path, HTTP caching metadata,
+        and fetched_at.
+        """
+        query = """
+            UPDATE source_documents
+            SET
+                title = %s,
+                content = %s,
+                content_hash = %s,
+                processed_file_path = %s,
+                updated_at = CASE
+                    WHEN content_hash IS DISTINCT FROM %s
+                    THEN clock_timestamp()
+                    ELSE updated_at
+                END
+            WHERE id = %s
+        """
+
+        params = (
+            title,
+            content,
+            content_hash,
+            processed_file_path,
+            content_hash,
+            document_id,
+        )
+
+        with get_admin_connection() as connection:
+            cursor = connection.execute(query, params)
+
+            if cursor.rowcount == 0:
+                raise DocumentNotFoundError(
+                    f"Source document {document_id} was not found."
+                )
 
     def mark_not_modified(
         self,

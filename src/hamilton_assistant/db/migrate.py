@@ -35,9 +35,14 @@ def run_migrations() -> list[str]:
             if version in existing_versions:
                 continue
 
-            sql = migration_file.read_text(encoding="utf-8")
+            sql = migration_file.read_text(encoding="utf-8-sig")
 
-            connection.execute(sql)
+            statements = [
+                statement.strip() for statement in sql.split(";") if statement.strip()
+            ]
+
+            for statement in statements:
+                connection.execute(statement)
 
             connection.execute(
                 """

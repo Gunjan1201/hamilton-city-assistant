@@ -6,6 +6,11 @@ from uuid import uuid4
 
 from dotenv import load_dotenv
 
+from hamilton_assistant.api.answer_generation import (
+    NO_EVIDENCE_RESPONSE,
+    format_retrieved_evidence,
+    get_included_sources,
+)
 from hamilton_assistant.config import (
     ModelConfig,
     ProviderName,
@@ -23,8 +28,10 @@ from hamilton_assistant.providers import (
     ModelUsage,
     create_provider,
 )
+from hamilton_assistant.retrieval.retrieval_service import RetrievalService
 
 DEFAULT_DAILY_TOKEN_LIMIT = 20_000
+DEFAULT_RETRIEVAL_LIMIT = 5
 
 
 def get_provider_name() -> ProviderName:
@@ -69,7 +76,7 @@ def get_daily_token_limit() -> int:
 
 
 class ChatService:
-    """Coordinates conversations, model responses, and quota accounting."""
+    """Coordinates retrieval, conversations, generation, and quota accounting."""
 
     def __init__(
         self,
@@ -81,6 +88,8 @@ class ChatService:
         user_id: str = "anonymous",
         tenant_id: str = "hamilton-city",
         daily_token_limit: int = DEFAULT_DAILY_TOKEN_LIMIT,
+        retrieval_service: RetrievalService | None = None,
+        retrieval_limit: int = DEFAULT_RETRIEVAL_LIMIT,
     ):
         self.provider = provider
         self.context_pipeline = context_pipeline
@@ -90,9 +99,14 @@ class ChatService:
         self.user_id = user_id
         self.tenant_id = tenant_id
         self.daily_token_limit = daily_token_limit
+        self.retrieval_service = retrieval_service
+        self.retrieval_limit = retrieval_limit
 
         if daily_token_limit <= 0:
             raise ValueError("Daily token limit must be positive.")
+
+        if retrieval_limit <= 0:
+            raise ValueError("Retrieval limit must be positive.")
 
     def _prepare_conversation(
         self,
@@ -120,6 +134,43 @@ class ChatService:
         ]
 
         return conversation_id, history
+
+    def _prepare_context(
+        self,
+        message: str,
+        history: list[dict],
+    ) -> tuple[object, list[dict[str, str]], bool]:
+        """Retrieve evidence, assemble context, and prepare citations."""
+
+        retrieved_chunks = []
+        evidence_sources: dict[str, dict[str, str]] = {}
+
+        if self.retrieval_service is not None:
+            results = self.retrieval_service.retrieve(
+                message,
+                limit=self.retrieval_limit,
+            )
+
+            retrieved_chunks, evidence_sources = format_retrieved_evidence(results)
+
+        context_result = self.context_pipeline.prepare(
+            question=message,
+            history=history,
+            retrieved_chunks=retrieved_chunks,
+        )
+
+        citations = get_included_sources(
+            context_result.assembly.included_retrieved,
+            evidence_sources,
+        )
+
+        retrieval_enabled = self.retrieval_service is not None
+
+        has_evidence = not retrieval_enabled or bool(
+            context_result.assembly.included_retrieved
+        )
+
+        return context_result, citations, has_evidence
 
     def _reserve_quota(
         self,
@@ -167,8 +218,6 @@ class ChatService:
             if request_id is None or self.quota_repository is None:
                 return
 
-            # Mark before database work. If settlement fails, keep the
-            # reservation active rather than releasing potentially billed use.
             state["attempted"] = True
 
             cost = usage.estimated_cost_usd
@@ -215,18 +264,34 @@ class ChatService:
         message: str,
         conversation_id: str | None = None,
     ) -> dict:
-        """Generate a response, account for usage, and persist the turn."""
+        """Generate a grounded response and persist the conversation."""
 
         conversation_id, history = self._prepare_conversation(
             message,
             conversation_id,
         )
 
-        context_result = self.context_pipeline.prepare(
-            question=message,
-            history=history,
-            retrieved_chunks=[],
+        context_result, citations, has_evidence = self._prepare_context(
+            message,
+            history,
         )
+
+        if not has_evidence:
+            answer = NO_EVIDENCE_RESPONSE
+
+            if self.repository is not None:
+                self.repository.save_turn(
+                    conversation_id=conversation_id,
+                    user_message=message,
+                    assistant_message=answer,
+                )
+
+            return {
+                "conversation_id": conversation_id,
+                "answer": answer,
+                "sources": [],
+                "status": "completed",
+            }
 
         messages = context_result.assembly.messages
 
@@ -258,26 +323,40 @@ class ChatService:
         return {
             "conversation_id": conversation_id,
             "answer": answer,
+            "sources": citations,
             "status": "completed",
         }
 
-    def stream_reply(
+    def stream_reply_with_sources(
         self,
         message: str,
         conversation_id: str | None = None,
-    ) -> tuple[str, Iterator[str]]:
-        """Stream a response while tracking usage and conversation history."""
+    ) -> tuple[str, Iterator[str], list[dict[str, str]]]:
+        """Stream a response and return its source citations."""
 
         conversation_id, history = self._prepare_conversation(
             message,
             conversation_id,
         )
 
-        context_result = self.context_pipeline.prepare(
-            question=message,
-            history=history,
-            retrieved_chunks=[],
+        context_result, citations, has_evidence = self._prepare_context(
+            message,
+            history,
         )
+
+        if not has_evidence:
+
+            def no_evidence_stream() -> Iterator[str]:
+                if self.repository is not None:
+                    self.repository.save_turn(
+                        conversation_id=conversation_id,
+                        user_message=message,
+                        assistant_message=NO_EVIDENCE_RESPONSE,
+                    )
+
+                yield NO_EVIDENCE_RESPONSE
+
+            return conversation_id, no_evidence_stream(), []
 
         messages = context_result.assembly.messages
 
@@ -330,17 +409,39 @@ class ChatService:
                                 assistant_message=assistant_message,
                             )
 
-                    # An interrupted stream may already have consumed tokens.
-                    # Keep its reservation for reconciliation.
-                    # A completed stream without usage also retains its
-                    # reservation because actual usage is unknown.
-
                 finally:
                     close = getattr(provider_stream, "close", None)
                     if close is not None:
                         close()
 
-        return conversation_id, persisted_stream()
+        return conversation_id, persisted_stream(), citations
+
+    def stream_reply(
+        self,
+        message: str,
+        conversation_id: str | None = None,
+    ) -> tuple[str, Iterator[str]]:
+        """Backward-compatible streaming interface."""
+
+        conversation_id, stream, _sources = self.stream_reply_with_sources(
+            message,
+            conversation_id,
+        )
+
+        return conversation_id, stream
+
+
+def get_retrieval_enabled() -> bool:
+    """Check whether retrieval has explicitly been enabled."""
+
+    load_dotenv()
+
+    value = os.getenv("HAMILTON_RETRIEVAL_ENABLED", "false").strip().lower()
+
+    if value not in {"true", "false"}:
+        raise ValueError("HAMILTON_RETRIEVAL_ENABLED must be either true or false.")
+
+    return value == "true"
 
 
 def create_chat_service() -> ChatService:
@@ -348,7 +449,33 @@ def create_chat_service() -> ChatService:
 
     provider_name = get_provider_name()
     model_config = get_model_config(provider_name)
-    provider = create_provider(model_config)
+
+    retrieval_service = None
+    openai_client = None
+
+    if get_retrieval_enabled():
+        from openai import OpenAI
+
+        from hamilton_assistant.embeddings import OpenAIEmbeddingProvider
+        from hamilton_assistant.retrieval.retrieval_service import (
+            RetrievalService,
+        )
+
+        openai_client = OpenAI()
+
+        embedding_provider = OpenAIEmbeddingProvider(
+            client=openai_client,
+        )
+
+        retrieval_service = RetrievalService(
+            embedding_provider=embedding_provider,
+            tenant_id="hamilton-city",
+        )
+
+    if openai_client is not None and provider_name in {"openai", "cheap"}:
+        provider = create_provider(model_config, client=openai_client)
+    else:
+        provider = create_provider(model_config)
 
     context_pipeline = ContextPipeline(
         environment="development",
@@ -364,4 +491,5 @@ def create_chat_service() -> ChatService:
         quota_repository=quota_repository,
         model_config=model_config,
         daily_token_limit=get_daily_token_limit(),
+        retrieval_service=retrieval_service,
     )

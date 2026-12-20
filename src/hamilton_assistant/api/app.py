@@ -98,13 +98,13 @@ async def chat_stream(
     request: ChatRequest,
     service: Annotated[ChatService, Depends(get_chat_service)],
 ) -> StreamingResponse:
-    """Stream an assistant response using server-sent events."""
+    """Stream an assistant response and its source citations."""
 
     def generate_events():
         stream: Iterator[str] | None = None
 
         try:
-            conversation_id, stream = service.stream_reply(
+            conversation_id, stream, sources = service.stream_reply_with_sources(
                 request.message,
                 request.conversation_id,
             )
@@ -116,6 +116,8 @@ async def chat_stream(
 
             for chunk in stream:
                 yield format_sse("token", {"text": chunk})
+
+            yield format_sse("sources", {"sources": sources})
 
             yield format_sse("done", {"status": "completed"})
 

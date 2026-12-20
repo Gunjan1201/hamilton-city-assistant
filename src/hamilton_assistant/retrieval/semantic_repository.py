@@ -2,7 +2,11 @@ import math
 from typing import Any
 
 from hamilton_assistant.db.connection import get_connection
-from hamilton_assistant.retrieval.models import RankedChunk, RetrievedChunk
+from hamilton_assistant.retrieval.models import (
+    RankedChunk,
+    RetrievalFilters,
+    RetrievedChunk,
+)
 
 
 class SemanticSearchRepository:
@@ -23,8 +27,9 @@ class SemanticSearchRepository:
         query_vector: list[float],
         model: str,
         limit: int = 10,
+        filters: RetrievalFilters | None = None,
     ) -> list[RankedChunk]:
-        """Find the most semantically similar active City document chunks.
+        """Find semantically similar active chunks with optional metadata filters.
 
         The score is cosine distance. Lower scores indicate greater similarity.
         """
@@ -32,8 +37,12 @@ class SemanticSearchRepository:
         self._validate_query_vector(query_vector)
         self._validate_model(model)
         self._validate_limit(limit)
+        self._validate_filters(filters)
 
         vector_value = "[" + ",".join(str(value) for value in query_vector) + "]"
+
+        categories = list(filters.categories) if filters else []
+        source_urls = list(filters.source_urls) if filters else []
 
         query = """
             SELECT
@@ -57,6 +66,18 @@ class SemanticSearchRepository:
                 ON documents.id = chunks.source_document_id
             WHERE embeddings.embedding_model = %s
               AND documents.is_active = TRUE
+              AND (
+                  cardinality(%s::text[]) = 0
+                  OR COALESCE(
+                      NULLIF(chunks.metadata->>'category', ''),
+                      NULLIF(documents.source_metadata->>'category', ''),
+                      'uncategorized'
+                  ) = ANY(%s::text[])
+              )
+              AND (
+                  cardinality(%s::text[]) = 0
+                  OR documents.source_url = ANY(%s::text[])
+              )
             ORDER BY embeddings.embedding <=> %s::vector
             LIMIT %s
         """
@@ -64,6 +85,10 @@ class SemanticSearchRepository:
         parameters = (
             vector_value,
             model,
+            categories,
+            categories,
+            source_urls,
+            source_urls,
             vector_value,
             limit,
         )
@@ -96,6 +121,11 @@ class SemanticSearchRepository:
             )
 
         return results
+
+    @staticmethod
+    def _validate_filters(filters: RetrievalFilters | None) -> None:
+        if filters is not None and not isinstance(filters, RetrievalFilters):
+            raise TypeError("filters must be a RetrievalFilters instance or None.")
 
     @classmethod
     def _validate_query_vector(cls, query_vector: list[float]) -> None:

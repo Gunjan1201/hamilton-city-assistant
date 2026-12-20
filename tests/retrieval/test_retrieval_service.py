@@ -6,6 +6,7 @@ from hamilton_assistant.embeddings import EmbeddingResult
 from hamilton_assistant.retrieval.models import (
     HybridRankedChunk,
     RankedChunk,
+    RetrievalFilters,
     RetrievedChunk,
 )
 from hamilton_assistant.retrieval.retrieval_service import RetrievalService
@@ -70,11 +71,43 @@ def test_retrieve_calls_both_search_repositories(
         query_vector=embedding_result.vector,
         model=embedding_result.model,
         limit=20,
+        filters=None,
     )
     keyword.search.assert_called_once_with(
         query_text="When is garbage collection?",
         limit=20,
+        filters=None,
     )
+
+
+def test_retrieve_passes_identical_metadata_filters_to_both_repositories(
+    service,
+    repositories,
+):
+    semantic, keyword, _ = repositories
+
+    filters = RetrievalFilters(
+        categories=("waste_recycling", "transportation"),
+        source_urls=("https://www.hamilton.ca/home-neighbourhood/garbage-recycling",),
+    )
+
+    service.retrieve(
+        "When is garbage collection?",
+        filters=filters,
+    )
+
+    assert semantic.search.call_args.kwargs["filters"] is filters
+    assert keyword.search.call_args.kwargs["filters"] is filters
+
+
+def test_retrieve_rejects_invalid_filters_before_embedding(service):
+    with pytest.raises(TypeError, match="RetrievalFilters"):
+        service.retrieve(
+            "When is garbage collection?",
+            filters="invalid",  # type: ignore[arg-type]
+        )
+
+    service.embedding_provider.embed.assert_not_called()
 
 
 def test_retrieve_passes_results_to_ranker(

@@ -2,7 +2,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from hamilton_assistant.retrieval.models import RankedChunk
+from hamilton_assistant.retrieval.models import RankedChunk, RetrievalFilters
 from hamilton_assistant.retrieval.semantic_repository import (
     SemanticSearchRepository,
 )
@@ -59,17 +59,137 @@ def test_semantic_search_returns_ranked_chunks(
 def test_semantic_search_uses_runtime_connection(
     query_vector: list[float],
 ) -> None:
-    connection = MagicMock()
+    connection_context = MagicMock()
+    connection = connection_context.__enter__.return_value
     connection.execute.return_value.fetchall.return_value = []
 
     with patch(
         "hamilton_assistant.retrieval.semantic_repository.get_connection",
-        return_value=connection,
+        return_value=connection_context,
     ) as mock_connection:
         repository = SemanticSearchRepository(tenant_id="hamilton-city")
         repository.search(query_vector, model="text-embedding-3-small")
 
     mock_connection.assert_called_once_with("hamilton-city")
+
+
+def test_semantic_search_applies_category_filter(
+    query_vector: list[float],
+) -> None:
+    connection_context = MagicMock()
+    connection = connection_context.__enter__.return_value
+    connection.execute.return_value.fetchall.return_value = []
+
+    filters = RetrievalFilters(categories=("waste_recycling",))
+
+    with patch(
+        "hamilton_assistant.retrieval.semantic_repository.get_connection",
+        return_value=connection_context,
+    ):
+        repository = SemanticSearchRepository()
+        repository.search(
+            query_vector,
+            model="text-embedding-3-small",
+            filters=filters,
+        )
+
+    parameters = connection.execute.call_args.args[1]
+
+    assert parameters[2] == ["waste_recycling"]
+    assert parameters[3] == ["waste_recycling"]
+    assert "ANY(%s::text[])" in connection.execute.call_args.args[0]
+
+
+def test_semantic_search_applies_source_url_filter(
+    query_vector: list[float],
+) -> None:
+    connection_context = MagicMock()
+    connection = connection_context.__enter__.return_value
+    connection.execute.return_value.fetchall.return_value = []
+
+    source_url = "https://www.hamilton.ca/home-neighbourhood/garbage-recycling"
+    filters = RetrievalFilters(source_urls=(source_url,))
+
+    with patch(
+        "hamilton_assistant.retrieval.semantic_repository.get_connection",
+        return_value=connection_context,
+    ):
+        repository = SemanticSearchRepository()
+        repository.search(
+            query_vector,
+            model="text-embedding-3-small",
+            filters=filters,
+        )
+
+    parameters = connection.execute.call_args.args[1]
+
+    assert parameters[4] == [source_url]
+    assert parameters[5] == [source_url]
+
+
+def test_semantic_search_applies_combined_filters(
+    query_vector: list[float],
+) -> None:
+    connection_context = MagicMock()
+    connection = connection_context.__enter__.return_value
+    connection.execute.return_value.fetchall.return_value = []
+
+    filters = RetrievalFilters(
+        categories=("waste_recycling", "water_wastewater"),
+        source_urls=("https://www.hamilton.ca/water",),
+    )
+
+    with patch(
+        "hamilton_assistant.retrieval.semantic_repository.get_connection",
+        return_value=connection_context,
+    ):
+        repository = SemanticSearchRepository()
+        repository.search(
+            query_vector,
+            model="text-embedding-3-small",
+            filters=filters,
+        )
+
+    parameters = connection.execute.call_args.args[1]
+
+    assert parameters[2] == ["waste_recycling", "water_wastewater"]
+    assert parameters[4] == ["https://www.hamilton.ca/water"]
+
+
+def test_semantic_search_without_filters_uses_empty_filter_arrays(
+    query_vector: list[float],
+) -> None:
+    connection_context = MagicMock()
+    connection = connection_context.__enter__.return_value
+    connection.execute.return_value.fetchall.return_value = []
+
+    with patch(
+        "hamilton_assistant.retrieval.semantic_repository.get_connection",
+        return_value=connection_context,
+    ):
+        repository = SemanticSearchRepository()
+        repository.search(
+            query_vector,
+            model="text-embedding-3-small",
+        )
+
+    parameters = connection.execute.call_args.args[1]
+
+    assert parameters[2] == []
+    assert parameters[4] == []
+
+
+def test_semantic_search_rejects_invalid_filters(
+    query_vector: list[float],
+) -> None:
+    repository = SemanticSearchRepository()
+
+    with pytest.raises(TypeError, match="RetrievalFilters"):
+        repository.search(
+            query_vector,
+            model="text-embedding-3-small",
+            filters="waste_recycling",  # type: ignore[arg-type]
+        )
 
 
 def test_semantic_search_rejects_wrong_vector_dimensions() -> None:

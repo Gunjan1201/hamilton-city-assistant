@@ -4,6 +4,31 @@ from typing import Any
 
 
 @dataclass(frozen=True, slots=True)
+class RetrievalFilters:
+    """Optional metadata filters applied during document retrieval."""
+
+    categories: tuple[str, ...] = ()
+    source_urls: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        for name, values in (
+            ("categories", self.categories),
+            ("source_urls", self.source_urls),
+        ):
+            if not isinstance(values, tuple):
+                raise TypeError(f"{name} must be a tuple of strings.")
+
+            if any(not isinstance(value, str) for value in values):
+                raise TypeError(f"Every {name} entry must be a string.")
+
+            if any(not value.strip() for value in values):
+                raise ValueError(f"{name} cannot contain empty values.")
+
+            if len(values) != len(set(values)):
+                raise ValueError(f"{name} cannot contain duplicates.")
+
+
+@dataclass(frozen=True, slots=True)
 class RetrievedChunk:
     """A document chunk returned by a retrieval method."""
 

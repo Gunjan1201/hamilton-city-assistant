@@ -1,7 +1,11 @@
 import re
 
 from hamilton_assistant.db.connection import get_connection
-from hamilton_assistant.retrieval.models import RankedChunk, RetrievedChunk
+from hamilton_assistant.retrieval.models import (
+    RankedChunk,
+    RetrievalFilters,
+    RetrievedChunk,
+)
 
 
 class KeywordSearchRepository:
@@ -20,18 +24,25 @@ class KeywordSearchRepository:
         self,
         query_text: str,
         limit: int = 10,
+        filters: RetrievalFilters | None = None,
     ) -> list[RankedChunk]:
-        """Find chunks matching a natural-language keyword query.
+        """Find matching chunks with optional metadata filters.
 
-        Uses OR between query terms so that relevant chunks do not need
+        Uses OR between query terms so relevant chunks do not need
         to contain every meaningful word in the user's question.
         PostgreSQL handles English stemming and stop-word removal.
+
+        Metadata filters are applied before ranking and limiting.
         """
 
         self._validate_query(query_text)
         self._validate_limit(limit)
+        self._validate_filters(filters)
 
         search_query = self._build_search_query(query_text)
+
+        categories = list(filters.categories) if filters else []
+        source_urls = list(filters.source_urls) if filters else []
 
         query = """
             SELECT
@@ -57,11 +68,31 @@ class KeywordSearchRepository:
             WHERE documents.is_active = TRUE
               AND to_tsvector('english', chunks.content)
                   @@ websearch_to_tsquery('english', %s)
+              AND (
+                  cardinality(%s::text[]) = 0
+                  OR COALESCE(
+                      NULLIF(chunks.metadata->>'category', ''),
+                      NULLIF(documents.source_metadata->>'category', ''),
+                      'uncategorized'
+                  ) = ANY(%s::text[])
+              )
+              AND (
+                  cardinality(%s::text[]) = 0
+                  OR documents.source_url = ANY(%s::text[])
+              )
             ORDER BY keyword_score DESC, chunks.id ASC
             LIMIT %s
         """
 
-        parameters = (search_query, search_query, limit)
+        parameters = (
+            search_query,
+            search_query,
+            categories,
+            categories,
+            source_urls,
+            source_urls,
+            limit,
+        )
 
         with get_connection(self.tenant_id) as connection:
             rows = connection.execute(query, parameters).fetchall()
@@ -113,3 +144,8 @@ class KeywordSearchRepository:
 
         if not 1 <= limit <= cls.MAX_LIMIT:
             raise ValueError(f"Limit must be between 1 and {cls.MAX_LIMIT}.")
+
+    @staticmethod
+    def _validate_filters(filters: RetrievalFilters | None) -> None:
+        if filters is not None and not isinstance(filters, RetrievalFilters):
+            raise TypeError("filters must be a RetrievalFilters instance or None.")

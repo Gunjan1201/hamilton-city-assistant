@@ -5,7 +5,7 @@ import pytest
 from hamilton_assistant.retrieval.keyword_repository import (
     KeywordSearchRepository,
 )
-from hamilton_assistant.retrieval.models import RankedChunk
+from hamilton_assistant.retrieval.models import RankedChunk, RetrievalFilters
 
 
 @pytest.fixture
@@ -21,6 +21,15 @@ def database_row() -> tuple:
         {"category": "waste_recycling"},
         0.75,
     )
+
+
+@pytest.fixture
+def mock_database() -> tuple[MagicMock, MagicMock]:
+    connection_context = MagicMock()
+    connection = connection_context.__enter__.return_value
+    connection.execute.return_value.fetchall.return_value = []
+
+    return connection_context, connection
 
 
 def test_keyword_search_returns_ranked_chunks(database_row: tuple) -> None:
@@ -73,6 +82,109 @@ def test_keyword_search_uses_runtime_connection() -> None:
         repository.search("garbage collection")
 
     mock_connection.assert_called_once_with("hamilton-city")
+
+
+def test_keyword_search_applies_category_filter(
+    mock_database: tuple[MagicMock, MagicMock],
+) -> None:
+    connection_context, connection = mock_database
+
+    filters = RetrievalFilters(categories=("waste_recycling",))
+
+    with patch(
+        "hamilton_assistant.retrieval.keyword_repository.get_connection",
+        return_value=connection_context,
+    ):
+        KeywordSearchRepository().search("garbage", filters=filters)
+
+    query, parameters = connection.execute.call_args.args
+
+    assert "cardinality(%s::text[])" in query
+    assert parameters[2] == ["waste_recycling"]
+    assert parameters[3] == ["waste_recycling"]
+
+
+def test_keyword_search_applies_source_url_filter(
+    mock_database: tuple[MagicMock, MagicMock],
+) -> None:
+    connection_context, connection = mock_database
+
+    source_url = "https://www.hamilton.ca/home-neighbourhood/garbage-recycling"
+    filters = RetrievalFilters(source_urls=(source_url,))
+
+    with patch(
+        "hamilton_assistant.retrieval.keyword_repository.get_connection",
+        return_value=connection_context,
+    ):
+        KeywordSearchRepository().search("garbage", filters=filters)
+
+    query, parameters = connection.execute.call_args.args
+
+    assert "documents.source_url = ANY(%s::text[])" in query
+    assert parameters[4] == [source_url]
+    assert parameters[5] == [source_url]
+
+
+def test_keyword_search_applies_combined_filters(
+    mock_database: tuple[MagicMock, MagicMock],
+) -> None:
+    connection_context, connection = mock_database
+
+    source_url = "https://www.hamilton.ca/home-neighbourhood/garbage-recycling"
+    filters = RetrievalFilters(
+        categories=("waste_recycling",),
+        source_urls=(source_url,),
+    )
+
+    with patch(
+        "hamilton_assistant.retrieval.keyword_repository.get_connection",
+        return_value=connection_context,
+    ):
+        KeywordSearchRepository().search("garbage", filters=filters)
+
+    _, parameters = connection.execute.call_args.args
+
+    assert parameters[2] == ["waste_recycling"]
+    assert parameters[3] == ["waste_recycling"]
+    assert parameters[4] == [source_url]
+    assert parameters[5] == [source_url]
+
+
+def test_keyword_search_without_filters_uses_empty_filter_arrays(
+    mock_database: tuple[MagicMock, MagicMock],
+) -> None:
+    connection_context, connection = mock_database
+
+    with patch(
+        "hamilton_assistant.retrieval.keyword_repository.get_connection",
+        return_value=connection_context,
+    ):
+        KeywordSearchRepository().search("garbage")
+
+    _, parameters = connection.execute.call_args.args
+
+    assert parameters[2] == []
+    assert parameters[3] == []
+    assert parameters[4] == []
+    assert parameters[5] == []
+
+
+def test_keyword_search_rejects_invalid_filters(
+    mock_database: tuple[MagicMock, MagicMock],
+) -> None:
+    connection_context, _ = mock_database
+
+    with (
+        patch(
+            "hamilton_assistant.retrieval.keyword_repository.get_connection",
+            return_value=connection_context,
+        ),
+        pytest.raises(TypeError, match="RetrievalFilters"),
+    ):
+        KeywordSearchRepository().search(
+            "garbage",
+            filters="invalid",  # type: ignore[arg-type]
+        )
 
 
 def test_keyword_search_rejects_empty_query() -> None:

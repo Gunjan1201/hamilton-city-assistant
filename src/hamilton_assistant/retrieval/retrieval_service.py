@@ -1,7 +1,10 @@
 from hamilton_assistant.embeddings import EmbeddingProvider, EmbeddingResult
 from hamilton_assistant.retrieval.hybrid_ranker import ReciprocalRankFusion
 from hamilton_assistant.retrieval.keyword_repository import KeywordSearchRepository
-from hamilton_assistant.retrieval.models import HybridRankedChunk
+from hamilton_assistant.retrieval.models import (
+    HybridRankedChunk,
+    RetrievalFilters,
+)
 from hamilton_assistant.retrieval.semantic_repository import SemanticSearchRepository
 
 
@@ -53,15 +56,18 @@ class RetrievalService:
         self,
         query_text: str,
         limit: int = 10,
+        filters: RetrievalFilters | None = None,
     ) -> list[HybridRankedChunk]:
-        """Retrieve relevant City chunks using hybrid search.
+        """Retrieve relevant City chunks using filtered hybrid search.
 
-        The query is embedded once. Semantic and keyword searches then run
-        independently, and Reciprocal Rank Fusion combines their rankings.
+        The query is embedded once. Identical metadata filters are applied
+        independently by semantic and keyword search before their results
+        are combined using Reciprocal Rank Fusion.
         """
 
         self._validate_query(query_text)
         self._validate_limit(limit)
+        self._validate_filters(filters)
 
         if limit > self.candidate_limit:
             raise ValueError("Final result limit cannot exceed the candidate limit.")
@@ -85,11 +91,13 @@ class RetrievalService:
             query_vector=embedding.vector,
             model=embedding.model,
             limit=self.candidate_limit,
+            filters=filters,
         )
 
         keyword_results = self.keyword_repository.search(
             query_text=query_text,
             limit=self.candidate_limit,
+            filters=filters,
         )
 
         return self.ranker.fuse(
@@ -110,3 +118,8 @@ class RetrievalService:
 
         if not 1 <= limit <= cls.MAX_LIMIT:
             raise ValueError(f"Limit must be between 1 and {cls.MAX_LIMIT}.")
+
+    @staticmethod
+    def _validate_filters(filters: RetrievalFilters | None) -> None:
+        if filters is not None and not isinstance(filters, RetrievalFilters):
+            raise TypeError("filters must be a RetrievalFilters instance or None.")

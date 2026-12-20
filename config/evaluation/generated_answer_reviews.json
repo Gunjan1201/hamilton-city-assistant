@@ -1,0 +1,176 @@
+[
+  {
+    "case_id": "live_garbage_curb_timing",
+    "query": "When should I put my garbage and recycling at the curb?",
+    "generated_answer": "Put your garbage and recycling at the curb between 7 p.m. the evening before your scheduled collection day and 7 a.m. on collection day. Bring empty containers in by 7 p.m. that day.",
+    "generated_status": "completed",
+    "generated_abstained": false,
+    "should_abstain": false,
+    "expected_claims": [
+      {
+        "claim_id": "curb_placement_window",
+        "description": "Waste should be placed at the curb between 7 pm the evening before collection and 7 am on collection day.",
+        "supporting_source_urls": [
+          "https://www.hamilton.ca/home-neighbourhood/garbage-recycling",
+          "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/garbage"
+        ]
+      },
+      {
+        "claim_id": "container_return",
+        "description": "Empty collection containers should be brought in by 7 pm on collection day.",
+        "supporting_source_urls": [
+          "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/garbage"
+        ]
+      }
+    ],
+    "reviewed_claim_annotations": [
+      {
+        "claim_id": "curb_placement_window",
+        "supported": true,
+        "citation_labels": [
+          "S1"
+        ]
+      },
+      {
+        "claim_id": "container_return",
+        "supported": true,
+        "citation_labels": [
+          "S1"
+        ]
+      }
+    ],
+    "generated_citations": [
+      {
+        "label": "S1",
+        "title": "Garbage & Recycling",
+        "url": "https://www.hamilton.ca/home-neighbourhood/garbage-recycling",
+        "category": "waste_recycling"
+      }
+    ],
+    "reviewed_abstained": false
+  },
+  {
+    "case_id": "live_missed_recycling_contact",
+    "query": "Who should I contact if my recycling was not collected in Hamilton?",
+    "generated_answer": "If your recycling was not collected, contact GFL Environmental at 1-844-620-4351 or email [email protected].",
+    "generated_status": "completed",
+    "generated_abstained": false,
+    "should_abstain": false,
+    "expected_claims": [
+      {
+        "claim_id": "recycling_contact_provider",
+        "description": "GFL Environmental manages blue box collection in Hamilton.",
+        "supporting_source_urls": [
+          "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/blue-box-recycling"
+        ]
+      },
+      {
+        "claim_id": "recycling_contact_phone",
+        "description": "Residents can contact GFL Environmental at 1-844-620-4351 about missed recycling.",
+        "supporting_source_urls": [
+          "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/blue-box-recycling"
+        ]
+      },
+      {
+        "claim_id": "recycling_contact_email",
+        "description": "Residents can email GFL Environmental about recycling questions or concerns.",
+        "supporting_source_urls": [
+          "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/blue-box-recycling"
+        ]
+      }
+    ],
+    "reviewed_claim_annotations": [
+      {
+        "claim_id": "recycling_contact_provider",
+        "supported": true,
+        "citation_labels": [
+          "S2"
+        ]
+      },
+      {
+        "claim_id": "recycling_contact_phone",
+        "supported": true,
+        "citation_labels": [
+          "S2"
+        ]
+      },
+      {
+        "claim_id": "recycling_contact_email",
+        "supported": true,
+        "citation_labels": [
+          "S2"
+        ]
+      }
+    ],
+    "generated_citations": [
+      {
+        "label": "S1",
+        "title": "Garbage & Recycling",
+        "url": "https://www.hamilton.ca/home-neighbourhood/garbage-recycling",
+        "category": "waste_recycling"
+      },
+      {
+        "label": "S2",
+        "title": "Blue Box & Recycling",
+        "url": "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/blue-box-recycling",
+        "category": "waste_recycling"
+      },
+      {
+        "label": "S3",
+        "title": "Yard Waste",
+        "url": "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/yard-waste",
+        "category": "waste_recycling"
+      },
+      {
+        "label": "S4",
+        "title": "Garbage",
+        "url": "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/garbage",
+        "category": "waste_recycling"
+      }
+    ],
+    "reviewed_abstained": false
+  },
+  {
+    "case_id": "live_population_2050",
+    "query": "What will be the exact population of Hamilton on January 1, 2050?",
+    "generated_answer": "The exact population of Hamilton on January 1, 2050 cannot be verified or known in advance. The information provided contains no population projections, and projections would be estimates - not an exact count.",
+    "generated_status": "completed",
+    "generated_abstained": false,
+    "should_abstain": true,
+    "expected_claims": [],
+    "reviewed_claim_annotations": [],
+    "generated_citations": [
+      {
+        "label": "S1",
+        "title": "Application Process",
+        "url": "https://www.hamilton.ca/people-programs/cityhousing-hamilton/applicants/application-process",
+        "category": "cityhousing"
+      },
+      {
+        "label": "S2",
+        "title": "HUB Billing & Payment Options",
+        "url": "https://www.hamilton.ca/home-neighbourhood/home-property/home-water-services/hamilton-utilities-billing/hub-billing-payment",
+        "category": "water_wastewater"
+      },
+      {
+        "label": "S3",
+        "title": "Water Rates",
+        "url": "https://www.hamilton.ca/home-neighbourhood/home-property/home-water-services/water-rates",
+        "category": "water_wastewater"
+      },
+      {
+        "label": "S4",
+        "title": "Hamilton Utilities Billing",
+        "url": "https://www.hamilton.ca/home-neighbourhood/home-property/home-water-services/hamilton-utilities-billing",
+        "category": "water_wastewater"
+      },
+      {
+        "label": "S5",
+        "title": "Trails Listing",
+        "url": "https://www.hamilton.ca/things-do/parks-green-space/parks-trails/trails-listing",
+        "category": "parks"
+      }
+    ],
+    "reviewed_abstained": true
+  }
+]

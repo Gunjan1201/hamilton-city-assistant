@@ -6,12 +6,13 @@ from hamilton_assistant.retrieval.evaluation import (
 )
 from hamilton_assistant.retrieval.models import (
     HybridRankedChunk,
+    RankedChunk,
     RetrievedChunk,
 )
 
 
-def make_result(chunk_id: int, rank: int) -> HybridRankedChunk:
-    chunk = RetrievedChunk(
+def make_chunk(chunk_id: int) -> RetrievedChunk:
+    return RetrievedChunk(
         chunk_id=chunk_id,
         source_document_id=1,
         chunk_index=chunk_id - 1,
@@ -21,10 +22,20 @@ def make_result(chunk_id: int, rank: int) -> HybridRankedChunk:
         category="waste_recycling",
     )
 
+
+def make_result(chunk_id: int, rank: int) -> HybridRankedChunk:
     return HybridRankedChunk(
-        chunk=chunk,
+        chunk=make_chunk(chunk_id),
         rank=rank,
         score=1.0 / (60 + rank),
+    )
+
+
+def make_ranked_result(chunk_id: int, rank: int) -> RankedChunk:
+    return RankedChunk(
+        chunk=make_chunk(chunk_id),
+        rank=rank,
+        score=1.0 / rank,
     )
 
 
@@ -43,10 +54,46 @@ def test_evaluate_query_calculates_all_metrics():
     )
 
     assert metrics.hit_rate == 1.0
+    assert metrics.precision_at_k == pytest.approx(2 / 3)
     assert metrics.recall_at_k == pytest.approx(2 / 3)
     assert metrics.reciprocal_rank == 0.5
     assert metrics.relevant_count == 3
     assert metrics.retrieved_relevant_count == 2
+
+
+def test_evaluate_query_accepts_individual_ranked_chunks():
+    results = [
+        make_ranked_result(10, 1),
+        make_ranked_result(20, 2),
+        make_ranked_result(30, 3),
+    ]
+
+    metrics = RetrievalEvaluator.evaluate_query(
+        results,
+        relevant_chunk_ids={20, 30},
+        k=3,
+    )
+
+    assert metrics.hit_rate == 1.0
+    assert metrics.precision_at_k == pytest.approx(2 / 3)
+    assert metrics.recall_at_k == 1.0
+    assert metrics.reciprocal_rank == 0.5
+
+
+def test_evaluate_query_uses_fixed_k_when_fewer_results_are_returned():
+    results = [
+        make_ranked_result(20, 1),
+        make_ranked_result(30, 2),
+    ]
+
+    metrics = RetrievalEvaluator.evaluate_query(
+        results,
+        relevant_chunk_ids={20, 30, 40},
+        k=5,
+    )
+
+    assert metrics.precision_at_k == pytest.approx(2 / 5)
+    assert metrics.recall_at_k == pytest.approx(2 / 3)
 
 
 def test_evaluate_query_returns_zero_when_no_relevant_results():
@@ -62,6 +109,7 @@ def test_evaluate_query_returns_zero_when_no_relevant_results():
     )
 
     assert metrics.hit_rate == 0.0
+    assert metrics.precision_at_k == 0.0
     assert metrics.recall_at_k == 0.0
     assert metrics.reciprocal_rank == 0.0
 
@@ -80,6 +128,7 @@ def test_evaluate_query_respects_k():
     )
 
     assert metrics.hit_rate == 0.0
+    assert metrics.precision_at_k == 0.0
     assert metrics.recall_at_k == 0.0
     assert metrics.reciprocal_rank == 0.0
 
@@ -117,6 +166,7 @@ def test_evaluate_query_rejects_duplicate_ranks():
 def test_summarize_calculates_average_metrics():
     first = RetrievalMetrics(
         hit_rate=1.0,
+        precision_at_k=0.5,
         recall_at_k=0.5,
         reciprocal_rank=1.0,
         relevant_count=2,
@@ -125,6 +175,7 @@ def test_summarize_calculates_average_metrics():
 
     second = RetrievalMetrics(
         hit_rate=0.0,
+        precision_at_k=0.0,
         recall_at_k=0.0,
         reciprocal_rank=0.0,
         relevant_count=2,
@@ -135,6 +186,7 @@ def test_summarize_calculates_average_metrics():
 
     assert summary.query_count == 2
     assert summary.hit_rate == 0.5
+    assert summary.precision_at_k == 0.25
     assert summary.recall_at_k == 0.25
     assert summary.mean_reciprocal_rank == 0.5
 

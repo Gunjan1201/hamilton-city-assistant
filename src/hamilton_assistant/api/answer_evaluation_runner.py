@@ -102,7 +102,9 @@ def print_evaluation_report(
 
 def main() -> None:
     project_root = Path(__file__).resolve().parents[3]
-    dataset_path = project_root / "config" / "answer_evaluation_cases.json"
+    dataset_path = (
+        project_root / "config" / "evaluation" / "answer_evaluation_cases.json"
+    )
 
     results, summary = evaluate_dataset(dataset_path)
     print_evaluation_report(results, summary)

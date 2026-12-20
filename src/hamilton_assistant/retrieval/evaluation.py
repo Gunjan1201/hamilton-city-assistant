@@ -1,7 +1,9 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from hamilton_assistant.retrieval.models import HybridRankedChunk
+from hamilton_assistant.retrieval.models import HybridRankedChunk, RankedChunk
+
+RankedResult = RankedChunk | HybridRankedChunk
 
 
 @dataclass(frozen=True, slots=True)
@@ -9,6 +11,7 @@ class RetrievalMetrics:
     """Evaluation metrics for a single retrieval query."""
 
     hit_rate: float
+    precision_at_k: float
     recall_at_k: float
     reciprocal_rank: float
     relevant_count: int
@@ -17,6 +20,7 @@ class RetrievalMetrics:
     def __post_init__(self) -> None:
         for name, value in (
             ("hit_rate", self.hit_rate),
+            ("precision_at_k", self.precision_at_k),
             ("recall_at_k", self.recall_at_k),
             ("reciprocal_rank", self.reciprocal_rank),
         ):
@@ -38,6 +42,7 @@ class RetrievalEvaluationSummary:
 
     query_count: int
     hit_rate: float
+    precision_at_k: float
     recall_at_k: float
     mean_reciprocal_rank: float
 
@@ -47,6 +52,7 @@ class RetrievalEvaluationSummary:
 
         for name, value in (
             ("hit_rate", self.hit_rate),
+            ("precision_at_k", self.precision_at_k),
             ("recall_at_k", self.recall_at_k),
             ("mean_reciprocal_rank", self.mean_reciprocal_rank),
         ):
@@ -55,11 +61,11 @@ class RetrievalEvaluationSummary:
 
 
 class RetrievalEvaluator:
-    """Evaluate hybrid retrieval results against known relevant chunk IDs."""
+    """Evaluate retrieval results against known relevant chunk IDs."""
 
     @staticmethod
     def evaluate_query(
-        results: Sequence[HybridRankedChunk],
+        results: Sequence[RankedResult],
         relevant_chunk_ids: set[int],
         k: int = 5,
     ) -> RetrievalMetrics:
@@ -80,8 +86,11 @@ class RetrievalEvaluator:
 
         result_list = list(results)
 
-        if any(not isinstance(item, HybridRankedChunk) for item in result_list):
-            raise ValueError("Every result must be a HybridRankedChunk.")
+        if any(
+            not isinstance(item, (RankedChunk, HybridRankedChunk))
+            for item in result_list
+        ):
+            raise ValueError("Every result must be a RankedChunk or HybridRankedChunk.")
 
         ranks = [item.rank for item in result_list]
         if len(ranks) != len(set(ranks)):
@@ -94,7 +103,6 @@ class RetrievalEvaluator:
         top_results = sorted(result_list, key=lambda item: item.rank)[:k]
 
         retrieved_ids = {item.chunk.chunk_id for item in top_results}
-
         matched_ids = retrieved_ids.intersection(relevant_chunk_ids)
         retrieved_relevant_count = len(matched_ids)
 
@@ -109,6 +117,7 @@ class RetrievalEvaluator:
 
         return RetrievalMetrics(
             hit_rate=float(retrieved_relevant_count > 0),
+            precision_at_k=retrieved_relevant_count / k,
             recall_at_k=retrieved_relevant_count / len(relevant_chunk_ids),
             reciprocal_rank=(
                 1.0 / first_relevant_rank if first_relevant_rank is not None else 0.0
@@ -132,6 +141,7 @@ class RetrievalEvaluator:
         return RetrievalEvaluationSummary(
             query_count=count,
             hit_rate=sum(item.hit_rate for item in evaluations) / count,
+            precision_at_k=sum(item.precision_at_k for item in evaluations) / count,
             recall_at_k=sum(item.recall_at_k for item in evaluations) / count,
             mean_reciprocal_rank=(
                 sum(item.reciprocal_rank for item in evaluations) / count

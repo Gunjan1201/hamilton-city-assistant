@@ -1,0 +1,54 @@
+{
+  "run_id": "20261220T195350242830Z",
+  "generated_at": "2026-12-20T19:53:50.242830Z",
+  "case_count": 3,
+  "results": [
+    {
+      "case_id": "live_garbage_curb_timing",
+      "query": "When should I put my garbage and recycling at the curb?",
+      "answer": "Put your garbage and recycling at the curb between **7 p.m. the evening before** your scheduled collection day and **7 a.m. on collection day**. Bring empty containers back in by **7 p.m.** that day. [S2] [S1]",
+      "citations": [
+        {
+          "label": "S2",
+          "title": "Garbage & Recycling",
+          "url": "https://www.hamilton.ca/home-neighbourhood/garbage-recycling",
+          "category": "waste_recycling"
+        },
+        {
+          "label": "S1",
+          "title": "Garbage",
+          "url": "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/garbage-bulk-items/garbage",
+          "category": "waste_recycling"
+        }
+      ],
+      "status": "completed",
+      "abstained": false,
+      "generated_at": "2026-12-20T19:53:46.837929Z"
+    },
+    {
+      "case_id": "live_missed_recycling_contact",
+      "query": "Who should I contact if my recycling was not collected in Hamilton?",
+      "answer": "Contact GFL Environmental at **1-844-620-4351** if your recycling was not collected. [S2]",
+      "citations": [
+        {
+          "label": "S2",
+          "title": "Blue Box & Recycling",
+          "url": "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/blue-box-recycling",
+          "category": "waste_recycling"
+        }
+      ],
+      "status": "completed",
+      "abstained": false,
+      "generated_at": "2026-12-20T19:53:48.356400Z"
+    },
+    {
+      "case_id": "live_population_2050",
+      "query": "What will be the exact population of Hamilton on January 1, 2050?",
+      "answer": "The exact population of Hamilton on January 1, 2050 cannot be verified or known in advance. The available City information does not provide a population forecast for that date.",
+      "citations": [],
+      "status": "completed",
+      "abstained": false,
+      "generated_at": "2026-12-20T19:53:50.242794Z"
+    }
+  ]
+}

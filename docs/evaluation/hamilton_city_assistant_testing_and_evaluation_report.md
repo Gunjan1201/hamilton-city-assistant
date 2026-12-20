@@ -1,0 +1,438 @@
+# Hamilton City Assistant
+
+## Testing, Evaluation, and Engineering Results
+
+**Project:** Hamilton City Assistant  
+**Purpose:** A retrieval-augmented assistant that answers questions using official City of Hamilton website content.  
+**Technology:** Python, FastAPI, PostgreSQL, pgvector, OpenAI-compatible model integration, Pydantic, pytest, Ruff, `uv`, Git.  
+**Report date:** December 20, 2026
+
+---
+
+## 1. Executive summary
+
+The Hamilton City Assistant was developed as a source-grounded city-information assistant. The project work progressed from API and structured-output fundamentals into retrieval, hybrid search, answer generation, citation handling, and evaluation.
+
+The most useful measured outcomes so far are:
+
+- **Hybrid retrieval baseline:** On a 10-query benchmark, Hit Rate was **1.000**, Recall@5 was **0.660**, and MRR was **0.778**.
+- **Metadata-filtering comparison:** Hit Rate remained **1.000**; Recall@5 changed from **0.660 to 0.610**; MRR changed from **0.778 to 0.795**. Filtering did not improve overall retrieval quality, so filters were retained as optional controls rather than made mandatory.
+- **Four-way retrieval strategy benchmark:** Compared semantic-only, keyword-only, hybrid RRF, and hybrid RRF with metadata filtering using the same 10 queries and top-five cutoff. Semantic-only performed best across all four reported metrics: Precision@5 **0.420**, Hit Rate **1.000**, Recall@5 **0.793**, and MRR **0.883**. This is a benchmark result, not yet a production architecture change.
+- **Generated-answer citation review:** Irrelevant citations decreased from **8 of 10 (80%)** with the original prompt to **1 of 3 (33.3%)** with the updated prompt and current evaluation annotations.
+- **Updated-prompt aggregate evaluation:** Citation validity **1.000**, citation coverage **0.833**, groundedness **0.778**, completeness **0.778**, and abstention accuracy **1.000** across three reviewed cases.
+- **Automated test suite:** A project checkpoint reported **549 passing tests**, with Ruff lint and formatting checks passing. This is a historical checkpoint, not a claim that the current working tree has just been rerun.
+- **Focused Module 5.9 tests:** The generated-review schema suite passed **12 tests** and the generated-answer evaluation-runner suite passed **6 tests**.
+- **Four-way benchmark cost:** The 10-query comparison used an estimated 148 embedding tokens, with an estimated embedding cost of **$0.00000296 USD**.
+
+These results show both improvements and trade-offs. The prompt update reduced irrelevant citations, but the new answers were less complete against the current reference annotations. The retrieval comparison also showed that semantic-only retrieval outperformed hybrid RRF on this small dataset. The evaluation exposed a URL-matching issue and a limitation in how empty-claim abstention cases are scored. Those are useful engineering findings, not results to hide.
+
+## 2. Project scope and quality goals
+
+The assistant is intended to answer questions about City of Hamilton services using official City of Hamilton website content, not unrestricted general-web knowledge.
+
+The quality goals developed during the project include:
+
+1. Retrieve relevant official source material.
+2. Keep retrieved context within a defined token budget.
+3. Generate answers grounded in retrieved evidence.
+4. Cite only sources that support the answer.
+5. Avoid inventing facts or citations.
+6. Abstain when the available official information cannot verify an answer.
+7. Measure retrieval and answer quality with repeatable datasets and automated tests.
+8. Keep ordinary development and regression tests offline or simulated where possible, limiting paid live-model calls to intentional checkpoints.
+
+## 3. Retrieval evaluation: baseline, metadata filtering, and strategy comparison
+
+### 3.1 Hybrid retrieval baseline
+
+A 10-query benchmark was used to assess retrieval quality.
+
+| Metric | Baseline result | Meaning |
+|---|---:|---|
+| Hit Rate | **1.000** | At least one relevant result was retrieved for every benchmark query. |
+| Recall@5 | **0.660** | On average, 66% of the relevant items were found within the top five results. |
+| MRR | **0.778** | The first relevant result generally appeared near the top of the ranking. |
+
+The retrieval implementation combined semantic and keyword search using Reciprocal Rank Fusion (RRF). A GIN index was added through a database migration to support keyword retrieval.
+
+**Why this change was made:** Semantic search is useful for meaning-based matches, while keyword search can catch exact service names, phrases, and terminology. Combining their rankings aims to reduce the weaknesses of relying on either retrieval method alone.
+
+**How it helped:** It established a measurable retrieval baseline and provided a repeatable way to assess later retrieval changes. The reported metrics are benchmark-specific; they should not be presented as universal accuracy.
+
+### 3.2 Metadata-filtering experiment
+
+Optional metadata filters were evaluated against the same retrieval baseline.
+
+| Metric | Hybrid baseline | With metadata filtering | Change |
+|---|---:|---:|---:|
+| Hit Rate | 1.000 | 1.000 | No change |
+| Recall@5 | 0.660 | 0.610 | -0.050 |
+| MRR | 0.778 | 0.795 | +0.017 |
+
+**Why this change was tested:** Filters such as content category or source URL can narrow the search space and potentially improve relevance for constrained questions.
+
+**What the results showed:** Filtering did not improve every metric. Hit Rate stayed the same, Recall@5 declined, and MRR improved slightly.
+
+**Engineering decision:** Keep metadata filters optional. Do not force them on every query when the benchmark does not show a consistent improvement. This is an example of using measured results rather than assuming a more complex retrieval pipeline is automatically better.
+
+### 3.3 Four-way retrieval strategy comparison
+
+After establishing the hybrid retrieval baseline and evaluating optional metadata filtering, a broader experiment compared four retrieval strategies:
+
+1. Semantic-only retrieval.
+2. Keyword-only retrieval.
+3. Hybrid retrieval using Reciprocal Rank Fusion (RRF).
+4. Hybrid RRF with category-based metadata filtering.
+
+#### Benchmark design
+
+The experiment used the same 10 manually evaluated questions and ground-truth relevant chunk IDs from the existing retrieval evaluation dataset.
+
+All strategies used:
+
+- The same PostgreSQL document and embedding data.
+- The same top-five evaluation cutoff.
+- A candidate limit of 20 for retrieval.
+- The same relevance judgments for each question.
+
+One embedding was generated per question and reused for semantic-only and both hybrid strategies. Keyword-only retrieval did not require an embedding.
+
+The benchmark used `text-embedding-3-small`. It generated 10 embeddings using approximately 148 estimated tokens, with an estimated embedding cost of **$0.00000296 USD**. The benchmark performed read-only retrieval queries and did not modify database records.
+
+#### Overall results
+
+| Strategy | Precision@5 | Hit Rate | Recall@5 | MRR |
+|---|---:|---:|---:|---:|
+| Semantic-only | **0.420** | **1.000** | **0.793** | **0.883** |
+| Keyword-only | 0.220 | 0.900 | 0.457 | 0.558 |
+| Hybrid RRF | 0.300 | 1.000 | 0.660 | 0.778 |
+| Hybrid RRF + metadata filters | 0.280 | 1.000 | 0.610 | 0.795 |
+
+#### Interpretation
+
+**Semantic-only retrieval performed best across all four reported metrics in this 10-query dataset.**
+
+- **Precision@5:** Semantic-only achieved 0.420, indicating that it returned a greater proportion of relevant results in its top-five rankings.
+- **Hit Rate:** Semantic-only and both hybrid approaches achieved 1.000, meaning every benchmark question returned at least one relevant result. Keyword-only achieved 0.900.
+- **Recall@5:** Semantic-only achieved 0.793, compared with 0.660 for hybrid RRF and 0.610 for filtered hybrid retrieval.
+- **MRR:** Semantic-only achieved 0.883, indicating that relevant results generally appeared earlier in its rankings.
+
+Keyword-only retrieval performed worst overall. Although exact-term matching can be useful, it did not retrieve as many relevant chunks as semantic search in this dataset.
+
+#### Individual query observations
+
+The per-question results provided additional insight:
+
+- **Water billing:** Semantic-only retrieved all five relevant chunks, while hybrid RRF retrieved one.
+- **Property taxes:** Semantic-only retrieved all three relevant chunks, while hybrid RRF retrieved two.
+- **Affordable housing:** Semantic-only retrieved three of five relevant chunks, compared with two for hybrid RRF.
+- **Pet adoption:** Semantic-only retrieved both relevant chunks, while filtered hybrid retrieved one.
+- **Recreation memberships:** Semantic-only retrieved the relevant chunk, while keyword-only failed to retrieve it.
+- **Garbage collection and building permits:** All strategies had incomplete recall, identifying opportunities for further retrieval investigation.
+
+#### Why semantic-only outperformed hybrid retrieval
+
+The results suggest that adding keyword rankings through RRF did not consistently improve the semantic ranking. In several questions, semantic-only retrieved more relevant chunks than the fused ranking.
+
+One possible explanation is that keyword retrieval introduced candidates that displaced relevant semantic results within the limited top-five result window.
+
+This is a hypothesis to investigate, not a confirmed explanation. The RRF implementation and its ranking behavior should be reviewed before changing weights or retrieval architecture.
+
+#### Engineering decision
+
+The experiment demonstrated that the more complex hybrid approach was not automatically the strongest performer on this evaluation dataset.
+
+The current decisions are:
+
+1. Keep hybrid RRF as the existing production retrieval implementation while investigating the performance difference.
+2. Keep semantic-only and keyword-only as benchmark strategies rather than introducing them as production modes.
+3. Retain metadata filters as optional controls because they did not consistently improve retrieval quality.
+4. Use the semantic-only result as a benchmark reference for future retrieval improvements.
+5. Expand the evaluation dataset before making a production architecture change.
+
+**Important limitation:** The comparison used only 10 questions. The results are useful for identifying retrieval behavior and guiding engineering decisions, but they do not establish that semantic-only retrieval will outperform hybrid retrieval across every type of Hamilton City question.
+
+## 4. Answer-generation pipeline and automated checks
+
+The answer-generation work added and tested the components needed to turn retrieved evidence into a controlled response:
+
+- Formatting retrieved evidence with source labels.
+- Managing the context window with a token budget.
+- Generating answers from the supplied evidence.
+- Returning source citations with API responses.
+- Supporting streaming responses.
+- Returning a no-evidence response when the retrieved material cannot support an answer.
+- Testing citation selection and context-budget behavior.
+
+A citation-selection helper was added so that the API returns only source labels actually cited by the generated answer, rather than every source that happened to be retrieved.
+
+**Why this change was made:** Returning all retrieved sources can make an answer look well-supported even when some sources do not support the answer. Separating retrieved evidence from cited evidence makes the citation list more meaningful.
+
+**Important distinction:** Filtering the returned citation list does not, by itself, prove that each citation supports the sentence beside it. That requires answer-level evaluation, which was added later.
+
+A context-budget regression test also verified that evidence excluded by the context budget was not returned as a citation. The test used a deliberately constrained budget to exercise the exclusion path.
+
+## 5. Answer-quality evaluation
+
+The answer-quality evaluator introduced deterministic checks for:
+
+| Evaluation dimension | What it checks |
+|---|---|
+| Groundedness | Whether reviewed answer claims are supported by the reference evidence. |
+| Citation validity | Whether citations point to allowed official Hamilton sources. |
+| Citation coverage | Whether supported claims have supporting citations. |
+| Completeness | Whether the answer covers the expected claims. |
+| Abstention correctness | Whether the assistant abstains when the question cannot be answered from available evidence. |
+
+The initial Module 5.8 evaluator was tested against manually reviewed reference answers. It did **not** yet evaluate answers freshly generated by the model. Module 5.9 extended the workflow to capture generated answers and evaluate them separately.
+
+This distinction matters in an interview: a deterministic evaluator can reliably score a reviewed answer set, but that does not automatically establish the quality of every newly generated model response.
+
+## 6. End-to-end generated-answer evaluation
+
+### 6.1 Test design
+
+Three generated-answer cases were reviewed:
+
+1. Garbage and recycling curb-placement timing.
+2. Contact information for missed recycling collection.
+3. A question asking for Hamilton's exact population on January 1, 2050, where the expected behavior was to abstain because the information could not be verified.
+
+The generated answers, status, citations, and review annotations were stored in JSON so that the evaluation could be repeated without making another model call.
+
+The first generated-answer run used the original prompt. A later run used updated prompt templates with explicit citation rules. The updated-prompt run was intentionally limited to three live calls. Routine tests remained simulated or offline.
+
+### 6.2 Original prompt: generated-answer evaluation
+
+| Case | Groundedness | Citation validity | Citation coverage | Completeness | Irrelevant citations |
+|---|---:|---:|---:|---:|---:|
+| Garbage timing | 1.000 | 1.000 | 0.500 | 1.000 | 0/1 |
+| Missed recycling | 1.000 | 1.000 | 1.000 | 1.000 | 3/4 |
+| Population in 2050 | 1.000* | 1.000 | 1.000* | 1.000* | 5/5 |
+| **Aggregate** | **1.000** | **1.000** | **0.833** | **1.000** | **8/10** |
+
+Abstention accuracy was **1.000** in the original aggregate report.
+
+\* The population case had no expected claims. The evaluator's 1.000 scores for claim-based metrics are vacuous results for an empty claim set; they should not be interpreted as evidence that the answer demonstrated perfect groundedness or completeness.
+
+**What the original run exposed:**
+
+- The garbage answer was factually supported, but only one of its two expected claims was covered by a citation.
+- The missed-recycling answer included four citations, but three were irrelevant to the contact question.
+- The population answer correctly said the exact future population could not be verified, but it attached five irrelevant citations.
+- Official-domain validity alone was not enough: a citation can be on the official City website and still be irrelevant to the answer.
+
+### 6.3 Prompt change: explicit citation instructions
+
+The prompt templates were updated to instruct the model to:
+
+- Cite factual statements using the exact source labels supplied in retrieved evidence.
+- Place citations immediately after the sentence they support.
+- Cite only sources that directly support the statement.
+- Never invent, modify, or guess a source label.
+- Avoid attaching irrelevant citations when no source supports the answer.
+
+The answer-generation code was also changed to return only the source labels actually cited in the answer.
+
+**Why this change was made:** The first generated-answer review showed that the model could return multiple official sources that were not relevant to the question. The goal was to improve citation precision and make source attribution more trustworthy.
+
+### 6.4 Updated prompt: generated-answer evaluation
+
+| Case | Groundedness | Citation validity | Citation coverage | Completeness | Irrelevant citations |
+|---|---:|---:|---:|---:|---:|
+| Garbage timing | 1.000 | 1.000 | 0.500 | 1.000 | 1/2 |
+| Missed recycling | 0.333 | 1.000 | 1.000 | 0.333 | 0/1 |
+| Population in 2050 | 1.000* | 1.000 | 1.000* | 1.000* | 0/0 |
+| **Aggregate** | **0.778** | **1.000** | **0.833** | **0.778** | **1/3** |
+
+Abstention accuracy was **1.000** in the updated-prompt aggregate report.
+
+\* The population case again had no expected claims. The 1.000 claim-based scores are not meaningful for that case.
+
+### 6.5 Before-and-after comparison
+
+| Metric | Original prompt | Updated prompt | Interpretation |
+|---|---:|---:|---|
+| Groundedness | 1.000 | 0.778 | Lower under the current annotation scheme; review the missing expected recycling claims and empty-claim scoring. |
+| Citation validity | 1.000 | 1.000 | All returned citations passed the official-domain validity check. |
+| Citation coverage | 0.833 | 0.833 | No aggregate change. |
+| Completeness | 1.000 | 0.778 | The updated recycling answer omitted two claims expected by the current review dataset. |
+| Abstention accuracy | 1.000 | 1.000 | Both runs were judged correct on abstention. |
+| Irrelevant citations | **8/10 (80%)** | **1/3 (33.3%)** | A reduction of 46.7 percentage points in the observed irrelevant-citation rate. |
+
+**Main measured improvement:** Irrelevant citations fell from 8 of 10 to 1 of 3. That is a meaningful improvement in this small reviewed sample.
+
+**Trade-off:** The updated recycling answer gave the phone number but omitted the provider-management and email details represented in the expected-claim annotations. The completeness score therefore fell. The question wording and the scope of the expected claims should be reviewed before concluding that every omitted detail was necessary to answer the user's question.
+
+**Citation issue still requiring attention:** In the updated garbage answer, the evaluator reports 1 irrelevant citation out of 2 and citation coverage of 0.500. The answer cited two sources, but the current review/evaluator matching does not recognize both expected claim-to-source relationships. One possible cause is URL identity: the reviewed expected source uses `https://www.hamilton.ca/home-neighbourhood/garbage-recycling/garbage`, while the generated citation uses `https://www.hamilton.ca/home-neighbourhood/garbage-recycling/garbage-bulk-items/garbage`. Verify the actual source content and URL equivalence before changing the annotations. Do not simply mark the citation relevant to make the score improve.
+
+### 6.6 Evaluation limitations and next fixes
+
+The three-case evaluation is a small diagnostic sample, not a statistically conclusive benchmark. The original and updated runs also produced different answers, so the aggregate comparison should be treated as directional evidence.
+
+The current evaluator has two known limitations to address:
+
+1. **Empty expected-claim sets:** It currently reports 1.000 for some metrics when a case has no expected claims. The report should show N/A for claim-based metrics in that case and exclude N/A values from those aggregate averages.
+2. **Citation relevance and URL matching:** The garbage case shows that source identity and claim-level relevance need careful handling. URL variants should only be treated as equivalent when the source content or canonical URL has been verified.
+
+A further evaluation improvement is to distinguish claims required to answer the question from optional supplementary details. This will make completeness scores more representative of the user's actual request.
+
+## 7. Automated test coverage and quality gates
+
+The following test results are explicitly recorded in the project work history:
+
+| Test area | Recorded result | What it verifies |
+|---|---:|---|
+| Retry behavior | **4/4 passed** | Retry logic, including handling of `Retry-After`. |
+| Generated-answer review schema | **12/12 passed** | JSON loading, Pydantic validation, unique IDs, annotation consistency, and citation-label validation. |
+| Generated-answer evaluation runner | **6/6 passed** | Per-case evaluation, dataset evaluation, empty-dataset rejection, and report output. |
+| Full project test suite checkpoint | **549 passed** | Broad project regression suite at the recorded checkpoint. |
+| Ruff lint check | **Passed** | Static lint checks at the recorded checkpoint. |
+| Ruff format check | **Passed** | Formatting checks at the recorded checkpoint. |
+| Four-way retrieval strategy benchmark tests | **20/20 passed** | Strategy evaluation, embedding reuse, filter behavior, validation, and comparison report output. |
+
+The 549-test result was recorded after the answer-generation and citation-selection changes. The focused 12-test and 6-test suites and the 20-test retrieval benchmark suite were added and run later. Do not add these focused counts to 549 unless a fresh full-suite run confirms the current total; they may already be included in a later full-suite count.
+
+Other recorded test work includes:
+
+- Pydantic structured-output schema validation.
+- API error and timeout handling.
+- Interactive conversation history.
+- Tool-calling and simulated City website search behavior.
+- Context-budget and evidence-exclusion behavior.
+- API response and streaming citation behavior.
+- Retrieval and metadata-filtering benchmark runs.
+- Four-way retrieval strategy comparison.
+- Answer-evaluation dataset loading and scoring.
+- End-to-end generated-answer run serialization and reporting.
+
+Exact historical test counts for every earlier module were not available in the project notes used to prepare this report. They are intentionally not invented.
+
+## 8. Engineering decisions and lessons
+
+### Measure before adding complexity
+
+The metadata-filtering experiment did not produce a consistent improvement. Keeping filters optional avoided adding complexity without evidence of a general benefit.
+
+### Compare retrieval strategies rather than assuming complexity improves quality
+
+The four-way retrieval experiment showed that semantic-only retrieval outperformed hybrid RRF on the current 10-query dataset. This reinforced the importance of evaluating additional retrieval components rather than assuming that combining more techniques will always improve results.
+
+The production implementation was not changed immediately because the benchmark is relatively small. The result was documented as a baseline for future optimization.
+
+### Separate retrieval from answer quality
+
+A retriever can find relevant documents while the model still produces an incomplete answer or attaches irrelevant citations. Retrieval metrics and answer-quality metrics therefore need separate evaluation.
+
+### Separate official-domain validity from relevance
+
+A citation can point to a legitimate Hamilton.ca page and still fail to support the claim. Citation validity and citation relevance are different checks.
+
+### Evaluate abstention explicitly
+
+The population question tested whether the assistant would avoid inventing a precise future figure. Correctly communicating that the information could not be verified is a desired behavior, not a failed answer.
+
+### Make evaluation repeatable and cost-aware
+
+Generated answers and human review annotations were saved to JSON. The evaluator can rerun against those saved results without spending additional model tokens. Live calls were limited to intentional checkpoints; ordinary tests use simulated providers.
+
+### Treat evaluation failures as engineering work
+
+The updated prompt improved citation precision in the observed sample but exposed a completeness trade-off and a URL-matching issue. The next step is to improve the evaluator and review criteria, not to tune the prompt solely to maximize a score.
+
+## 9. Resume-ready statements
+
+Use only the statements that match the final, verified state of the repository. These are defensible formulations based on the recorded results.
+
+### Project description
+
+**Hamilton City Assistant | Python, FastAPI, PostgreSQL, pgvector, RAG**
+
+Built a retrieval-augmented assistant for City of Hamilton information using official municipal website content, combining semantic and keyword retrieval, evidence-grounded answer generation, source citations, and automated quality evaluation.
+
+### Achievement bullets
+
+- Implemented hybrid semantic and keyword retrieval with Reciprocal Rank Fusion; established a 10-query benchmark achieving **1.00 Hit Rate, 0.66 Recall@5, and 0.778 MRR**.
+- Compared four retrieval strategies on a shared 10-query benchmark; semantic-only achieved **0.793 Recall@5 and 0.883 MRR**, outperforming hybrid RRF on this dataset.
+- Evaluated metadata-based retrieval filters against a measured baseline and retained them as optional controls after results showed no consistent improvement across retrieval metrics.
+- Developed a grounded answer-generation pipeline with token-budgeted context, official-source citations, streaming/API support, and no-evidence handling.
+- Built an automated answer-quality evaluation framework measuring groundedness, citation validity, citation coverage, completeness, and abstention correctness.
+- Improved citation precision in a three-case generated-answer review: irrelevant citations decreased from **8/10 to 1/3** after adding explicit source-selection and citation instructions to the prompt.
+- Added schema and evaluation-runner regression tests, including **12 review-schema tests and 6 generated-answer evaluation tests**; a recorded project checkpoint passed **549 tests** with Ruff checks passing.
+
+### Shorter version for a one-page resume
+
+- Built a Python/FastAPI RAG assistant over official City of Hamilton content using PostgreSQL/pgvector and hybrid semantic-keyword retrieval; achieved **1.00 Hit Rate and 0.778 MRR** on a 10-query benchmark.
+- Compared semantic, keyword, and hybrid retrieval strategies; semantic-only achieved **0.793 Recall@5 and 0.883 MRR** on the same 10-query dataset.
+- Implemented grounded answer generation, token-budget controls, source citations, abstention handling, and automated evaluation; reduced irrelevant citations from **80% to 33.3%** in a three-case prompt comparison.
+- Added repeatable pytest coverage for retrieval, API behavior, citation validation, and answer-quality evaluation; recorded **549 passing tests** at a project checkpoint.
+
+**Resume accuracy note:** The retrieval comparison is based on 10 queries and should be described as a benchmark result, not a production-wide performance claim. The citation reduction is based on only three reviewed generated-answer cases and should be described as a small evaluation sample, not a production-wide improvement. The 549 count is a recorded checkpoint, not necessarily the current test count. Re-run the complete suite before publishing a final resume or portfolio claim.
+
+## 10. Interview explanation
+
+### "What problem were you solving?"
+
+The assistant needed to answer City of Hamilton questions using official municipal information. Returning a plausible answer was not enough. It also needed to retrieve the right source, avoid unsupported claims, cite the source that actually supported the answer, and abstain when the information was unavailable.
+
+### "Why did you implement hybrid retrieval?"
+
+Semantic retrieval handles questions phrased differently from the source content, while keyword retrieval helps with exact terms and service names. I combined the two with Reciprocal Rank Fusion and measured the result on a 10-query benchmark. The baseline achieved a 1.00 Hit Rate, 0.66 Recall@5, and 0.778 MRR.
+
+### "Why did semantic-only outperform your hybrid retrieval implementation?"
+
+I compared semantic-only, keyword-only, hybrid RRF, and hybrid RRF with metadata filtering using the same 10 evaluation questions.
+
+Semantic-only achieved 0.793 Recall@5 and 0.883 MRR, compared with 0.660 Recall@5 and 0.778 MRR for hybrid RRF.
+
+The results suggested that keyword candidates sometimes displaced relevant semantic results during fusion. I kept hybrid retrieval as the production implementation while investigating the ranking behavior. I did not change the architecture based on only 10 questions.
+
+### "Why didn't you make metadata filtering mandatory?"
+
+I tested it rather than assuming it would help. Hit Rate stayed at 1.00, but Recall@5 fell from 0.66 to 0.61 while MRR improved slightly from 0.778 to 0.795. Since the results were mixed, I kept filtering optional.
+
+### "How did you improve citations?"
+
+My first generated-answer review showed that the model sometimes attached several official City links even when they did not support the answer. I updated the prompt to require exact source labels, sentence-level citations, and citations only for directly supporting sources. I also filtered the API citation list to sources actually cited in the answer. In the small three-case review, irrelevant citations decreased from 8/10 to 1/3.
+
+### "Did the prompt change solve everything?"
+
+No. The updated recycling answer was more selective but omitted details expected by the review annotations, so completeness fell. The garbage case also exposed a source-URL matching issue. I treat those as evaluation findings and follow-up work rather than claiming the prompt is perfect.
+
+### "How did you test abstention?"
+
+I included a question asking for an exact future population figure that could not be verified from the available City content. The assistant responded that the exact figure could not be verified and did not invent a number. I recorded a human-reviewed abstention label because the generated runner's original exact-string abstention flag did not recognize every valid abstention phrasing.
+
+### "How do you know the evaluation is reliable?"
+
+I use deterministic review datasets and automated tests, but I also recognize their limitations. Human-reviewed claim annotations are needed to assess whether statements are supported. Official-domain validation alone is not enough to establish citation relevance. I also identified that empty-claim cases should be reported as N/A instead of receiving perfect-looking scores.
+
+## 11. Next steps before calling Module 5.9 complete
+
+- Update the evaluator to report N/A for claim-based metrics when there are no expected claims and exclude those cases from aggregate averages.
+- Verify the garbage source URL variant and correct claim-to-citation matching only after checking the source content.
+- Review the missed-recycling expected claims so completeness reflects what the question actually requires.
+- Inspect the RRF implementation to understand why fusion underperformed semantic-only retrieval in the current benchmark.
+- Expand the retrieval evaluation dataset with additional representative City of Hamilton questions.
+- Re-evaluate retrieval strategies before making production architecture changes.
+- Run the full pytest suite and Ruff lint/format checks again.
+- Run the offline regression benchmark against the reviewed datasets.
+- Record the final test count and final evaluation results in this report.
+- Commit the completed Module 5.9 work. The project plan is to wait until Module 5.9 is complete before pushing.
+
+---
+
+## 12. Metrics glossary
+
+- **Hit Rate:** Fraction of queries for which at least one relevant document was retrieved.
+- **Precision@5:** Fraction of the top five retrieved results that are relevant, averaged across benchmark queries.
+- **Recall@5:** Fraction of all known relevant documents retrieved within the top five results.
+- **MRR (Mean Reciprocal Rank):** Average reciprocal rank of the first relevant result; higher means relevant results tend to appear earlier.
+- **Groundedness:** Fraction of reviewed answer claims judged supported by evidence.
+- **Citation validity:** Fraction of citations passing the allowed official-domain validation.
+- **Citation coverage:** Fraction of supported claims that have an associated supporting citation.
+- **Completeness:** Fraction of expected claims covered by the answer.
+- **Abstention accuracy:** Whether the assistant correctly abstains when the reviewed case requires abstention.
+- **Irrelevant citation rate:** Citations judged irrelevant divided by all generated citations in the reviewed cases.
+
+**Reporting principle:** Always state the benchmark size and evaluation scope beside a metric. A small reviewed sample is useful for debugging and comparing iterations, but it is not a substitute for a larger representative evaluation.

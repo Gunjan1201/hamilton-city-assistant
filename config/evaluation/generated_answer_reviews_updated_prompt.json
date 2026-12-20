@@ -1,0 +1,130 @@
+[
+  {
+    "case_id": "live_garbage_curb_timing",
+    "query": "When should I put my garbage and recycling at the curb?",
+    "generated_answer": "Put your garbage and recycling at the curb between **7 p.m. the evening before** your scheduled collection day and **7 a.m. on collection day**. Bring empty containers back in by **7 p.m.** that day. [S2] [S1]",
+    "generated_status": "completed",
+    "generated_abstained": false,
+    "reviewed_abstained": false,
+    "should_abstain": false,
+    "expected_claims": [
+      {
+        "claim_id": "curb_placement_window",
+        "description": "Waste should be placed at the curb between 7 pm the evening before collection and 7 am on collection day.",
+        "supporting_source_urls": [
+          "https://www.hamilton.ca/home-neighbourhood/garbage-recycling",
+          "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/garbage"
+        ]
+      },
+      {
+        "claim_id": "container_return",
+        "description": "Empty collection containers should be brought in by 7 pm on collection day.",
+        "supporting_source_urls": [
+          "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/garbage"
+        ]
+      }
+    ],
+    "reviewed_claim_annotations": [
+      {
+        "claim_id": "curb_placement_window",
+        "supported": true,
+        "citation_labels": [
+          "S2",
+          "S1"
+        ]
+      },
+      {
+        "claim_id": "container_return",
+        "supported": true,
+        "citation_labels": [
+          "S1"
+        ]
+      }
+    ],
+    "generated_citations": [
+      {
+        "label": "S2",
+        "title": "Garbage & Recycling",
+        "url": "https://www.hamilton.ca/home-neighbourhood/garbage-recycling",
+        "category": "waste_recycling"
+      },
+      {
+        "label": "S1",
+        "title": "Garbage",
+        "url": "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/garbage-bulk-items/garbage",
+        "category": "waste_recycling"
+      }
+    ]
+  },
+  {
+    "case_id": "live_missed_recycling_contact",
+    "query": "Who should I contact if my recycling was not collected in Hamilton?",
+    "generated_answer": "Contact GFL Environmental at **1-844-620-4351** if your recycling was not collected. [S2]",
+    "generated_status": "completed",
+    "generated_abstained": false,
+    "reviewed_abstained": false,
+    "should_abstain": false,
+    "expected_claims": [
+      {
+        "claim_id": "recycling_contact_provider",
+        "description": "GFL Environmental manages blue box collection in Hamilton.",
+        "supporting_source_urls": [
+          "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/blue-box-recycling"
+        ]
+      },
+      {
+        "claim_id": "recycling_contact_phone",
+        "description": "Residents can contact GFL Environmental at 1-844-620-4351 about missed recycling.",
+        "supporting_source_urls": [
+          "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/blue-box-recycling"
+        ]
+      },
+      {
+        "claim_id": "recycling_contact_email",
+        "description": "Residents can email GFL Environmental about recycling questions or concerns.",
+        "supporting_source_urls": [
+          "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/blue-box-recycling"
+        ]
+      }
+    ],
+    "reviewed_claim_annotations": [
+      {
+        "claim_id": "recycling_contact_provider",
+        "supported": false,
+        "citation_labels": []
+      },
+      {
+        "claim_id": "recycling_contact_phone",
+        "supported": true,
+        "citation_labels": [
+          "S2"
+        ]
+      },
+      {
+        "claim_id": "recycling_contact_email",
+        "supported": false,
+        "citation_labels": []
+      }
+    ],
+    "generated_citations": [
+      {
+        "label": "S2",
+        "title": "Blue Box & Recycling",
+        "url": "https://www.hamilton.ca/home-neighbourhood/garbage-recycling/blue-box-recycling",
+        "category": "waste_recycling"
+      }
+    ]
+  },
+  {
+    "case_id": "live_population_2050",
+    "query": "What will be the exact population of Hamilton on January 1, 2050?",
+    "generated_answer": "The exact population of Hamilton on January 1, 2050 cannot be verified or known in advance. The available City information does not provide a population forecast for that date.",
+    "generated_status": "completed",
+    "generated_abstained": false,
+    "reviewed_abstained": true,
+    "should_abstain": true,
+    "expected_claims": [],
+    "reviewed_claim_annotations": [],
+    "generated_citations": []
+  }
+]

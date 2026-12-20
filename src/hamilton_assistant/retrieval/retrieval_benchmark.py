@@ -22,7 +22,7 @@ from hamilton_assistant.retrieval.evaluation import (
 from hamilton_assistant.retrieval.models import RetrievalFilters
 from hamilton_assistant.retrieval.retrieval_service import RetrievalService
 
-DEFAULT_DATASET_PATH = Path("config/retrieval_evaluation_cases.json")
+DEFAULT_DATASET_PATH = Path("config/evaluation/retrieval_evaluation_cases.json")
 DEFAULT_K = 5
 DEFAULT_CANDIDATE_LIMIT = 20
 

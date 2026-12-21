@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from hamilton_assistant.db.connection import get_admin_connection
+from hamilton_assistant.db.connection import get_ingestion_connection
 from hamilton_assistant.embeddings import EmbeddingResult
 
 
@@ -92,7 +92,7 @@ class EmbeddingRepository:
             )
         ]
 
-        with get_admin_connection() as connection:
+        with get_ingestion_connection() as connection:
             connection.cursor().executemany(query, rows)
 
             existing_ids = connection.execute(
@@ -137,7 +137,7 @@ class EmbeddingRepository:
               AND embedding_model = %s
         """
 
-        with get_admin_connection() as connection:
+        with get_ingestion_connection() as connection:
             row = connection.execute(
                 query,
                 (chunk_id, model),
@@ -193,7 +193,7 @@ class EmbeddingRepository:
             query += " LIMIT %s"
             parameters = (model, limit)
 
-        with get_admin_connection() as connection:
+        with get_ingestion_connection() as connection:
             rows = connection.execute(query, parameters).fetchall()
 
         return [row[0] for row in rows]
@@ -233,7 +233,7 @@ class EmbeddingRepository:
             LIMIT %s
         """
 
-        with get_admin_connection() as connection:
+        with get_ingestion_connection() as connection:
             rows = connection.execute(
                 query,
                 (model, after_chunk_id, limit),
@@ -256,7 +256,7 @@ class EmbeddingRepository:
             WHERE embeddings.chunk_id IS NULL
         """
 
-        with get_admin_connection() as connection:
+        with get_ingestion_connection() as connection:
             row = connection.execute(query, (model,)).fetchone()
 
         return row[0]
@@ -273,7 +273,7 @@ class EmbeddingRepository:
             WHERE embedding_model = %s
         """
 
-        with get_admin_connection() as connection:
+        with get_ingestion_connection() as connection:
             row = connection.execute(query, (model,)).fetchone()
 
         return row[0]

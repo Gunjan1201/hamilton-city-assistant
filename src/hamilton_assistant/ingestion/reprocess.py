@@ -2,7 +2,7 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 
-from hamilton_assistant.db.connection import get_admin_connection
+from hamilton_assistant.db.connection import get_ingestion_connection
 from hamilton_assistant.ingestion.extractor import extract_page
 from hamilton_assistant.ingestion.hashing import (
     calculate_content_hash,
@@ -41,7 +41,7 @@ def load_documents(
         ORDER BY id
     """
 
-    with get_admin_connection() as connection:
+    with get_ingestion_connection() as connection:
         rows = connection.execute(
             query,
             (document_ids,),

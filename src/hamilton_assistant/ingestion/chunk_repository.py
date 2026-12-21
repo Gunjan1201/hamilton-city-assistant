@@ -4,7 +4,7 @@ from typing import Any
 
 from psycopg.types.json import Jsonb
 
-from hamilton_assistant.db.connection import get_admin_connection
+from hamilton_assistant.db.connection import get_ingestion_connection
 from hamilton_assistant.ingestion.chunker import DocumentChunk
 from hamilton_assistant.ingestion.repository import DocumentNotFoundError
 
@@ -74,7 +74,7 @@ class ChunkRepository:
             VALUES (%s, %s, %s, %s, %s, %s, %s)
         """
 
-        with get_admin_connection() as connection:
+        with get_ingestion_connection() as connection:
             source = connection.execute(
                 source_query,
                 (document_id,),
@@ -143,7 +143,7 @@ class ChunkRepository:
             ORDER BY chunk_index
         """
 
-        with get_admin_connection() as connection:
+        with get_ingestion_connection() as connection:
             rows = connection.execute(query, (document_id,)).fetchall()
 
         return [
@@ -169,7 +169,7 @@ class ChunkRepository:
             WHERE source_document_id = %s
         """
 
-        with get_admin_connection() as connection:
+        with get_ingestion_connection() as connection:
             row = connection.execute(query, (document_id,)).fetchone()
 
         return row[0]

@@ -15,8 +15,8 @@ RULES:
 
 CITATION RULES:
 
-8. Retrieved source entries have labels such as [S1], [S2], and [S3].
-9. Cite factual statements based on retrieved information using the exact source label provided in the context.
+8.  Do not include inline citation markers such as [S1], [S2], or [S3] in answer sentences.
+9.  Cite factual statements based on retrieved information using the exact source label provided in the context.
 10. Place each citation immediately after the sentence it supports.
 11. Cite only sources that directly support the statement. Do not cite a source merely because it appears in the retrieved context.
 12. Never invent, modify, or guess a source label.

@@ -1,7 +1,7 @@
 import argparse
 from dataclasses import dataclass
 
-from hamilton_assistant.db.connection import get_admin_connection
+from hamilton_assistant.db.connection import get_ingestion_connection
 from hamilton_assistant.ingestion.chunk_repository import ChunkRepository
 from hamilton_assistant.ingestion.chunker import chunk_text
 
@@ -40,7 +40,7 @@ def load_documents_missing_chunks() -> list[tuple[int, str, str]]:
         ORDER BY documents.id
     """
 
-    with get_admin_connection() as connection:
+    with get_ingestion_connection() as connection:
         return connection.execute(query).fetchall()
 
 

@@ -3,7 +3,7 @@ from typing import Any
 
 from psycopg.types.json import Jsonb
 
-from hamilton_assistant.db.connection import get_admin_connection
+from hamilton_assistant.db.connection import get_ingestion_connection
 
 
 class DocumentNotFoundError(LookupError):
@@ -29,7 +29,7 @@ class SourceDocumentRepository:
             WHERE source_url = %s
         """
 
-        with get_admin_connection() as connection:
+        with get_ingestion_connection() as connection:
             row = connection.execute(query, (source_url,)).fetchone()
 
         if row is None:
@@ -50,7 +50,7 @@ class SourceDocumentRepository:
             WHERE id = %s
         """
 
-        with get_admin_connection() as connection:
+        with get_ingestion_connection() as connection:
             row = connection.execute(
                 query,
                 (document_id,),
@@ -136,7 +136,7 @@ class SourceDocumentRepository:
             Jsonb(source_metadata or {}),
         )
 
-        with get_admin_connection() as connection:
+        with get_ingestion_connection() as connection:
             row = connection.execute(query, params).fetchone()
 
         if row is None:
@@ -164,7 +164,7 @@ class SourceDocumentRepository:
             WHERE source_url = %s
         """
 
-        with get_admin_connection() as connection:
+        with get_ingestion_connection() as connection:
             cursor = connection.execute(
                 query,
                 (Jsonb(source_metadata), source_url),
@@ -214,7 +214,7 @@ class SourceDocumentRepository:
             document_id,
         )
 
-        with get_admin_connection() as connection:
+        with get_ingestion_connection() as connection:
             cursor = connection.execute(query, params)
 
             if cursor.rowcount == 0:
@@ -239,7 +239,7 @@ class SourceDocumentRepository:
             WHERE source_url = %s
         """
 
-        with get_admin_connection() as connection:
+        with get_ingestion_connection() as connection:
             cursor = connection.execute(
                 query,
                 (etag, last_modified, source_url),

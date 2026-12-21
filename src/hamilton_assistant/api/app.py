@@ -44,7 +44,7 @@ def get_allowed_origins() -> list[str]:
 
     configured_origins = os.getenv(
         "HAMILTON_CORS_ORIGINS",
-        "http://127.0.0.1:5173,http://localhost:5173",
+        "https://the-hammer-assistant.netlify.app/",
     )
 
     return [

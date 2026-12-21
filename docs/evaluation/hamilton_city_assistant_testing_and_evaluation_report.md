@@ -630,3 +630,112 @@ The shared embedding result contract provides a potential integration path for f
 This step validates adapter behavior and interface compatibility. It does not establish that LangChain produces identical vectors, better retrieval quality, lower latency, or lower actual API costs.
 
 Those comparisons require separate controlled evaluation.
+
+## LangChain vs. Custom Retrieval Evaluation
+
+### 1. Objective
+
+The objective of this experiment was to compare the existing custom hybrid retrieval implementation with LangChain's vector-only retrieval implementation using the same City of Hamilton knowledge base and evaluation queries.
+
+The comparison was conducted independently of the production application. The existing custom retrieval pipeline remained unchanged.
+
+### 2. Evaluation Environment
+
+| Component | Configuration |
+|---|---|
+| Custom retrieval | Semantic + keyword search + Reciprocal Rank Fusion |
+| LangChain retrieval | Vector similarity search |
+| Embedding model | `text-embedding-3-small` |
+| Embedding dimensions | 1536 |
+| Source documents | 120 |
+| LangChain chunks | 743 |
+| Evaluation queries | 10 |
+| Unique relevant source documents | 18 |
+| Candidate chunks per retriever | Up to 20 |
+| Evaluation cutoff | Top 5 unique sources |
+| Vector database | PostgreSQL 17 + pgvector |
+| LangChain database | `hamilton_langchain_experiment` |
+| Production database modified | No |
+
+Both retrieval systems received identical query embeddings. This ensured that differences in embedding generation did not influence the comparison.
+
+Each system retrieved up to 20 candidate chunks. Results were deduplicated by source document before calculating metrics against the top five unique sources.
+
+### 3. Evaluation Results
+
+| Metric | Custom Hybrid Retrieval | LangChain Vector Retrieval |
+|---|---:|---:|
+| Queries evaluated | 10 | 10 |
+| Hit Rate | 1.0000 | 1.0000 |
+| Precision@5 | 0.3600 | 0.3600 |
+| Recall@5 | 1.0000 | 1.0000 |
+| Mean Reciprocal Rank (MRR) | 1.0000 | 1.0000 |
+
+### 4. Results Interpretation
+
+Both implementations achieved identical aggregate retrieval metrics across all ten evaluation queries.
+
+**Hit Rate: 1.0000**
+
+Both systems retrieved at least one relevant source for every evaluation query.
+
+**Recall@5: 1.0000**
+
+Both systems successfully retrieved all known relevant sources within the top five unique source results for every query.
+
+**Precision@5: 0.3600**
+
+On average, 36% of the top-five unique source positions were relevant to the corresponding query. This indicates that both systems also returned non-relevant sources.
+
+**Mean Reciprocal Rank: 1.0000**
+
+The first retrieved unique source was relevant for every evaluation query.
+
+### 5. API Usage and Cost
+
+The benchmark generated all ten query embeddings in a single OpenAI API request.
+
+| Item | Result |
+|---|---:|
+| Embedding model | `text-embedding-3-small` |
+| Queries embedded | 10 |
+| API requests | 1 |
+| Actual reported input tokens | 148 |
+| Estimated cost | $0.00000296 USD |
+
+No chat completion or generation API calls were made during this experiment.
+
+### 6. Architectural and Operational Findings
+
+- The custom hybrid retrieval implementation and LangChain vector retrieval achieved identical results on the current evaluation dataset.
+- LangChain provides an alternative vector-store integration using PostgreSQL and pgvector.
+- The existing custom implementation retains hybrid semantic and keyword retrieval with Reciprocal Rank Fusion.
+- The LangChain experiment was isolated from the production database and application services.
+- Both retrieval systems used the same embedding model, dimensions, query vectors, and source-level evaluation methodology.
+- The experiment did not require re-crawling the City of Hamilton website or modifying production ingestion data.
+- Automated tests for the LangChain backend and experiment components passed.
+
+### 7. Limitations
+
+The results should be interpreted within the scope of this experiment.
+
+- The evaluation dataset contains only ten queries.
+- Relevant sources were derived from the existing retrieval evaluation dataset and mapped to source-document identities.
+- The evaluation measures retrieval relevance, not generated answer accuracy.
+- Latency, throughput, concurrency, operational complexity, and scalability were not benchmarked.
+- The results do not establish that the two retrieval approaches are equivalent across all possible queries.
+- Precision@5 indicates room for improvement in filtering irrelevant retrieved sources.
+
+### 8. Conclusion and Recommendation
+
+The experiment demonstrated that LangChain vector retrieval can achieve the same measured retrieval performance as the existing custom hybrid retrieval implementation on the current evaluation dataset.
+
+However, it did not demonstrate a measurable retrieval-quality improvement over the custom implementation.
+
+**Recommendation:** Retain the custom hybrid retrieval implementation as the production baseline.
+
+LangChain remains a useful experimental alternative for vector-store integration and future development. Replacing the existing custom retrieval architecture is not justified by the current evaluation results.
+
+The experiment was completed without modifying the production retrieval pipeline or production database.
+
+**Final status: PASSED.**

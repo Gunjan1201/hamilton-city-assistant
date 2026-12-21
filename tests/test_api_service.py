@@ -56,6 +56,7 @@ def test_create_chat_service_uses_configured_provider(monkeypatch):
         return FakeProvider()
 
     monkeypatch.setenv("HAMILTON_MODEL_PROVIDER", "openai")
+    monkeypatch.setenv("HAMILTON_RETRIEVAL_ENABLED", "false")
     monkeypatch.setattr(service, "load_dotenv", lambda: None)
     monkeypatch.setattr(service, "create_provider", fake_create_provider)
 

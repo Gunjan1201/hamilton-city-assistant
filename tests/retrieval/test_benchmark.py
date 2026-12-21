@@ -225,6 +225,7 @@ def test_run_comparison_reuses_one_embedding_for_both_searches() -> None:
     ]
 
     baseline_metrics = RetrievalMetrics(
+        precision_at_k=0.2,
         hit_rate=1.0,
         recall_at_k=0.5,
         reciprocal_rank=1.0,
@@ -232,6 +233,7 @@ def test_run_comparison_reuses_one_embedding_for_both_searches() -> None:
         retrieved_relevant_count=1,
     )
     filtered_metrics = RetrievalMetrics(
+        precision_at_k=0.4,
         hit_rate=1.0,
         recall_at_k=1.0,
         reciprocal_rank=1.0,
@@ -246,12 +248,14 @@ def test_run_comparison_reuses_one_embedding_for_both_searches() -> None:
     ]
     evaluator.summarize.side_effect = [
         RetrievalEvaluationSummary(
+            precision_at_k=0.2,
             query_count=1,
             hit_rate=1.0,
             recall_at_k=0.5,
             mean_reciprocal_rank=1.0,
         ),
         RetrievalEvaluationSummary(
+            precision_at_k=0.4,
             query_count=1,
             hit_rate=1.0,
             recall_at_k=1.0,
@@ -311,6 +315,7 @@ def test_run_comparison_supports_multiple_category_filters() -> None:
 
     evaluator = Mock()
     evaluator.evaluate_query.return_value = RetrievalMetrics(
+        precision_at_k=0.0,
         hit_rate=0.0,
         recall_at_k=0.0,
         reciprocal_rank=0.0,
@@ -318,6 +323,7 @@ def test_run_comparison_supports_multiple_category_filters() -> None:
         retrieved_relevant_count=0,
     )
     evaluator.summarize.return_value = RetrievalEvaluationSummary(
+        precision_at_k=0.0,
         query_count=1,
         hit_rate=0.0,
         recall_at_k=0.0,

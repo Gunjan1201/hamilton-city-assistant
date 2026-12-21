@@ -1,6 +1,7 @@
 from hamilton_assistant.api.answer_generation import (
     format_retrieved_evidence,
     get_included_sources,
+    select_cited_sources,
 )
 from hamilton_assistant.retrieval.models import (
     HybridRankedChunk,
@@ -151,3 +152,100 @@ def test_empty_results_return_empty_evidence_and_sources():
     assert sources == {}
 
     assert get_included_sources(evidence, sources) == []
+
+
+def test_select_cited_sources_returns_only_referenced_sources():
+    sources = [
+        {
+            "label": "S1",
+            "title": "Garbage",
+            "url": "https://www.hamilton.ca/garbage",
+            "category": "waste_recycling",
+        },
+        {
+            "label": "S2",
+            "title": "Recycling",
+            "url": "https://www.hamilton.ca/recycling",
+            "category": "waste_recycling",
+        },
+    ]
+
+    selected = select_cited_sources(
+        "Contact the recycling provider for assistance. [S2]",
+        sources,
+    )
+
+    assert selected == [sources[1]]
+
+
+def test_select_cited_sources_preserves_answer_order():
+    sources = [
+        {
+            "label": "S1",
+            "title": "Garbage",
+            "url": "https://www.hamilton.ca/garbage",
+            "category": "waste_recycling",
+        },
+        {
+            "label": "S2",
+            "title": "Recycling",
+            "url": "https://www.hamilton.ca/recycling",
+            "category": "waste_recycling",
+        },
+    ]
+
+    selected = select_cited_sources(
+        "Recycling information [S2]. Garbage information [S1].",
+        sources,
+    )
+
+    assert selected == [sources[1], sources[0]]
+
+
+def test_select_cited_sources_removes_duplicate_labels():
+    source = {
+        "label": "S1",
+        "title": "Garbage",
+        "url": "https://www.hamilton.ca/garbage",
+        "category": "waste_recycling",
+    }
+
+    selected = select_cited_sources(
+        "Garbage information [S1]. More information [S1].",
+        [source],
+    )
+
+    assert selected == [source]
+
+
+def test_select_cited_sources_ignores_unknown_labels():
+    source = {
+        "label": "S1",
+        "title": "Garbage",
+        "url": "https://www.hamilton.ca/garbage",
+        "category": "waste_recycling",
+    }
+
+    selected = select_cited_sources(
+        "Information [S1]. Unsupported reference [S99].",
+        [source],
+    )
+
+    assert selected == [source]
+
+
+def test_select_cited_sources_returns_empty_when_answer_has_no_citations():
+    source = {
+        "label": "S1",
+        "title": "Garbage",
+        "url": "https://www.hamilton.ca/garbage",
+        "category": "waste_recycling",
+    }
+
+    assert (
+        select_cited_sources(
+            "I cannot verify this information.",
+            [source],
+        )
+        == []
+    )

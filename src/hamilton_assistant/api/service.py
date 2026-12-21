@@ -10,6 +10,7 @@ from hamilton_assistant.api.answer_generation import (
     NO_EVIDENCE_RESPONSE,
     format_retrieved_evidence,
     get_included_sources,
+    select_cited_sources,
 )
 from hamilton_assistant.config import (
     ModelConfig,
@@ -313,6 +314,8 @@ class ChatService:
             self._release_reservation(request_id, callback_state)
             raise
 
+        citations = select_cited_sources(answer, citations)
+
         if self.repository is not None:
             self.repository.save_turn(
                 conversation_id=conversation_id,
@@ -387,6 +390,13 @@ class ChatService:
             finally:
                 try:
                     assistant_message = "".join(chunks)
+                    if completed:
+                        citations[:] = select_cited_sources(
+                            assistant_message,
+                            citations,
+                        )
+                    else:
+                        citations.clear()
 
                     if self.repository is not None:
                         if completed:

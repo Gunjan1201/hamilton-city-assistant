@@ -1,3 +1,4 @@
+import re
 from collections.abc import Sequence
 
 from hamilton_assistant.retrieval.models import HybridRankedChunk
@@ -7,6 +8,8 @@ NO_EVIDENCE_RESPONSE = (
     "sources available to me, so I can't verify the answer. Please check "
     "the official City of Hamilton website for the latest information."
 )
+
+SOURCE_LABEL_PATTERN = re.compile(r"\[(S\d+)\]")
 
 
 def format_retrieved_evidence(
@@ -89,3 +92,31 @@ def get_included_sources(
         )
 
     return citations
+
+
+def select_cited_sources(
+    answer: str,
+    available_sources: Sequence[dict[str, str]],
+) -> list[dict[str, str]]:
+    """Return only available sources explicitly cited in the generated answer."""
+
+    sources_by_label = {source["label"]: source for source in available_sources}
+
+    selected: list[dict[str, str]] = []
+    seen_labels: set[str] = set()
+
+    for match in SOURCE_LABEL_PATTERN.finditer(answer):
+        label = match.group(1)
+
+        if label in seen_labels:
+            continue
+
+        source = sources_by_label.get(label)
+
+        if source is None:
+            continue
+
+        seen_labels.add(label)
+        selected.append(source)
+
+    return selected

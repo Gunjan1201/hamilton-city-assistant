@@ -49,7 +49,7 @@ def test_get_existing_returns_document_metadata():
     )
 
     with patch(
-        "hamilton_assistant.ingestion.repository.get_admin_connection",
+        "hamilton_assistant.ingestion.repository.get_ingestion_connection",
         return_value=fake_connection,
     ):
         result = SourceDocumentRepository().get_existing(SOURCE_URL)
@@ -65,7 +65,7 @@ def test_get_existing_returns_none_when_document_missing():
     fake_connection = FakeConnection(FakeCursor(None))
 
     with patch(
-        "hamilton_assistant.ingestion.repository.get_admin_connection",
+        "hamilton_assistant.ingestion.repository.get_ingestion_connection",
         return_value=fake_connection,
     ):
         result = SourceDocumentRepository().get_existing(SOURCE_URL)
@@ -77,7 +77,7 @@ def test_save_document_returns_database_id():
     fake_connection = FakeConnection(FakeCursor((42,)))
 
     with patch(
-        "hamilton_assistant.ingestion.repository.get_admin_connection",
+        "hamilton_assistant.ingestion.repository.get_ingestion_connection",
         return_value=fake_connection,
     ):
         result = SourceDocumentRepository().save_document(
@@ -100,7 +100,7 @@ def test_save_document_uses_jsonb_metadata():
     fake_connection = FakeConnection(FakeCursor((42,)))
 
     with patch(
-        "hamilton_assistant.ingestion.repository.get_admin_connection",
+        "hamilton_assistant.ingestion.repository.get_ingestion_connection",
         return_value=fake_connection,
     ):
         SourceDocumentRepository().save_document(
@@ -125,7 +125,7 @@ def test_save_document_updates_only_when_content_changes():
     fake_connection = FakeConnection(FakeCursor((42,)))
 
     with patch(
-        "hamilton_assistant.ingestion.repository.get_admin_connection",
+        "hamilton_assistant.ingestion.repository.get_ingestion_connection",
         return_value=fake_connection,
     ):
         SourceDocumentRepository().save_document(
@@ -150,7 +150,7 @@ def test_mark_not_modified_updates_fetch_metadata():
     fake_connection = FakeConnection(FakeCursor(rowcount=1))
 
     with patch(
-        "hamilton_assistant.ingestion.repository.get_admin_connection",
+        "hamilton_assistant.ingestion.repository.get_ingestion_connection",
         return_value=fake_connection,
     ):
         SourceDocumentRepository().mark_not_modified(
@@ -169,7 +169,7 @@ def test_mark_not_modified_raises_when_document_missing():
 
     with (
         patch(
-            "hamilton_assistant.ingestion.repository.get_admin_connection",
+            "hamilton_assistant.ingestion.repository.get_ingestion_connection",
             return_value=fake_connection,
         ),
         pytest.raises(DocumentNotFoundError),
@@ -187,7 +187,7 @@ def test_update_source_metadata_merges_jsonb_metadata():
     }
 
     with patch(
-        "hamilton_assistant.ingestion.repository.get_admin_connection",
+        "hamilton_assistant.ingestion.repository.get_ingestion_connection",
         return_value=fake_connection,
     ):
         SourceDocumentRepository().update_source_metadata(
@@ -208,7 +208,7 @@ def test_update_source_metadata_raises_when_document_missing():
 
     with (
         patch(
-            "hamilton_assistant.ingestion.repository.get_admin_connection",
+            "hamilton_assistant.ingestion.repository.get_ingestion_connection",
             return_value=fake_connection,
         ),
         pytest.raises(DocumentNotFoundError),
@@ -223,7 +223,7 @@ def test_get_content_returns_stored_document_content():
     fake_connection = FakeConnection(FakeCursor(("Stored City webpage content.",)))
 
     with patch(
-        "hamilton_assistant.ingestion.repository.get_admin_connection",
+        "hamilton_assistant.ingestion.repository.get_ingestion_connection",
         return_value=fake_connection,
     ):
         result = SourceDocumentRepository().get_content(42)
@@ -237,7 +237,7 @@ def test_get_content_raises_when_document_missing():
 
     with (
         patch(
-            "hamilton_assistant.ingestion.repository.get_admin_connection",
+            "hamilton_assistant.ingestion.repository.get_ingestion_connection",
             return_value=fake_connection,
         ),
         pytest.raises(DocumentNotFoundError),

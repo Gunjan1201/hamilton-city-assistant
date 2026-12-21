@@ -48,13 +48,13 @@ def test_ingestion_and_chunking_database_lifecycle(monkeypatch):
 
     monkeypatch.setattr(
         repository_module,
-        "get_admin_connection",
+        "get_ingestion_connection",
         shared_connection,
     )
 
     monkeypatch.setattr(
         chunk_repository_module,
-        "get_admin_connection",
+        "get_ingestion_connection",
         shared_connection,
     )
 

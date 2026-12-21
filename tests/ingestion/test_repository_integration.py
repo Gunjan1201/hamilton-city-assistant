@@ -24,7 +24,7 @@ def test_source_document_database_lifecycle(monkeypatch):
 
     monkeypatch.setattr(
         repository_module,
-        "get_admin_connection",
+        "get_ingestion_connection",
         shared_connection,
     )
 

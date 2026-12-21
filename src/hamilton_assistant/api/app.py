@@ -1,5 +1,5 @@
-
 import json
+import logging
 import os
 from collections.abc import Iterator
 from contextlib import asynccontextmanager
@@ -17,10 +17,17 @@ from hamilton_assistant.api.schemas import (
 )
 from hamilton_assistant.api.service import (
     ChatService,
+    ConversationNotFoundError,
     create_chat_service,
 )
 from hamilton_assistant.db.quota_repository import QuotaExceededError
 from hamilton_assistant.providers import NonRetryableError, RetryableError
+
+logger = logging.getLogger(__name__)
+
+GENERIC_ERROR_MESSAGE = (
+    "The assistant could not complete this response. Please try again."
+)
 
 
 @asynccontextmanager
@@ -44,7 +51,7 @@ def get_allowed_origins() -> list[str]:
 
     configured_origins = os.getenv(
         "HAMILTON_CORS_ORIGINS",
-        "https://the-hammer-assistant.netlify.app/",
+        "https://the-hammer-assistant.netlify.app/, http://localhost:5173",
     )
 
     return [
@@ -105,19 +112,34 @@ async def chat(
             detail="Daily token quota exceeded. Please try again tomorrow.",
         ) from error
 
-    except ValueError as error:
+    except ConversationNotFoundError as error:
         raise HTTPException(
             status_code=404,
-            detail=str(error),
+            detail="The requested conversation was not found.",
         ) from error
 
     except (RetryableError, NonRetryableError) as error:
+        logger.warning("Provider request failed: %s", error)
+
         raise HTTPException(
             status_code=503,
-            detail=(
-                "The assistant could not complete this response. "
-                "Please try again."
-            ),
+            detail=GENERIC_ERROR_MESSAGE,
+        ) from error
+
+    except ValueError as error:
+        logger.exception("Invalid configuration or request during chat.")
+
+        raise HTTPException(
+            status_code=500,
+            detail=GENERIC_ERROR_MESSAGE,
+        ) from error
+
+    except Exception as error:
+        logger.exception("Unexpected error during chat.")
+
+        raise HTTPException(
+            status_code=500,
+            detail=GENERIC_ERROR_MESSAGE,
         ) from error
 
     return ChatResponse(**result)
@@ -134,11 +156,9 @@ async def chat_stream(
         stream: Iterator[str] | None = None
 
         try:
-            conversation_id, stream, sources = (
-                service.stream_reply_with_sources(
-                    request.message,
-                    request.conversation_id,
-                )
+            conversation_id, stream, sources = service.stream_reply_with_sources(
+                request.message,
+                request.conversation_id,
             )
 
             yield format_sse(
@@ -156,28 +176,37 @@ async def chat_stream(
         except QuotaExceededError:
             yield format_sse(
                 "error",
-                {
-                    "message": (
-                        "Daily token quota exceeded. "
-                        "Please try again tomorrow."
-                    )
-                },
+                {"message": ("Daily token quota exceeded. Please try again tomorrow.")},
             )
 
-        except ValueError:
+        except ConversationNotFoundError:
             yield format_sse(
                 "error",
                 {"message": "The requested conversation was not found."},
             )
 
-        except (RetryableError, NonRetryableError):
+        except (RetryableError, NonRetryableError) as error:
+            logger.warning("Streaming provider request failed: %s", error)
+
             yield format_sse(
                 "error",
-                {
-                    "message": (
-                        "The assistant could not complete this response."
-                    )
-                },
+                {"message": "The assistant could not complete this response."},
+            )
+
+        except ValueError:
+            logger.exception("Invalid configuration or request during streaming.")
+
+            yield format_sse(
+                "error",
+                {"message": "The assistant could not complete this response."},
+            )
+
+        except Exception:
+            logger.exception("Unexpected error during streaming.")
+
+            yield format_sse(
+                "error",
+                {"message": "The assistant could not complete this response."},
             )
 
         finally:

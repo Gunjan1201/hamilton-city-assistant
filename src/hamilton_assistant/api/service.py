@@ -1,5 +1,5 @@
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from decimal import Decimal
 from typing import cast
 from uuid import uuid4
@@ -17,6 +17,7 @@ from hamilton_assistant.config import (
     ProviderName,
     get_model_config,
 )
+from hamilton_assistant.context import ContextBudgetExceededError
 from hamilton_assistant.context_pipeline import ContextPipeline
 from hamilton_assistant.db.conversation_repository import (
     ConversationRepository,
@@ -31,8 +32,54 @@ from hamilton_assistant.providers import (
 )
 from hamilton_assistant.retrieval.retrieval_service import RetrievalService
 
-DEFAULT_DAILY_TOKEN_LIMIT = 20_000
+DEFAULT_DAILY_TOKEN_LIMIT = 100_000
 DEFAULT_RETRIEVAL_LIMIT = 5
+
+
+class ConversationNotFoundError(ValueError):
+    """Raised when a requested conversation does not exist."""
+
+
+class ManagedStream:
+    """Ensure stream cleanup runs even if iteration never starts."""
+
+    def __init__(
+        self,
+        iterator: Iterator[str],
+        cleanup: Callable[[], None],
+    ):
+        self._iterator = iterator
+        self._cleanup = cleanup
+        self._closed = False
+
+    def __iter__(self):
+        return self
+
+    def __next__(self) -> str:
+        if self._closed:
+            raise StopIteration
+
+        try:
+            return next(self._iterator)
+        except StopIteration:
+            self.close()
+            raise
+        except BaseException:
+            self.close()
+            raise
+
+    def close(self) -> None:
+        if self._closed:
+            return
+
+        self._closed = True
+
+        try:
+            close = getattr(self._iterator, "close", None)
+            if close is not None:
+                close()
+        finally:
+            self._cleanup()
 
 
 def get_provider_name() -> ProviderName:
@@ -122,7 +169,7 @@ class ChatService:
         if conversation_id is None:
             conversation_id = self.repository.create_conversation()
         elif not self.repository.conversation_exists(conversation_id):
-            raise ValueError("Conversation was not found.")
+            raise ConversationNotFoundError("Conversation was not found.")
 
         stored_history = self.repository.get_history(conversation_id)
 
@@ -140,7 +187,7 @@ class ChatService:
         self,
         message: str,
         history: list[dict],
-    ) -> tuple[object, list[dict[str, str]], bool]:
+    ) -> tuple[object | None, list[dict[str, str]], bool]:
         """Retrieve evidence, assemble context, and prepare citations."""
 
         retrieved_chunks = []
@@ -154,11 +201,14 @@ class ChatService:
 
             retrieved_chunks, evidence_sources = format_retrieved_evidence(results)
 
-        context_result = self.context_pipeline.prepare(
-            question=message,
-            history=history,
-            retrieved_chunks=retrieved_chunks,
-        )
+        try:
+            context_result = self.context_pipeline.prepare(
+                question=message,
+                history=history,
+                retrieved_chunks=retrieved_chunks,
+            )
+        except ContextBudgetExceededError:
+            return None, [], False
 
         citations = get_included_sources(
             context_result.assembly.included_retrieved,
@@ -365,16 +415,33 @@ class ChatService:
 
         request_id = self._reserve_quota(messages)
 
-        usage_callback, _callback_state = self._create_usage_callback(
+        usage_callback, callback_state = self._create_usage_callback(
             request_id,
             conversation_id,
         )
 
-        provider_stream = self.provider.stream(
-            messages,
-            context_trace_id=context_result.context_trace_id,
-            usage_callback=usage_callback,
-        )
+        cleanup_state = {"completed": False}
+
+        def cleanup_reservation() -> None:
+            if cleanup_state["completed"]:
+                return
+
+            cleanup_state["completed"] = True
+
+            self._release_reservation(
+                request_id,
+                callback_state,
+            )
+
+        try:
+            provider_stream = self.provider.stream(
+                messages,
+                context_trace_id=context_result.context_trace_id,
+                usage_callback=usage_callback,
+            )
+        except Exception:
+            cleanup_reservation()
+            raise
 
         def persisted_stream() -> Iterator[str]:
             chunks: list[str] = []
@@ -390,6 +457,7 @@ class ChatService:
             finally:
                 try:
                     assistant_message = "".join(chunks)
+
                     if completed:
                         citations[:] = select_cited_sources(
                             assistant_message,
@@ -420,11 +488,23 @@ class ChatService:
                             )
 
                 finally:
-                    close = getattr(provider_stream, "close", None)
-                    if close is not None:
-                        close()
+                    try:
+                        close = getattr(provider_stream, "close", None)
 
-        return conversation_id, persisted_stream(), citations
+                        if close is not None:
+                            close()
+
+                    finally:
+                        cleanup_reservation()
+
+        return (
+            conversation_id,
+            ManagedStream(
+                persisted_stream(),
+                cleanup_reservation,
+            ),
+            citations,
+        )
 
     def stream_reply(
         self,

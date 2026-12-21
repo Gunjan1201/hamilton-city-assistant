@@ -1,6 +1,10 @@
 from dataclasses import dataclass
 
 
+class ContextBudgetExceededError(ValueError):
+    """Raised when mandatory context cannot fit within the input budget."""
+
+
 @dataclass(frozen=True)
 class ContextBudget:
     """Defines the token budget available for one model request."""
@@ -138,7 +142,7 @@ class ContextAssembler:
         mandatory_tokens = self._estimate_messages(mandatory_messages)
 
         if mandatory_tokens > budget:
-            raise ValueError(
+            raise ContextBudgetExceededError(
                 "System prompt and question exceed the available input token budget."
             )
 

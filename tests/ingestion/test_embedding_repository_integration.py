@@ -28,17 +28,17 @@ def test_embedding_repository_database_lifecycle(monkeypatch):
 
     monkeypatch.setattr(
         embedding_repository_module,
-        "get_admin_connection",
+        "get_ingestion_connection",
         shared_connection,
     )
     monkeypatch.setattr(
         chunk_repository_module,
-        "get_admin_connection",
+        "get_ingestion_connection",
         shared_connection,
     )
     monkeypatch.setattr(
         repository_module,
-        "get_admin_connection",
+        "get_ingestion_connection",
         shared_connection,
     )
 

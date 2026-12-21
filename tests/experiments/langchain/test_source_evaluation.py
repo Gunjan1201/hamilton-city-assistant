@@ -1,7 +1,5 @@
-
 import pytest
 
-from hamilton_assistant.retrieval.evaluation import RetrievalMetrics
 from hamilton_assistant.retrieval.source_evaluation import SourceRetrievalEvaluator
 
 

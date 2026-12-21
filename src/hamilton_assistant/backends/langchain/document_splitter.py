@@ -1,4 +1,3 @@
-
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
@@ -19,9 +18,7 @@ class LangChainDocumentSplitter:
             raise ValueError("chunk_overlap cannot be negative.")
 
         if chunk_overlap >= chunk_size:
-            raise ValueError(
-                "chunk_overlap must be smaller than chunk_size."
-            )
+            raise ValueError("chunk_overlap must be smaller than chunk_size.")
 
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
@@ -49,9 +46,7 @@ class LangChainDocumentSplitter:
         chunks: list[Document] = []
 
         for document in documents:
-            split_documents = self.splitter.split_documents(
-                [document]
-            )
+            split_documents = self.splitter.split_documents([document])
 
             total_chunks = len(split_documents)
 

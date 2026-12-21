@@ -1,4 +1,3 @@
-
 import hashlib
 import json
 from pathlib import Path
@@ -10,7 +9,6 @@ from hamilton_assistant.backends.langchain.document_loader import (
     CityDocumentLoader,
     LangChainDocumentLoaderError,
 )
-
 
 SOURCE_URL = "https://www.hamilton.ca/home-neighbourhood/garbage-recycling"
 

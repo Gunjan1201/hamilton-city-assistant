@@ -3,10 +3,6 @@ from pathlib import Path
 
 import pytest
 
-from hamilton_assistant.embeddings import (
-    DEFAULT_EMBEDDING_DIMENSIONS,
-    DEFAULT_EMBEDDING_MODEL,
-)
 from experiments.langchain.evaluation.compare_retrieval import (
     RetrievalComparisonError,
     load_evaluation_cases,
@@ -26,9 +22,7 @@ def test_loads_all_relevant_source_ids():
     cases = load_evaluation_cases()
 
     source_ids = {
-        source_id
-        for case in cases
-        for source_id in case["relevant_source_ids"]
+        source_id for case in cases for source_id in case["relevant_source_ids"]
     }
 
     assert len(source_ids) == 18

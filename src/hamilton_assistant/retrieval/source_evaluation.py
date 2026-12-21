@@ -1,4 +1,3 @@
-
 from collections.abc import Sequence
 
 from hamilton_assistant.retrieval.evaluation import (
@@ -62,9 +61,7 @@ class SourceRetrievalEvaluator:
             precision_at_k=retrieved_relevant_count / k,
             recall_at_k=retrieved_relevant_count / len(relevant_source_ids),
             reciprocal_rank=(
-                1.0 / first_relevant_rank
-                if first_relevant_rank is not None
-                else 0.0
+                1.0 / first_relevant_rank if first_relevant_rank is not None else 0.0
             ),
             relevant_count=len(relevant_source_ids),
             retrieved_relevant_count=retrieved_relevant_count,

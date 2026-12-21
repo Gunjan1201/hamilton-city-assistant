@@ -1,4 +1,3 @@
-
 import asyncio
 import os
 from threading import Lock
@@ -6,8 +5,8 @@ from threading import Lock
 import asyncpg
 from dotenv import load_dotenv
 from langchain_core.embeddings import Embeddings
-from openai import OpenAI
 from langchain_postgres import PGEngine
+from openai import OpenAI
 from sqlalchemy.engine import URL
 
 from hamilton_assistant.backends.langchain.document_loader import (
@@ -29,7 +28,6 @@ from hamilton_assistant.ingestion.embedding_cost import (
     EmbeddingCostEstimator,
 )
 
-
 BATCH_SIZE = 100
 
 
@@ -50,9 +48,7 @@ class ProjectLangChainEmbeddings(Embeddings):
             results = self.provider.embed(batch)
 
             with self._lock:
-                self.actual_tokens += sum(
-                    result.token_count for result in results
-                )
+                self.actual_tokens += sum(result.token_count for result in results)
                 self.api_requests += 1
 
             vectors.extend(result.vector for result in results)
@@ -63,9 +59,7 @@ class ProjectLangChainEmbeddings(Embeddings):
         results = self.provider.embed([text])
 
         with self._lock:
-            self.actual_tokens += sum(
-                result.token_count for result in results
-            )
+            self.actual_tokens += sum(result.token_count for result in results)
             self.api_requests += 1
 
         return results[0].vector
@@ -82,8 +76,7 @@ async def verify_database_identity() -> None:
 
     try:
         identity = await connection.fetchrow(
-            "SELECT current_database() AS database, "
-            "current_user AS username"
+            "SELECT current_database() AS database, current_user AS username"
         )
 
         database = identity["database"]
@@ -116,9 +109,7 @@ def main() -> None:
     missing = [name for name in required if not os.getenv(name)]
 
     if missing:
-        raise RuntimeError(
-            f"Missing required configuration: {missing}"
-        )
+        raise RuntimeError(f"Missing required configuration: {missing}")
 
     print("Loading local City of Hamilton documents...")
 
@@ -129,13 +120,9 @@ def main() -> None:
     print(f"Source documents: {len(documents)}")
     print(f"Chunks to embed: {len(chunks)}")
 
-    estimator = EmbeddingCostEstimator(
-        model=DEFAULT_EMBEDDING_MODEL
-    )
+    estimator = EmbeddingCostEstimator(model=DEFAULT_EMBEDDING_MODEL)
 
-    estimate = estimator.estimate(
-        [chunk.page_content for chunk in chunks]
-    )
+    estimate = estimator.estimate([chunk.page_content for chunk in chunks])
 
     print(f"Estimated tokens: {estimate.total_tokens}")
     print(f"Estimated cost: ${estimate.estimated_cost_usd} USD")
@@ -153,9 +140,7 @@ def main() -> None:
         database=os.environ["LANGCHAIN_POSTGRES_DB"],
     )
 
-    engine = PGEngine.from_connection_string(
-        url=database_url
-    )
+    engine = PGEngine.from_connection_string(url=database_url)
 
     try:
         print("\nInitializing LangChain vector table...")
@@ -195,9 +180,7 @@ def main() -> None:
         ids = vector_store.add_documents(chunks)
 
         if len(ids) != len(chunks):
-            raise RuntimeError(
-                "Stored ID count does not match chunk count."
-            )
+            raise RuntimeError("Stored ID count does not match chunk count.")
 
         print("\nIngestion completed.")
 
@@ -208,9 +191,7 @@ def main() -> None:
 
         if embeddings.actual_tokens:
             actual_cost = (
-                embeddings.actual_tokens
-                * estimate.price_per_million_tokens
-                / 1_000_000
+                embeddings.actual_tokens * estimate.price_per_million_tokens / 1_000_000
             )
 
             print(f"Estimated cost from actual usage: ${actual_cost:.8f} USD")

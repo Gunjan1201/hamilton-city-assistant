@@ -1,4 +1,3 @@
-
 import hashlib
 import json
 from pathlib import Path
@@ -44,15 +43,11 @@ class CityDocumentLoader:
     def _source_id(source_url: str) -> str:
         normalized_url = validate_city_url(source_url)
 
-        return hashlib.sha256(
-            normalized_url.encode("utf-8")
-        ).hexdigest()
+        return hashlib.sha256(normalized_url.encode("utf-8")).hexdigest()
 
     def _read_inventory(self) -> list[dict[str, Any]]:
         try:
-            inventory = json.loads(
-                self.inventory_path.read_text(encoding="utf-8")
-            )
+            inventory = json.loads(self.inventory_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
             raise LangChainDocumentLoaderError(
                 f"Could not read source inventory: {self.inventory_path}"
@@ -144,9 +139,7 @@ class CityDocumentLoader:
             )
 
         actual_files = {
-            path.name
-            for path in self.processed_dir.glob("*.txt")
-            if path.is_file()
+            path.name for path in self.processed_dir.glob("*.txt") if path.is_file()
         }
 
         missing_files = expected_files - actual_files

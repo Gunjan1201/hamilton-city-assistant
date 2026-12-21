@@ -1,4 +1,3 @@
-
 import pytest
 from langchain_core.documents import Document
 
@@ -20,9 +19,7 @@ def create_document(content: str) -> Document:
 
 
 def test_splits_long_document_into_smaller_chunks():
-    document = create_document(
-        "Hamilton City information. " * 150
-    )
+    document = create_document("Hamilton City information. " * 150)
 
     splitter = LangChainDocumentSplitter(
         chunk_size=300,
@@ -36,9 +33,7 @@ def test_splits_long_document_into_smaller_chunks():
 
 
 def test_preserves_source_metadata():
-    document = create_document(
-        "Waste collection information. " * 50
-    )
+    document = create_document("Waste collection information. " * 50)
 
     splitter = LangChainDocumentSplitter(
         chunk_size=300,
@@ -51,18 +46,13 @@ def test_preserves_source_metadata():
 
     for chunk in chunks:
         assert chunk.metadata["source_id"] == "test-source-123"
-        assert (
-            chunk.metadata["source_url"]
-            == "https://www.hamilton.ca/example"
-        )
+        assert chunk.metadata["source_url"] == "https://www.hamilton.ca/example"
         assert chunk.metadata["title"] == "Example City page"
         assert chunk.metadata["category"] == "general"
 
 
 def test_adds_chunk_index_and_count():
-    document = create_document(
-        "Hamilton City information. " * 100
-    )
+    document = create_document("Hamilton City information. " * 100)
 
     splitter = LangChainDocumentSplitter(
         chunk_size=300,
@@ -79,9 +69,7 @@ def test_adds_chunk_index_and_count():
 
 
 def test_adds_start_index_metadata():
-    document = create_document(
-        "Hamilton City information. " * 100
-    )
+    document = create_document("Hamilton City information. " * 100)
 
     splitter = LangChainDocumentSplitter(
         chunk_size=300,
@@ -95,9 +83,7 @@ def test_adds_start_index_metadata():
 
 
 def test_does_not_split_short_document():
-    document = create_document(
-        "Hamilton City information."
-    )
+    document = create_document("Hamilton City information.")
 
     splitter = LangChainDocumentSplitter()
 
@@ -152,10 +138,7 @@ def test_splits_all_120_project_documents():
 
     assert all(chunk.page_content.strip() for chunk in chunks)
 
-    assert all(
-        len(chunk.page_content) <= 1200
-        for chunk in chunks
-    )
+    assert all(len(chunk.page_content) <= 1200 for chunk in chunks)
 
     assert all(
         {
@@ -170,14 +153,8 @@ def test_splits_all_120_project_documents():
         for chunk in chunks
     )
 
-    source_ids = {
-        document.metadata["source_id"]
-        for document in documents
-    }
+    source_ids = {document.metadata["source_id"] for document in documents}
 
-    chunk_source_ids = {
-        chunk.metadata["source_id"]
-        for chunk in chunks
-    }
+    chunk_source_ids = {chunk.metadata["source_id"] for chunk in chunks}
 
     assert source_ids == chunk_source_ids

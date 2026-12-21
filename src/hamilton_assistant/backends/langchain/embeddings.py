@@ -1,4 +1,3 @@
-
 from collections.abc import Sequence
 
 from langchain_openai import OpenAIEmbeddings
@@ -88,9 +87,7 @@ class LangChainEmbeddingProvider:
             vectors = self.embeddings.embed_documents(batch)
 
             if len(vectors) != len(batch):
-                raise ValueError(
-                    "Embedding response count does not match input count."
-                )
+                raise ValueError("Embedding response count does not match input count.")
 
             for text, vector in zip(batch, vectors, strict=True):
                 if len(vector) != self.dimensions:

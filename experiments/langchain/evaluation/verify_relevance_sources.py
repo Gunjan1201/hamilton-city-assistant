@@ -1,4 +1,3 @@
-
 import asyncio
 import hashlib
 import json
@@ -9,7 +8,6 @@ import asyncpg
 from dotenv import load_dotenv
 
 from hamilton_assistant.ingestion.url_policy import validate_city_url
-
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
@@ -46,7 +44,7 @@ def load_relevant_source_ids() -> set[str]:
     )
 
     if not isinstance(sources, list):
-        raise RuntimeError("Unexpected ingestion inventory format.")
+        raise TypeError("Unexpected ingestion inventory format.")
 
     for source in sources:
         if not isinstance(source, dict):
@@ -60,9 +58,7 @@ def load_relevant_source_ids() -> set[str]:
 
         # Repeated inventory URLs are allowed. They resolve to the
         # same normalized URL and therefore the same deterministic ID.
-        source_id = hashlib.sha256(
-            normalized_url.encode("utf-8")
-        ).hexdigest()
+        source_id = hashlib.sha256(normalized_url.encode("utf-8")).hexdigest()
 
         source_id_by_url[normalized_url] = source_id
 
@@ -72,19 +68,14 @@ def load_relevant_source_ids() -> set[str]:
         for url in case["relevant_source_urls"]
     }
 
-    missing_urls = sorted(
-        relevant_urls - set(source_id_by_url)
-    )
+    missing_urls = sorted(relevant_urls - set(source_id_by_url))
 
     if missing_urls:
         raise RuntimeError(
             f"Relevant URLs missing from ingestion inventory: {missing_urls}"
         )
 
-    return {
-        source_id_by_url[url]
-        for url in relevant_urls
-    }
+    return {source_id_by_url[url] for url in relevant_urls}
 
 
 async def main() -> None:
@@ -124,17 +115,12 @@ async def main() -> None:
             FROM langchain_city_chunks
             WHERE langchain_metadata->>'source_id' = ANY($1::text[])
             """,
-            list(sorted(relevant_source_ids)),
+            sorted(relevant_source_ids),
         )
 
-        found_source_ids = {
-            row["source_id"]
-            for row in rows
-        }
+        found_source_ids = {row["source_id"] for row in rows}
 
-        missing_source_ids = sorted(
-            relevant_source_ids - found_source_ids
-        )
+        missing_source_ids = sorted(relevant_source_ids - found_source_ids)
 
         print("Database:", identity["database"])
         print("User:", identity["username"])

@@ -1,18 +1,15 @@
-
 import asyncio
 import os
 
 from dotenv import load_dotenv
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
-from sqlalchemy.engine import URL
-
 from langchain_postgres import PGEngine
+from sqlalchemy.engine import URL
 
 from hamilton_assistant.backends.langchain.vector_store import (
     LangChainCityVectorStore,
 )
-
 
 TEST_TABLE = "langchain_vector_store_smoke_test"
 TEST_DIMENSIONS = 8
@@ -60,9 +57,7 @@ def main() -> None:
     missing = [name for name in required if not os.getenv(name)]
 
     if missing:
-        raise RuntimeError(
-            f"Missing LangChain database configuration: {missing}"
-        )
+        raise RuntimeError(f"Missing LangChain database configuration: {missing}")
 
     database_url = URL.create(
         drivername="postgresql+asyncpg",

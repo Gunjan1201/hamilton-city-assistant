@@ -1,10 +1,8 @@
-
 import asyncio
 import os
 
 import asyncpg
 from dotenv import load_dotenv
-
 
 TABLE = "langchain_city_chunks"
 
@@ -22,8 +20,7 @@ async def main() -> None:
 
     try:
         identity = await connection.fetchrow(
-            "SELECT current_database() AS database, "
-            "current_user AS username"
+            "SELECT current_database() AS database, current_user AS username"
         )
 
         if (

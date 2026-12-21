@@ -1,4 +1,3 @@
-
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -57,20 +56,18 @@ def test_different_chunks_have_different_ids():
     first = make_document(chunk_index=0)
     second = make_document(chunk_index=1)
 
-    assert (
-        LangChainCityVectorStore._chunk_id(first)
-        != LangChainCityVectorStore._chunk_id(second)
-    )
+    assert LangChainCityVectorStore._chunk_id(
+        first
+    ) != LangChainCityVectorStore._chunk_id(second)
 
 
 def test_different_sources_have_different_ids():
     first = make_document(source_id="source-123")
     second = make_document(source_id="source-456")
 
-    assert (
-        LangChainCityVectorStore._chunk_id(first)
-        != LangChainCityVectorStore._chunk_id(second)
-    )
+    assert LangChainCityVectorStore._chunk_id(
+        first
+    ) != LangChainCityVectorStore._chunk_id(second)
 
 
 def test_chunk_id_requires_source_id():
@@ -117,8 +114,7 @@ def test_add_documents_delegates_with_deterministic_ids(vector_store):
 
     assert call.kwargs["documents"] == documents
     assert call.kwargs["ids"] == [
-        LangChainCityVectorStore._chunk_id(document)
-        for document in documents
+        LangChainCityVectorStore._chunk_id(document) for document in documents
     ]
     assert result == ["id-1", "id-2"]
 
@@ -249,8 +245,7 @@ def test_connect_creates_vector_store():
     expected_store = MagicMock()
 
     with patch(
-        "hamilton_assistant.backends.langchain.vector_store."
-        "PGVectorStore.create_sync",
+        "hamilton_assistant.backends.langchain.vector_store.PGVectorStore.create_sync",
         return_value=expected_store,
     ) as create_sync:
         adapter = LangChainCityVectorStore.connect(
@@ -280,15 +275,17 @@ def test_connect_rejects_invalid_k():
     engine = MagicMock()
     embedding_service = MagicMock()
 
-    with patch(
-        "hamilton_assistant.backends.langchain.vector_store."
-        "PGVectorStore.create_sync",
-    ) as create_sync:
-        with pytest.raises(ValueError, match="k"):
-            LangChainCityVectorStore.connect(
-                engine=engine,
-                embedding_service=embedding_service,
-                k=0,
-            )
+    with (
+        patch(
+            "hamilton_assistant.backends.langchain.vector_store."
+            "PGVectorStore.create_sync",
+        ) as create_sync,
+        pytest.raises(ValueError, match="k"),
+    ):
+        LangChainCityVectorStore.connect(
+            engine=engine,
+            embedding_service=embedding_service,
+            k=0,
+        )
 
     create_sync.assert_not_called()

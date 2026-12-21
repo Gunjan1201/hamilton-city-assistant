@@ -1,4 +1,3 @@
-
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -170,9 +169,7 @@ def test_processes_documents_in_batches(mock_embeddings):
         batch_size=2,
     )
 
-    results = provider.embed(
-        ["Document one", "Document two", "Document three"]
-    )
+    results = provider.embed(["Document one", "Document two", "Document three"])
 
     assert len(results) == 3
     assert all(isinstance(result, EmbeddingResult) for result in results)

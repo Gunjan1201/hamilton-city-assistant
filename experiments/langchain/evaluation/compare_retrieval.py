@@ -1,4 +1,3 @@
-
 """Compare custom hybrid retrieval with LangChain vector retrieval.
 
 Default execution is a dry run. Live embedding requests require --execute.
@@ -40,7 +39,6 @@ from hamilton_assistant.retrieval.source_evaluation import (
     SourceRetrievalEvaluator,
 )
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 DEFAULT_CASES_PATH = (
@@ -71,9 +69,7 @@ class DisabledLangChainEmbeddings(Embeddings):
         )
 
     def embed_query(self, text: str) -> list[float]:
-        raise RuntimeError(
-            "Query embedding is disabled. Supply a precomputed vector."
-        )
+        raise RuntimeError("Query embedding is disabled. Supply a precomputed vector.")
 
 
 def source_id_from_url(source_url: str) -> str:
@@ -88,9 +84,7 @@ def load_evaluation_cases(
 ) -> list[dict[str, Any]]:
     """Load and validate source-level evaluation cases."""
     if not path.is_file():
-        raise RetrievalComparisonError(
-            f"Evaluation mapping file not found: {path}"
-        )
+        raise RetrievalComparisonError(f"Evaluation mapping file not found: {path}")
 
     try:
         data = json.loads(path.read_text(encoding="utf-8-sig"))
@@ -126,9 +120,7 @@ def load_evaluation_cases(
             raise RetrievalComparisonError("Invalid case ID.")
 
         if case_id in seen_ids:
-            raise RetrievalComparisonError(
-                f"Duplicate evaluation case ID: {case_id}"
-            )
+            raise RetrievalComparisonError(f"Duplicate evaluation case ID: {case_id}")
 
         if not isinstance(query, str) or not query.strip():
             raise RetrievalComparisonError(
@@ -152,14 +144,14 @@ def load_evaluation_cases(
 
         seen_ids.add(case_id)
 
-        validated.append({
-            "id": case_id,
-            "query": query,
-            "relevant_source_urls": urls,
-            "relevant_source_ids": {
-                source_id_from_url(url) for url in urls
-            },
-        })
+        validated.append(
+            {
+                "id": case_id,
+                "query": query,
+                "relevant_source_urls": urls,
+                "relevant_source_ids": {source_id_from_url(url) for url in urls},
+            }
+        )
 
     return validated
 
@@ -194,22 +186,16 @@ def validate_comparison_configuration(
         or isinstance(dimensions, bool)
         or dimensions != DEFAULT_EMBEDDING_DIMENSIONS
     ):
-        raise ValueError(
-            f"Expected {DEFAULT_EMBEDDING_DIMENSIONS} dimensions."
-        )
+        raise ValueError(f"Expected {DEFAULT_EMBEDDING_DIMENSIONS} dimensions.")
 
 
 def estimate_query_embedding_cost(
     cases: list[dict[str, Any]],
 ) -> Any:
     """Estimate the cost of embedding all evaluation queries."""
-    estimator = EmbeddingCostEstimator(
-        model=DEFAULT_EMBEDDING_MODEL
-    )
+    estimator = EmbeddingCostEstimator(model=DEFAULT_EMBEDDING_MODEL)
 
-    return estimator.estimate(
-        [case["query"] for case in cases]
-    )
+    return estimator.estimate([case["query"] for case in cases])
 
 
 def run_dry_run() -> None:
@@ -219,9 +205,7 @@ def run_dry_run() -> None:
     estimate = estimate_query_embedding_cost(cases)
 
     unique_sources = {
-        source_id
-        for case in cases
-        for source_id in case["relevant_source_ids"]
+        source_id for case in cases for source_id in case["relevant_source_ids"]
     }
 
     print("Retrieval comparison dry run")
@@ -233,10 +217,7 @@ def run_dry_run() -> None:
     print(f"Evaluation cases: {len(cases)}")
     print(f"Unique relevant sources: {len(unique_sources)}")
     print(f"Estimated query tokens: {estimate.total_tokens}")
-    print(
-        f"Estimated query embedding cost: "
-        f"${estimate.estimated_cost_usd:.8f} USD"
-    )
+    print(f"Estimated query embedding cost: ${estimate.estimated_cost_usd:.8f} USD")
     print()
     print("No API requests or database connections were made.")
     print("Dry run: PASSED")
@@ -254,8 +235,7 @@ async def verify_langchain_database_identity() -> None:
 
     try:
         identity = await connection.fetchrow(
-            "SELECT current_database() AS database, "
-            "current_user AS username"
+            "SELECT current_database() AS database, current_user AS username"
         )
 
         if identity["database"] != EXPECTED_DATABASE:
@@ -289,10 +269,7 @@ def run_custom_retrieval(
         limit=candidate_limit,
     )
 
-    return [
-        source_id_from_url(result.chunk.source_url)
-        for result in results
-    ]
+    return [source_id_from_url(result.chunk.source_url) for result in results]
 
 
 def run_langchain_retrieval(
@@ -353,9 +330,7 @@ def run_benchmark() -> None:
     missing = [name for name in required if not os.getenv(name)]
 
     if missing:
-        raise RetrievalComparisonError(
-            f"Missing required configuration: {missing}"
-        )
+        raise RetrievalComparisonError(f"Missing required configuration: {missing}")
 
     validate_comparison_configuration()
     cases = load_evaluation_cases()
@@ -405,8 +380,7 @@ def run_benchmark() -> None:
         queries = [case["query"] for case in cases]
 
         print(
-            f"\nGenerating {len(queries)} shared query embeddings "
-            "in one API request..."
+            f"\nGenerating {len(queries)} shared query embeddings in one API request..."
         )
 
         embeddings = embedding_provider.embed(queries)
@@ -423,14 +397,10 @@ def run_benchmark() -> None:
 
         for case, embedding in zip(cases, embeddings, strict=True):
             if embedding.model != DEFAULT_EMBEDDING_MODEL:
-                raise RetrievalComparisonError(
-                    "Unexpected query embedding model."
-                )
+                raise RetrievalComparisonError("Unexpected query embedding model.")
 
             if embedding.dimensions != DEFAULT_EMBEDDING_DIMENSIONS:
-                raise RetrievalComparisonError(
-                    "Unexpected query embedding dimensions."
-                )
+                raise RetrievalComparisonError("Unexpected query embedding dimensions.")
 
             custom_sources = run_custom_retrieval(
                 service=custom_service,

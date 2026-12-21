@@ -1,8 +1,7 @@
-
+import itertools
 import statistics
 import time
 from collections import defaultdict
-from pathlib import Path
 
 from hamilton_assistant.backends.langchain.document_loader import (
     CityDocumentLoader,
@@ -11,7 +10,6 @@ from hamilton_assistant.backends.langchain.document_splitter import (
     LangChainDocumentSplitter,
 )
 from hamilton_assistant.ingestion.chunker import chunk_text
-
 
 CHUNK_SIZE = 1200
 CHUNK_OVERLAP = 150
@@ -35,10 +33,7 @@ def calculate_statistics(
     for source_chunks in chunks_by_source.values():
         source_chunks.sort(key=lambda item: item["start"])
 
-        for previous, current in zip(
-            source_chunks,
-            source_chunks[1:],
-        ):
+        for previous, current in itertools.pairwise(source_chunks):
             actual_overlap = max(
                 0,
                 previous["end"] - current["start"],
@@ -52,16 +47,10 @@ def calculate_statistics(
             len(chunks) / source_count if source_count else 0
         ),
         "minimum_chunk_size": min(sizes, default=0),
-        "average_chunk_size": (
-            statistics.mean(sizes) if sizes else 0
-        ),
-        "median_chunk_size": (
-            statistics.median(sizes) if sizes else 0
-        ),
+        "average_chunk_size": (statistics.mean(sizes) if sizes else 0),
+        "median_chunk_size": (statistics.median(sizes) if sizes else 0),
         "maximum_chunk_size": max(sizes, default=0),
-        "average_actual_overlap": (
-            statistics.mean(overlaps) if overlaps else 0
-        ),
+        "average_actual_overlap": (statistics.mean(overlaps) if overlaps else 0),
         "maximum_actual_overlap": max(overlaps, default=0),
     }
 
@@ -164,11 +153,7 @@ def print_comparison(
     print("HAMILTON CITY ASSISTANT: CHUNKING COMPARISON")
     print("=" * 78)
 
-    print(
-        f"{'Metric':<30}"
-        f"{'Custom chunker':>22}"
-        f"{'LangChain':>22}"
-    )
+    print(f"{'Metric':<30}{'Custom chunker':>22}{'LangChain':>22}")
 
     print("-" * 78)
 
@@ -182,18 +167,12 @@ def print_comparison(
             number_format,
         )
 
-        print(
-            f"{label:<30}"
-            f"{custom_value:>22}"
-            f"{langchain_value:>22}"
-        )
+        print(f"{label:<30}{custom_value:>22}{langchain_value:>22}")
 
     print("-" * 78)
 
     print(
-        f"{'Processing time (seconds)':<30}"
-        f"{custom_time:>22.4f}"
-        f"{langchain_time:>22.4f}"
+        f"{'Processing time (seconds)':<30}{custom_time:>22.4f}{langchain_time:>22.4f}"
     )
 
     print("=" * 78)
@@ -218,17 +197,13 @@ def main() -> None:
 
     print("\nRunning existing custom chunker...")
 
-    custom_chunks, custom_time = run_custom_chunker(
-        documents
-    )
+    custom_chunks, custom_time = run_custom_chunker(documents)
 
     print(f"Generated {len(custom_chunks)} custom chunks.")
 
     print("\nRunning LangChain splitter...")
 
-    langchain_chunks, langchain_time = run_langchain_splitter(
-        documents
-    )
+    langchain_chunks, langchain_time = run_langchain_splitter(documents)
 
     print(f"Generated {len(langchain_chunks)} LangChain chunks.")
 

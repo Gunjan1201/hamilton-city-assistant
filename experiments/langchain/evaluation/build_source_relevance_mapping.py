@@ -1,18 +1,13 @@
-
 import json
 from pathlib import Path
 from typing import Any
 
 from hamilton_assistant.db.connection import get_connection
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 EVALUATION_CASES_PATH = (
-    PROJECT_ROOT
-    / "config"
-    / "evaluation"
-    / "retrieval_evaluation_cases.json"
+    PROJECT_ROOT / "config" / "evaluation" / "retrieval_evaluation_cases.json"
 )
 
 OUTPUT_PATH = (
@@ -37,9 +32,7 @@ def load_evaluation_cases() -> list[dict[str, Any]]:
         cases = json.load(file)
 
     if not isinstance(cases, list) or not cases:
-        raise RelevanceMappingError(
-            "Evaluation dataset must contain a non-empty list."
-        )
+        raise RelevanceMappingError("Evaluation dataset must contain a non-empty list.")
 
     seen_case_ids: set[str] = set()
 
@@ -55,16 +48,12 @@ def load_evaluation_cases() -> list[dict[str, Any]]:
             raise RelevanceMappingError("Every case must have a valid ID.")
 
         if case_id in seen_case_ids:
-            raise RelevanceMappingError(
-                f"Duplicate evaluation case ID: {case_id}"
-            )
+            raise RelevanceMappingError(f"Duplicate evaluation case ID: {case_id}")
 
         seen_case_ids.add(case_id)
 
         if not isinstance(query, str) or not query.strip():
-            raise RelevanceMappingError(
-                f"Case {case_id} has an invalid query."
-            )
+            raise RelevanceMappingError(f"Case {case_id} has an invalid query.")
 
         if not isinstance(chunk_ids, list) or not chunk_ids:
             raise RelevanceMappingError(
@@ -72,19 +61,13 @@ def load_evaluation_cases() -> list[dict[str, Any]]:
             )
 
         if any(
-            not isinstance(chunk_id, int)
-            or isinstance(chunk_id, bool)
-            or chunk_id <= 0
+            not isinstance(chunk_id, int) or isinstance(chunk_id, bool) or chunk_id <= 0
             for chunk_id in chunk_ids
         ):
-            raise RelevanceMappingError(
-                f"Case {case_id} contains invalid chunk IDs."
-            )
+            raise RelevanceMappingError(f"Case {case_id} contains invalid chunk IDs.")
 
         if len(chunk_ids) != len(set(chunk_ids)):
-            raise RelevanceMappingError(
-                f"Case {case_id} contains duplicate chunk IDs."
-            )
+            raise RelevanceMappingError(f"Case {case_id} contains duplicate chunk IDs.")
 
     return cases
 
@@ -109,7 +92,7 @@ def load_chunk_sources(
     with get_connection(TENANT_ID) as connection:
         rows = connection.execute(
             query,
-            (list(sorted(chunk_ids)),),
+            (sorted(chunk_ids),),
         ).fetchall()
 
     mappings: dict[int, dict[str, str]] = {}
@@ -137,15 +120,12 @@ def build_mapping(
         relevant_chunk_ids = case["relevant_chunk_ids"]
 
         missing_ids = [
-            chunk_id
-            for chunk_id in relevant_chunk_ids
-            if chunk_id not in chunk_sources
+            chunk_id for chunk_id in relevant_chunk_ids if chunk_id not in chunk_sources
         ]
 
         if missing_ids:
             raise RelevanceMappingError(
-                f"Case {case['id']} has unmapped or inactive chunk IDs: "
-                f"{missing_ids}"
+                f"Case {case['id']} has unmapped or inactive chunk IDs: {missing_ids}"
             )
 
         relevant_sources: dict[str, str] = {}
@@ -197,11 +177,7 @@ def main() -> None:
     print("Loading existing retrieval evaluation cases...")
     cases = load_evaluation_cases()
 
-    chunk_ids = {
-        chunk_id
-        for case in cases
-        for chunk_id in case["relevant_chunk_ids"]
-    }
+    chunk_ids = {chunk_id for case in cases for chunk_id in case["relevant_chunk_ids"]}
 
     print(f"Evaluation cases: {len(cases)}")
     print(f"Unique relevant chunk IDs: {len(chunk_ids)}")
@@ -228,13 +204,9 @@ def main() -> None:
     print("\nSource relevance mapping created.")
     print(f"Evaluation cases: {result['evaluation_case_count']}")
     print(
-        "Original relevant chunk references: "
-        f"{result['original_relevant_chunk_count']}"
+        f"Original relevant chunk references: {result['original_relevant_chunk_count']}"
     )
-    print(
-        "Unique relevant source documents: "
-        f"{result['unique_relevant_source_count']}"
-    )
+    print(f"Unique relevant source documents: {result['unique_relevant_source_count']}")
     print(f"Output: {OUTPUT_PATH.relative_to(PROJECT_ROOT)}")
 
 

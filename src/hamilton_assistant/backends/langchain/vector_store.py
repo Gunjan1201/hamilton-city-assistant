@@ -1,4 +1,3 @@
-
 import math
 import uuid
 from collections.abc import Sequence
@@ -7,14 +6,11 @@ from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
 from langchain_postgres import PGEngine, PGVectorStore
 
-
 DEFAULT_LANGCHAIN_TABLE = "langchain_city_chunks"
 DEFAULT_VECTOR_DIMENSIONS = 1536
 
 # A fixed namespace makes chunk IDs deterministic across ingestion runs.
-CHUNK_ID_NAMESPACE = uuid.UUID(
-    "c7c58a92-9d0d-4c6c-9b1a-4f6b30bba902"
-)
+CHUNK_ID_NAMESPACE = uuid.UUID("c7c58a92-9d0d-4c6c-9b1a-4f6b30bba902")
 
 
 class LangChainVectorStoreError(RuntimeError):
@@ -74,17 +70,13 @@ class LangChainCityVectorStore:
         embedding_service: Embeddings,
         table_name: str = DEFAULT_LANGCHAIN_TABLE,
         k: int = 4,
-    ) -> "LangChainCityVectorStore":
+    ) -> LangChainCityVectorStore:
         """Connect to an already initialized experimental vector table."""
 
         if not isinstance(table_name, str) or not table_name.strip():
             raise ValueError("Table name cannot be empty.")
 
-        if (
-            not isinstance(k, int)
-            or isinstance(k, bool)
-            or k < 1
-        ):
+        if not isinstance(k, int) or isinstance(k, bool) or k < 1:
             raise ValueError("k must be a positive integer.")
 
         vector_store = PGVectorStore.create_sync(
@@ -140,10 +132,7 @@ class LangChainCityVectorStore:
             return []
 
         document_list = list(documents)
-        ids = [
-            self._chunk_id(document)
-            for document in document_list
-        ]
+        ids = [self._chunk_id(document) for document in document_list]
 
         if len(ids) != len(set(ids)):
             raise LangChainVectorStoreError(
@@ -152,9 +141,7 @@ class LangChainCityVectorStore:
 
         for document in document_list:
             if not document.page_content.strip():
-                raise LangChainVectorStoreError(
-                    "Cannot store an empty document."
-                )
+                raise LangChainVectorStoreError("Cannot store an empty document.")
 
         return self.vector_store.add_documents(
             documents=document_list,
@@ -211,8 +198,7 @@ class LangChainCityVectorStore:
 
         if len(query_vector) != DEFAULT_VECTOR_DIMENSIONS:
             raise ValueError(
-                f"Query vector must contain exactly "
-                f"{DEFAULT_VECTOR_DIMENSIONS} values."
+                f"Query vector must contain exactly {DEFAULT_VECTOR_DIMENSIONS} values."
             )
 
         for value in query_vector:

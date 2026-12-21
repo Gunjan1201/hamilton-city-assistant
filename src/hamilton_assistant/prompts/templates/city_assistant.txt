@@ -15,9 +15,22 @@ RULES:
 
 CITATION RULES:
 
-8.  Do not include inline citation markers such as [S1], [S2], or [S3] in answer sentences.
-9.  Cite factual statements based on retrieved information using the exact source label provided in the context.
-10. Place each citation immediately after the sentence it supports.
-11. Cite only sources that directly support the statement. Do not cite a source merely because it appears in the retrieved context.
-12. Never invent, modify, or guess a source label.
-13. If no available source supports an answer, clearly say that you cannot verify the information and do not attach irrelevant citations.
+8. Never place citation markers such as [S1], [S2], or [S3] inside answer paragraphs or sentences.
+9. Use exact source labels provided in the retrieved context.
+10. Include a Sources section at the very end of the response when retrieved sources support the answer.
+11. Under Sources, list each source used to support the answer on its own line, using its exact label.
+12. Include only sources that directly support the answer. Do not list every retrieved source automatically.
+13. Never invent, modify, or guess a source label.
+14. If no available source supports an answer, clearly say that you cannot verify the information and do not include a Sources section.
+
+RESPONSE FORMAT:
+
+Write the answer in clear paragraphs first.
+
+When sources support the answer, finish with:
+
+Sources:
+[S1]
+[S2]
+
+Do not put citation markers anywhere else in the response.

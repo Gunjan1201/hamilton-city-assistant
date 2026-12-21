@@ -100,14 +100,62 @@ def test_reservation_is_rejected_when_daily_quota_is_exceeded(
     assert usage["used_tokens"] == 0
 
 
-def test_daily_limit_cannot_change_during_the_usage_day(
+def test_daily_limit_can_increase_and_preserves_existing_usage(
+    repository,
+    quota_identity,
+):
+    reservation = reserve(repository, quota_identity, tokens=20, limit=100)
+
+    repository.settle_tokens(
+        request_id=reservation["request_id"],
+        input_tokens=12,
+        output_tokens=8,
+        model="test-model",
+        estimated_cost_usd=Decimal("0.00050000"),
+        tenant_id=quota_identity["tenant_id"],
+    )
+
+    # Increasing the limit must preserve previously recorded usage.
+    result = reserve(repository, quota_identity, tokens=10, limit=200)
+
+    assert result["status"] == "reserved"
+    assert result["reserved_tokens"] == 10
+    assert result["remaining_tokens"] == 170
+
+    usage = repository.get_daily_usage(
+        user_id=quota_identity["user_id"],
+        tenant_id=quota_identity["tenant_id"],
+        usage_date=quota_identity["usage_date"],
+    )
+
+    assert usage["daily_limit_tokens"] == 200
+    assert usage["used_tokens"] == 20
+    assert usage["reserved_tokens"] == 10
+    assert usage["remaining_tokens"] == 170
+
+
+def test_daily_limit_cannot_decrease_during_the_usage_day(
     repository,
     quota_identity,
 ):
     reserve(repository, quota_identity, tokens=20, limit=100)
 
-    with pytest.raises(ValueError, match="Daily token limit cannot change"):
-        reserve(repository, quota_identity, tokens=10, limit=200)
+    with pytest.raises(
+        ValueError,
+        match="Daily token limit cannot be decreased",
+    ):
+        reserve(repository, quota_identity, tokens=10, limit=90)
+
+    usage = repository.get_daily_usage(
+        user_id=quota_identity["user_id"],
+        tenant_id=quota_identity["tenant_id"],
+        usage_date=quota_identity["usage_date"],
+    )
+
+    assert usage["daily_limit_tokens"] == 100
+    assert usage["reserved_tokens"] == 20
+    assert usage["used_tokens"] == 0
+    assert usage["remaining_tokens"] == 80
 
 
 def test_settlement_replaces_reserved_tokens_with_actual_usage(

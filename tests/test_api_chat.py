@@ -91,6 +91,7 @@ def test_chat_endpoint_rejects_empty_message():
     finally:
         app.dependency_overrides.clear()
 
+
 def test_cors_allows_local_frontend_origin():
     with TestClient(app) as client:
         response = client.options(
@@ -103,7 +104,4 @@ def test_cors_allows_local_frontend_origin():
         )
 
     assert response.status_code == 200
-    assert (
-        response.headers["access-control-allow-origin"]
-        == "http://localhost:5173"
-    )
+    assert response.headers["access-control-allow-origin"] == "http://localhost:5173"

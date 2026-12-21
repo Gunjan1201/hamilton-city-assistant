@@ -1,4 +1,3 @@
-
 import os
 
 import psycopg
@@ -12,14 +11,11 @@ def _build_conninfo(user_setting: str, password_setting: str) -> str:
     required_settings = ("POSTGRES_DB", user_setting, password_setting)
     settings = {name: os.getenv(name) for name in required_settings}
 
-    missing_settings = [
-        name for name, value in settings.items() if not value
-    ]
+    missing_settings = [name for name, value in settings.items() if not value]
 
     if missing_settings:
         raise RuntimeError(
-            "Missing database environment settings: "
-            + ", ".join(missing_settings)
+            "Missing database environment settings: " + ", ".join(missing_settings)
         )
 
     try:
@@ -47,15 +43,23 @@ def _build_conninfo(user_setting: str, password_setting: str) -> str:
 
 
 def build_database_conninfo() -> str:
-    """Connection for normal application requests."""
+    """Connection settings for normal application requests."""
     return _build_conninfo(
         "POSTGRES_RUNTIME_USER",
         "POSTGRES_RUNTIME_PASSWORD",
     )
 
 
+def build_admin_database_conninfo() -> str:
+    """Connection settings for administrative database operations."""
+    return _build_conninfo(
+        "POSTGRES_USER",
+        "POSTGRES_PASSWORD",
+    )
+
+
 def build_ingestion_conninfo() -> str:
-    """Connection for trusted ingestion and content maintenance."""
+    """Connection settings for trusted ingestion and maintenance."""
     return _build_conninfo(
         "POSTGRES_INGEST_USER",
         "POSTGRES_INGEST_PASSWORD",
@@ -85,9 +89,5 @@ def get_ingestion_connection() -> psycopg.Connection:
 
 
 def get_admin_connection() -> psycopg.Connection:
-    """Retained for administrative database operations."""
-    from_admin = _build_conninfo(
-        "POSTGRES_USER",
-        "POSTGRES_PASSWORD",
-    )
-    return psycopg.connect(from_admin)
+    """Open an administrative database connection."""
+    return psycopg.connect(build_admin_database_conninfo())

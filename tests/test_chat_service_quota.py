@@ -67,7 +67,6 @@ class FakeProvider:
         self.called = True
 
         yield "Test "
-
         yield "answer."
 
         if usage_callback:
@@ -158,7 +157,7 @@ def test_chat_service_stream_settles_usage_after_completion():
     assert quota.releases == []
 
 
-def test_chat_service_does_not_release_interrupted_stream():
+def test_chat_service_releases_reservation_after_interrupted_stream():
     class InterruptedProvider(FakeProvider):
         def stream(
             self,
@@ -182,4 +181,43 @@ def test_chat_service_does_not_release_interrupted_stream():
 
     assert len(quota.reservations) == 1
     assert quota.settlements == []
-    assert quota.releases == []
+    assert len(quota.releases) == 1
+
+
+def test_chat_service_releases_reservation_when_stream_is_closed_before_iteration():
+    provider = FakeProvider()
+    quota = FakeQuotaRepository()
+    service = create_service(provider, quota)
+
+    _, stream = service.stream_reply("How do I recycle?")
+
+    assert len(quota.reservations) == 1
+
+    stream.close()
+
+    assert quota.settlements == []
+    assert len(quota.releases) == 1
+
+
+def test_chat_service_releases_reservation_when_stream_creation_fails():
+    class FailingStreamProvider(FakeProvider):
+        def stream(
+            self,
+            messages,
+            *,
+            context_trace_id=None,
+            usage_callback=None,
+        ):
+            self.called = True
+            raise RuntimeError("Stream creation failed.")
+
+    provider = FailingStreamProvider()
+    quota = FakeQuotaRepository()
+    service = create_service(provider, quota)
+
+    with pytest.raises(RuntimeError, match="Stream creation failed"):
+        service.stream_reply("How do I recycle?")
+
+    assert len(quota.reservations) == 1
+    assert quota.settlements == []
+    assert len(quota.releases) == 1

@@ -107,8 +107,8 @@ class QuotaRepository:
                 SELECT daily_limit_tokens, used_tokens, reserved_tokens
                 FROM daily_token_usage
                 WHERE tenant_id = %s
-                    AND user_id = %s
-                    AND usage_date = %s
+                  AND user_id = %s
+                  AND usage_date = %s
                 FOR UPDATE
                 """,
                 (tenant_id, user_id, reservation_date),
@@ -116,12 +116,33 @@ class QuotaRepository:
 
             stored_limit, used_tokens, reserved_tokens = usage
 
-            if stored_limit != daily_limit_tokens:
+            # Allow increases while preserving existing usage and reservations.
+            if daily_limit_tokens < stored_limit:
                 raise ValueError(
-                    "Daily token limit cannot change during an active usage day."
+                    "Daily token limit cannot be decreased during an active usage day."
                 )
 
-            if used_tokens + reserved_tokens + estimated_tokens > daily_limit_tokens:
+            if daily_limit_tokens > stored_limit:
+                connection.execute(
+                    """
+                    UPDATE daily_token_usage
+                    SET daily_limit_tokens = %s,
+                        updated_at = NOW()
+                    WHERE tenant_id = %s
+                      AND user_id = %s
+                      AND usage_date = %s
+                    """,
+                    (
+                        daily_limit_tokens,
+                        tenant_id,
+                        user_id,
+                        reservation_date,
+                    ),
+                )
+
+                stored_limit = daily_limit_tokens
+
+            if used_tokens + reserved_tokens + estimated_tokens > stored_limit:
                 raise QuotaExceededError("Daily token quota exceeded.")
 
             connection.execute(
@@ -168,10 +189,7 @@ class QuotaRepository:
                 "used_tokens": used_tokens,
                 "previously_reserved_tokens": reserved_tokens,
                 "remaining_tokens": (
-                    daily_limit_tokens
-                    - used_tokens
-                    - reserved_tokens
-                    - estimated_tokens
+                    stored_limit - used_tokens - reserved_tokens - estimated_tokens
                 ),
                 "idempotent": False,
             }

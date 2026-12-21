@@ -14,7 +14,7 @@ def repository(monkeypatch):
     connection.__enter__.return_value = connection
 
     monkeypatch.setattr(
-        "hamilton_assistant.ingestion.chunk_repository.get_admin_connection",
+        "hamilton_assistant.ingestion.chunk_repository.get_ingestion_connection",
         lambda: connection,
     )
 

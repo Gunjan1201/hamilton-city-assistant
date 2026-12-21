@@ -32,7 +32,7 @@ def test_save_embeddings_inserts_vectors(
     connection.execute.return_value.fetchone.return_value = (2,)
 
     with patch(
-        "hamilton_assistant.ingestion.embedding_repository.get_admin_connection"
+        "hamilton_assistant.ingestion.embedding_repository.get_ingestion_connection"
     ) as mock_connection:
         mock_connection.return_value.__enter__.return_value = connection
 
@@ -60,7 +60,7 @@ def test_save_embeddings_returns_zero_for_empty_input(
     repository: EmbeddingRepository,
 ) -> None:
     with patch(
-        "hamilton_assistant.ingestion.embedding_repository.get_admin_connection"
+        "hamilton_assistant.ingestion.embedding_repository.get_ingestion_connection"
     ) as mock_connection:
         result = repository.save_embeddings([], [])
 
@@ -159,7 +159,7 @@ def test_save_embeddings_rejects_missing_chunks(
     connection.execute.return_value.fetchone.return_value = (0,)
 
     with patch(
-        "hamilton_assistant.ingestion.embedding_repository.get_admin_connection"
+        "hamilton_assistant.ingestion.embedding_repository.get_ingestion_connection"
     ) as mock_connection:
         mock_connection.return_value.__enter__.return_value = connection
 
@@ -182,7 +182,7 @@ def test_get_embedding_returns_stored_embedding(
     )
 
     with patch(
-        "hamilton_assistant.ingestion.embedding_repository.get_admin_connection"
+        "hamilton_assistant.ingestion.embedding_repository.get_ingestion_connection"
     ) as mock_connection:
         mock_connection.return_value.__enter__.return_value = connection
 
@@ -207,7 +207,7 @@ def test_get_embedding_returns_none_when_not_found(
     connection.execute.return_value.fetchone.return_value = None
 
     with patch(
-        "hamilton_assistant.ingestion.embedding_repository.get_admin_connection"
+        "hamilton_assistant.ingestion.embedding_repository.get_ingestion_connection"
     ) as mock_connection:
         mock_connection.return_value.__enter__.return_value = connection
 
@@ -241,7 +241,7 @@ def test_get_missing_chunk_ids_returns_ids(
     ]
 
     with patch(
-        "hamilton_assistant.ingestion.embedding_repository.get_admin_connection"
+        "hamilton_assistant.ingestion.embedding_repository.get_ingestion_connection"
     ) as mock_connection:
         mock_connection.return_value.__enter__.return_value = connection
 
@@ -257,7 +257,7 @@ def test_get_missing_chunk_ids_applies_limit(
     connection.execute.return_value.fetchall.return_value = [(1,), (2,)]
 
     with patch(
-        "hamilton_assistant.ingestion.embedding_repository.get_admin_connection"
+        "hamilton_assistant.ingestion.embedding_repository.get_ingestion_connection"
     ) as mock_connection:
         mock_connection.return_value.__enter__.return_value = connection
 
@@ -291,7 +291,7 @@ def test_count_embeddings_returns_count(
     connection.execute.return_value.fetchone.return_value = (756,)
 
     with patch(
-        "hamilton_assistant.ingestion.embedding_repository.get_admin_connection"
+        "hamilton_assistant.ingestion.embedding_repository.get_ingestion_connection"
     ) as mock_connection:
         mock_connection.return_value.__enter__.return_value = connection
 
@@ -317,7 +317,7 @@ def test_get_missing_chunks_returns_ids_and_content(
     ]
 
     with patch(
-        "hamilton_assistant.ingestion.embedding_repository.get_admin_connection"
+        "hamilton_assistant.ingestion.embedding_repository.get_ingestion_connection"
     ) as get_connection:
         get_connection.return_value.__enter__.return_value = connection
 

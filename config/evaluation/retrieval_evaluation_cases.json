@@ -1,52 +1,152 @@
 ﻿[
   {
-    "id": "garbage_collection",
-    "query": "When should I put my garbage and recycling at the curb, and how can I find my collection schedule?",
-    "relevant_chunk_ids": [29, 13]
+    "id": "garbage_curb_placement",
+    "query": "What time should I put my garbage and recycling at the curb?",
+    "relevant_source_document_ids": [2]
   },
   {
-    "id": "water_billing",
-    "query": "How do I pay my Hamilton water bill and get help with billing?",
-    "relevant_chunk_ids": [49, 53, 62, 63, 66]
+    "id": "extra_garbage_bags",
+    "query": "Can I put out extra garbage bags, and when do I need a trash tag?",
+    "relevant_source_document_ids": [2]
   },
   {
-    "id": "property_taxes",
-    "query": "What payment options are available for Hamilton property taxes?",
-    "relevant_chunk_ids": [708, 721, 722]
+    "id": "garbage_container_limits",
+    "query": "Are there weight, size, or container requirements for garbage collection?",
+    "relevant_source_document_ids": [2]
   },
   {
-    "id": "accessible_transit",
-    "query": "How do I qualify and register for Hamilton Accessible Transit?",
-    "relevant_chunk_ids": [205, 206]
+    "id": "bulk_item_collection",
+    "query": "What types of furniture and large household items can Hamilton collect as bulk items?",
+    "relevant_source_document_ids": [3]
   },
   {
-    "id": "building_permits",
-    "query": "How do I apply for a residential building permit, what is the review process, and what fees apply?",
-    "relevant_chunk_ids": [537, 623, 612]
+    "id": "bulk_pickup_rules",
+    "query": "How many bulk items can I book for pickup, and what are the size and weight limits?",
+    "relevant_source_document_ids": [3]
   },
   {
-    "id": "affordable_housing",
-    "query": "How can I apply for subsidized or rent-geared-to-income housing in Hamilton?",
-    "relevant_chunk_ids": [424, 425, 441, 443, 445]
+    "id": "waste_collection_schedule",
+    "query": "How can I find my waste collection schedule, and what happens when collection falls on a holiday?",
+    "relevant_source_document_ids": [6]
   },
   {
-    "id": "pet_adoption",
-    "query": "How can I adopt a dog or cat from Hamilton Animal Services?",
-    "relevant_chunk_ids": [461, 462]
+    "id": "water_billing_transition",
+    "query": "Who sends Hamilton water bills now, and how can I contact the billing department?",
+    "relevant_source_document_ids": [16]
   },
   {
-    "id": "child_care_subsidy",
-    "query": "How can I apply for financial assistance with child care costs in Hamilton?",
-    "relevant_chunk_ids": [746, 744]
+    "id": "water_bill_payment_options",
+    "query": "What payment options and payment arrangements are available for Hamilton utility bills?",
+    "relevant_source_document_ids": [17]
+  },
+  {
+    "id": "water_rates",
+    "query": "How are residential water charges calculated in Hamilton?",
+    "relevant_source_document_ids": [18]
+  },
+  {
+    "id": "stormwater_fee",
+    "query": "When will Hamilton introduce the stormwater fee, and how will it be calculated?",
+    "relevant_source_document_ids": [19]
+  },
+  {
+    "id": "accessible_transit_eligibility",
+    "query": "Who qualifies for Hamilton Accessible Transportation Services?",
+    "relevant_source_document_ids": [36, 37]
+  },
+  {
+    "id": "accessible_transit_application",
+    "query": "How do I apply for accessible transportation and what services are available to eligible passengers?",
+    "relevant_source_document_ids": [37, 38]
+  },
+  {
+    "id": "darts_pickup_rules",
+    "query": "How does DARTS pickup work, and how early or late can the vehicle arrive?",
+    "relevant_source_document_ids": [38]
+  },
+  {
+    "id": "hsr_fare_payment",
+    "query": "What payment methods can I use to pay for a Hamilton bus ride?",
+    "relevant_source_document_ids": [39, 41]
+  },
+  {
+    "id": "presto_transfers",
+    "query": "How long do I have to transfer between buses using PRESTO?",
+    "relevant_source_document_ids": [42]
+  },
+  {
+    "id": "fare_assist",
+    "query": "Who is eligible for the HSR Fare Assist discount, and how much can they save?",
+    "relevant_source_document_ids": [39, 40]
   },
   {
     "id": "beach_water_quality",
-    "query": "How does Hamilton monitor beach water quality and determine whether swimming is safe?",
-    "relevant_chunk_ids": [265, 266]
+    "query": "How often does Hamilton test beach water, and when should people avoid swimming?",
+    "relevant_source_document_ids": [44]
   },
   {
     "id": "recreation_memberships",
-    "query": "What recreation memberships and admission options are available at Hamilton facilities?",
-    "relevant_chunk_ids": [315]
+    "query": "What admission and membership options are available at Hamilton recreation facilities?",
+    "relevant_source_document_ids": [51]
+  },
+  {
+    "id": "recreation_registration",
+    "query": "How do I create an account and register for City of Hamilton recreation programs online?",
+    "relevant_source_document_ids": [52]
+  },
+  {
+    "id": "recreation_assistance",
+    "query": "How can a low-income household apply for financial assistance with recreation programs?",
+    "relevant_source_document_ids": [53]
+  },
+  {
+    "id": "subsidized_housing_application",
+    "query": "How do I apply for subsidized or rent-geared-to-income housing in Hamilton?",
+    "relevant_source_document_ids": [69, 75]
+  },
+  {
+    "id": "social_housing_waitlist",
+    "query": "What does Access to Housing do, and does it provide housing directly to applicants?",
+    "relevant_source_document_ids": [68, 69, 75]
+  },
+  {
+    "id": "pet_adoption_process",
+    "query": "How can I adopt a dog or cat from Hamilton Animal Services?",
+    "relevant_source_document_ids": [79, 80]
+  },
+  {
+    "id": "pet_adoption_fees",
+    "query": "How much does it cost to adopt a dog or cat, and what is included in the adoption fee?",
+    "relevant_source_document_ids": [80]
+  },
+  {
+    "id": "building_permit_requirements",
+    "query": "What types of residential construction projects require a building permit in Hamilton?",
+    "relevant_source_document_ids": [98, 102]
+  },
+  {
+    "id": "building_permit_application",
+    "query": "How do I submit a residential building permit application, and what information or documents may be required?",
+    "relevant_source_document_ids": [98, 102]
+  },
+  {
+    "id": "building_permit_review",
+    "query": "What happens after I submit a building permit application, and what stages are involved in the review?",
+    "relevant_source_document_ids": [104]
+  },
+  {
+    "id": "building_permit_fees",
+    "query": "How are residential building permit fees calculated in Hamilton?",
+    "relevant_source_document_ids": [103]
+  },
+  {
+    "id": "property_tax_payment",
+    "query": "What payment methods and pre-authorized payment plans are available for Hamilton property taxes?",
+    "relevant_source_document_ids": [120, 122]
+  },
+  {
+    "id": "property_tax_due_dates",
+    "query": "When are Hamilton property tax instalments due, and what penalties apply to late payments?",
+    "relevant_source_document_ids": [120, 123]
   }
 ]

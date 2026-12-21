@@ -739,3 +739,194 @@ LangChain remains a useful experimental alternative for vector-store integration
 The experiment was completed without modifying the production retrieval pipeline or production database.
 
 **Final status: PASSED.**
+
+
+
+# Source Retrieval Baseline Evaluation
+
+**Project:** The Hammer – Hamilton City Assistant  
+**Evaluation date:** December 21, 2026  
+**Evaluation type:** Pre-implementation retrieval benchmark  
+**Status:** Completed  
+**Dataset:** 30 manually curated evaluation questions
+
+## 1. Objective
+
+This evaluation establishes a measurable baseline for the existing retrieval architecture before implementing heading-based hierarchical chunking and parent-child retrieval.
+
+The purpose is to determine how effectively the current system retrieves relevant City of Hamilton source documents and establish a reference point for comparing the proposed improvements.
+
+The benchmark was executed against the existing indexed source documents without modifying production documents, chunks, or embeddings.
+
+## 2. Existing Retrieval Architecture
+
+The current implementation uses a hybrid retrieval approach consisting of:
+
+- **Semantic search:** OpenAI `text-embedding-3-small` embeddings.
+- **Keyword search:** PostgreSQL full-text search.
+- **Hybrid ranking:** Reciprocal Rank Fusion (RRF) to combine semantic and keyword search results.
+- **Candidate limit:** 20 candidates per retrieval strategy.
+- **Evaluation unit:** Unique source documents rather than individual chunks.
+
+The system retrieves candidate chunks from both search strategies, combines their rankings using RRF, and evaluates the resulting unique source-document ranking.
+
+## 3. Evaluation Dataset
+
+The benchmark contains 30 manually curated questions covering different City of Hamilton services and information categories.
+
+Topics include:
+
+- Garbage and recycling collection
+- Bulk item collection
+- Water billing and utility rates
+- Public transit and accessible transportation
+- Recreation programs and financial assistance
+- Beach water quality
+- Housing services
+- Animal adoption
+- Building permits
+- Property taxes
+
+Each question has one or more manually assigned relevant source-document IDs.
+
+Using source-document IDs instead of chunk IDs allows the evaluation to remain consistent when the chunking strategy changes.
+
+## 4. Evaluation Configuration
+
+| Parameter | Value |
+|---|---|
+| Evaluation questions | 30 |
+| Embedding model | text-embedding-3-small |
+| Embedding dimensions | 1,536 |
+| Candidate limit | 20 |
+| Primary evaluation cutoff | Top 5 |
+| Secondary evaluation cutoff | Top 20 |
+| Ranking method | Reciprocal Rank Fusion |
+| Evaluation unit | Unique source documents |
+| Database account | hamilton_runtime |
+| Database access | Read-only |
+
+The benchmark generated 30 query embeddings and performed retrieval against the existing indexed data.
+
+Database permissions were checked before execution. The runtime account returned `False` for INSERT, UPDATE and DELETE permissions on the relevant production tables.
+
+No document ingestion, chunk modification, embedding generation for stored documents, or database writes were performed.
+
+## 5. Results
+
+### Overall retrieval performance
+
+| Metric | Result |
+|---|---:|
+| Hit Rate@5 | 1.000 (100%) |
+| Precision@5 | 0.280 (28%) |
+| Recall@5 | 1.000 (100%) |
+| Recall@20 | 1.000 (100%) |
+| Mean Reciprocal Rank@5 | 0.872 |
+| nDCG@5 | 0.904 |
+| Average retrieval latency | 1,212.7 ms |
+| Median retrieval latency | 1,092.6 ms |
+
+### Metric interpretation
+
+**Hit Rate@5 – 100%**
+
+Every evaluation question retrieved at least one relevant source document within the first five results.
+
+**Recall@5 – 100%**
+
+All manually labelled relevant source documents were retrieved within the top five results for every evaluation question.
+
+**Recall@20 – 100%**
+
+All labelled relevant source documents were also present within the top twenty results.
+
+**Precision@5 – 28%**
+
+On average, 1.4 of the five retrieved unique source documents were relevant. This indicates that the system retrieves the required information consistently but also returns additional potentially irrelevant documents.
+
+**Mean Reciprocal Rank@5 – 0.872**
+
+Relevant documents generally appear near the top of the ranking, indicating strong ranking performance.
+
+**nDCG@5 – 0.904**
+
+The ranking quality is strong when considering both relevance and the position of retrieved documents.
+
+**Average latency – 1,212.7 ms**
+
+The average retrieval latency was approximately 1.21 seconds per question. This represents retrieval performance under the conditions of this benchmark, not complete end-to-end chatbot response time.
+
+## 6. Key Findings
+
+The existing hybrid retrieval implementation demonstrates strong performance across the 30-question evaluation dataset.
+
+Three findings stand out:
+
+1. **Strong retrieval coverage:** The system retrieved all manually labelled relevant source documents within the top five results.
+2. **Effective ranking:** MRR@5 of 0.872 and nDCG@5 of 0.904 indicate that relevant documents generally receive high ranking positions.
+3. **Opportunity for improved precision:** Precision@5 of 28% suggests that additional refinement could reduce the number of irrelevant documents included in the retrieval results.
+
+The results suggest that combining semantic and keyword search through Reciprocal Rank Fusion is an effective approach for the current collection of City of Hamilton documents.
+
+## 7. Limitations
+
+These results should be interpreted within the scope of the evaluation dataset.
+
+- The benchmark contains only 30 questions and does not cover every City of Hamilton service or information category.
+- Relevance labels are manually assigned and may not include every potentially relevant source document.
+- Evaluation measures source-document retrieval, not the quality or factual accuracy of generated answers.
+- The results do not independently establish performance on complex questions involving multiple sections, tables, bylaws or cross-references.
+- Latency measurements are specific to the execution environment and should not be treated as a production service-level guarantee.
+
+A larger and more diverse evaluation dataset would be required to establish broader performance confidence.
+
+## 8. Implications for the Proposed Architecture
+
+The baseline provides a strong starting point for evaluating heading-based hierarchical chunking and parent-child retrieval.
+
+The proposed implementation aims to improve the structure and contextual relevance of retrieved information, particularly for:
+
+- Long webpages with multiple sections.
+- Questions involving conditions, exceptions and related subsections.
+- Tables and structured information.
+- Bylaws and documents with numbered sections.
+- Preserving sufficient surrounding context for answer generation.
+
+The existing retrieval implementation will remain the comparison baseline.
+
+The same 30 questions, relevance labels, embedding model and evaluation metrics will be used after implementation to ensure a consistent comparison.
+
+The experiment will also assess whether any retrieval improvements justify the additional architectural complexity.
+
+## 9. Conclusion
+
+The existing hybrid retrieval system achieved 100% Hit Rate@5 and 100% Recall@5 across the 30-question benchmark, with an MRR@5 of 0.872 and nDCG@5 of 0.904.
+
+These results indicate that the current retrieval architecture is already performing well on the selected evaluation dataset.
+
+Hierarchical chunking and parent-child retrieval should therefore be treated as an evidence-based optimization rather than a replacement for a failing retrieval system.
+
+The next evaluation will determine whether the proposed architecture provides measurable improvements in retrieval quality, context preservation and overall system performance.
+
+---
+
+## 10. Benchmark Artifact
+
+**Baseline results file:**
+
+`artifacts/evaluation/source_retrieval_baseline_20261221T222751Z.json`
+
+**Benchmark implementation:**
+
+`src/hamilton_assistant/retrieval/source_benchmark.py`
+
+**Evaluation dataset:**
+
+`config/evaluation/retrieval_evaluation_cases.json`
+
+**Benchmark tests:**
+
+`tests/retrieval/test_source_benchmark.py`
+
+**Final status:** Baseline successfully established. Ready for comparison against the hierarchical parent-child retrieval implementation.

@@ -11,6 +11,12 @@ from hamilton_assistant.ingestion.batch import (
 )
 from hamilton_assistant.ingestion.orchestrator import IngestionResult
 
+from hamilton_assistant.ingestion.batch import (
+    load_enabled_source_entries,
+    load_enabled_sources,
+    load_url_allowlist,
+    run_batch,
+)
 
 def write_inventory(path: Path, sources: list[dict]) -> Path:
     inventory = {
@@ -369,4 +375,74 @@ def test_run_batch_rejects_negative_delay(
         run_batch(
             inventory_path=inventory_path,
             delay_seconds=-1,
+        )
+
+def test_load_url_allowlist_validates_urls(tmp_path: Path) -> None:
+    urls_file = tmp_path / "urls.json"
+    urls = [
+        "https://www.hamilton.ca/page-one",
+        "https://www.hamilton.ca/page-two",
+    ]
+    urls_file.write_text(json.dumps(urls), encoding="utf-8")
+
+    assert load_url_allowlist(urls_file) == set(urls)
+
+
+def test_load_url_allowlist_rejects_duplicates(tmp_path: Path) -> None:
+    url = "https://www.hamilton.ca/page-one"
+    urls_file = tmp_path / "urls.json"
+    urls_file.write_text(json.dumps([url, url]), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Duplicate URL"):
+        load_url_allowlist(urls_file)
+
+
+def test_run_batch_processes_only_allowlisted_urls(tmp_path: Path) -> None:
+    urls = [
+        "https://www.hamilton.ca/page-one",
+        "https://www.hamilton.ca/page-two",
+        "https://www.hamilton.ca/page-three",
+    ]
+    selected_urls = [urls[0], urls[2]]
+
+    inventory_path = write_inventory(
+        tmp_path / "sources.json",
+        [make_source(url) for url in urls],
+    )
+    urls_file = tmp_path / "urls.json"
+    urls_file.write_text(json.dumps(selected_urls), encoding="utf-8")
+
+    service = FakeIngestionService()
+
+    summary = run_batch(
+        inventory_path=inventory_path,
+        service=service,
+        delay_seconds=0,
+        urls_file=urls_file,
+    )
+
+    assert service.calls == selected_urls
+    assert summary.successful_count == 2
+    assert summary.failed_count == 0
+
+
+def test_run_batch_rejects_urls_not_in_enabled_inventory(
+    tmp_path: Path,
+) -> None:
+    inventory_url = "https://www.hamilton.ca/page-one"
+    unapproved_url = "https://www.hamilton.ca/page-two"
+
+    inventory_path = write_inventory(
+        tmp_path / "sources.json",
+        [make_source(inventory_url)],
+    )
+    urls_file = tmp_path / "urls.json"
+    urls_file.write_text(json.dumps([unapproved_url]), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="not enabled in the inventory"):
+        run_batch(
+            inventory_path=inventory_path,
+            service=FakeIngestionService(),
+            delay_seconds=0,
+            urls_file=urls_file,
         )

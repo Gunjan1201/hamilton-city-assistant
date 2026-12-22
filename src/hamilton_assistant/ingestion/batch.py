@@ -39,6 +39,39 @@ class BatchSummary:
         return len(self.failures)
 
 
+def load_url_allowlist(urls_file: Path) -> set[str]:
+    """Load and validate a JSON array of approved City URLs."""
+
+    if not urls_file.is_file():
+        raise FileNotFoundError(f"URL allowlist not found: {urls_file}")
+
+    try:
+        urls: Any = json.loads(urls_file.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ValueError("URL allowlist contains invalid JSON.") from exc
+
+    if not isinstance(urls, list):
+        raise TypeError("URL allowlist must contain a JSON list.")
+
+    validated_urls: set[str] = set()
+
+    for index, url in enumerate(urls):
+        if not isinstance(url, str):
+            raise TypeError(f"URL allowlist entry {index + 1} must be a string.")
+
+        validated_url = validate_city_url(url)
+
+        if validated_url in validated_urls:
+            raise ValueError(f"Duplicate URL in allowlist: {validated_url}")
+
+        validated_urls.add(validated_url)
+
+    if not validated_urls:
+        raise ValueError("URL allowlist cannot be empty.")
+
+    return validated_urls
+
+
 def load_enabled_source_entries(
     inventory_path: Path,
     category: str | None = None,
@@ -161,6 +194,7 @@ def run_batch(
     delay_seconds: float = 1.0,
     sleeper: Callable[[float], None] = time.sleep,
     category: str | None = None,
+    urls_file: Path | None = None,
 ) -> BatchSummary:
     """Ingest enabled inventory sources with their metadata."""
 
@@ -171,6 +205,24 @@ def run_batch(
         inventory_path,
         category=category,
     )
+
+    if urls_file is not None:
+        allowed_urls = load_url_allowlist(urls_file)
+        inventory_urls = {source.url for source in sources}
+
+        unmatched_urls = allowed_urls - inventory_urls
+
+        if unmatched_urls:
+            examples = sorted(unmatched_urls)[:5]
+            raise ValueError(
+                f"{len(unmatched_urls)} allowlist URL(s) are not enabled "
+                f"in the inventory. Examples: {examples}"
+            )
+
+        sources = [
+            source for source in sources
+            if source.url in allowed_urls
+        ]
 
     ingestion_service = service or DocumentIngestionService()
 
@@ -209,6 +261,11 @@ def main() -> None:
         "--category",
         help="Only ingest enabled sources belonging to this category.",
     )
+    parser.add_argument(
+        "--urls-file",
+        type=Path,
+        help="JSON file containing the exact URLs to ingest.",
+    )
     args = parser.parse_args()
 
     project_root = Path(__file__).resolve().parents[3]
@@ -217,11 +274,13 @@ def main() -> None:
     print("Hamilton City Assistant - Batch Ingestion")
     print(f"Inventory: {inventory_path}")
     print(f"Category: {args.category or 'ALL ENABLED SOURCES'}")
+    print(f"URL allowlist: {args.urls_file or 'NONE'}")
     print("Starting ingestion...\n")
 
     summary = run_batch(
         inventory_path=inventory_path,
         category=args.category,
+        urls_file=args.urls_file,
     )
 
     print("\nIngestion Results")

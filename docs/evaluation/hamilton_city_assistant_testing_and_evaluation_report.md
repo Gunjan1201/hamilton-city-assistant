@@ -930,3 +930,277 @@ The next evaluation will determine whether the proposed architecture provides me
 `tests/retrieval/test_source_benchmark.py`
 
 **Final status:** Baseline successfully established. Ready for comparison against the hierarchical parent-child retrieval implementation.
+
+# Hamilton City Assistant
+## Flat Chunk Retrieval vs. Hierarchical Parent-Child Retrieval
+
+**Evaluation date:** December 21–22, 2026  
+**Benchmark size:** 30 questions  
+**Embedding model:** `text-embedding-3-small`  
+**Embedding dimensions:** 1,536  
+**Candidate limit:** 20  
+**Retrieval strategy:** Hybrid semantic and keyword search using Reciprocal Rank Fusion (RRF)
+
+---
+
+## 1. Executive summary
+
+We evaluated the existing flat-chunk retrieval system against the new heading-based hierarchical retrieval system using the same 30 benchmark questions and relevance labels.
+
+The hierarchical approach successfully retrieves relevant information, but the evaluation does not demonstrate a clear overall improvement in retrieval quality.
+
+Both approaches achieved:
+- 100% Hit Rate@5.
+- 100% Recall@5.
+- 100% Recall@20.
+- 0.280 Precision@5.
+
+Hierarchical retrieval produced a small improvement in Mean Reciprocal Rank (MRR), but its nDCG score was slightly lower. This means the first relevant result appeared marginally earlier on average, while the overall ordering of relevant results was marginally worse.
+
+**Conclusion:** Hierarchical retrieval is a promising alternative that provides more structured, heading-aware context. However, the current results do not justify replacing the existing retrieval system in production.
+
+---
+
+## 2. Evaluation methodology
+
+The evaluation followed the agreed process:
+
+1. Establish a baseline using the existing flat-chunk retrieval implementation.
+2. Create a fixed benchmark of 30 questions with relevance labels.
+3. Implement heading-based parent-child chunking.
+4. Generate embeddings for the child chunks.
+5. Run the same 30 questions against hierarchical retrieval.
+6. Compare the results using the same retrieval metrics.
+
+The hierarchical implementation was tested against a separate local Docker PostgreSQL database. The baseline was evaluated against the existing deployed database.
+
+The benchmark used source-document relevance labels, rather than requiring an exact matching chunk. This allowed both approaches to be evaluated on whether they retrieved the correct City of Hamilton source documents.
+
+No production database migrations, ingestion, or deployment were performed as part of this implementation and evaluation.
+
+---
+
+## 3. Aggregate results
+
+| Metric | Flat baseline | Hierarchical | Difference |
+|---|---:|---:|---:|
+| Hit Rate@5 | 1.000 | 1.000 | No change |
+| Precision@5 | 0.280 | 0.280 | No change |
+| Recall@5 | 1.000 | 1.000 | No change |
+| Recall@20 | 1.000 | 1.000 | No change |
+| MRR@5 | 0.872 | 0.883 | +0.011 |
+| nDCG@5 | 0.904 | 0.895 | -0.009 |
+| Average unique sources | 8.07 | 6.90 | -1.17 |
+
+### Interpretation
+
+**Hit Rate@5 and Recall@5**
+
+Both systems found at least one relevant source document within their first five results for all 30 questions. Hierarchical retrieval did not improve this already perfect baseline result.
+
+**Precision@5**
+
+Both systems returned an average of 1.4 relevant documents among their first five results, based on the benchmark labels. There was no improvement.
+
+**MRR@5**
+
+Hierarchical retrieval improved from 0.872 to 0.883. This indicates a small improvement in the average position of the first relevant result.
+
+**nDCG@5**
+
+The score decreased from 0.904 to 0.895. This indicates that, despite the MRR improvement, the overall ordering of relevant results within the first five positions was slightly worse.
+
+**Average unique sources**
+
+Hierarchical retrieval returned approximately 6.90 unique sources per question, compared with 8.07 for flat retrieval. This suggests that parent-child retrieval produced a more concentrated set of source results.
+
+A smaller result set is not automatically better. Its usefulness depends on whether the omitted sources contain additional information needed to answer the question.
+
+---
+
+## 4. First relevant result analysis
+
+The first relevant source appeared at these positions:
+
+| First relevant position | Flat baseline | Hierarchical |
+|---|---:|---:|
+| Position 1 | 23 questions | 24 questions |
+| Position 2 | 5 questions | 3 questions |
+| Position 3 | 2 questions | 3 questions |
+
+Across the 30 questions:
+
+- 5 questions improved.
+- 21 questions remained unchanged.
+- 4 questions regressed.
+
+Hierarchical retrieval moved the first relevant source to position one for five questions:
+
+- Garbage curb placement
+- Waste collection schedule
+- Water rates
+- Subsidized housing application
+- Property tax due dates
+
+However, four questions experienced a regression:
+
+- Water billing transition: position 1 to 2
+- Recreation assistance: position 1 to 2
+- Social housing waitlist: position 1 to 2
+- Building permit requirements: position 1 to 3
+
+The building permit requirements question deserves particular attention because the relevant source moved down two positions.
+
+---
+
+## 5. Detailed regression analysis
+
+### 5.1 Building permit requirements
+
+This was the clearest regression.
+
+**Flat baseline ranking:**
+1. Residential Building & Renovation
+2. Building Permit Application Requirements
+3. Building Permit Fees
+4. Porches and Decks
+5. Building Inspections
+
+**Hierarchical ranking:**
+1. Building Permit Fees
+2. Building Inspections
+3. Building Permit Application Requirements
+4. Cycling Infrastructure
+5. Residential Building & Renovation
+
+The specific source containing the application requirements fell from position two to position three. The broader Residential Building & Renovation source fell from position one to position five.
+
+This suggests that the new child-level matching and ranking may be favouring related building information over the specific section needed to answer the question.
+
+### 5.2 Recreation assistance
+
+The baseline ranked Recreation Assistance Program first.
+
+Hierarchical retrieval ranked HUB Billing & Payment Options first and moved Recreation Assistance Program to second.
+
+This is another case where a related but less directly relevant source outranked the intended source.
+
+### 5.3 Social housing waitlist
+
+The relevant Application Process source moved from first to third.
+
+Hierarchical retrieval ranked Housing Allowances and Social Housing ahead of it.
+
+The result suggests that the retrieval system may be matching broad housing-related language without sufficiently prioritizing the specific application-process section.
+
+### 5.4 Water billing transition
+
+Hamilton Utilities Billing moved from first to second, behind Water Rates.
+
+Both sources are relevant to the broader topic, but the ordering changed in a way that may be less useful for a question about a billing transition.
+
+---
+
+## 6. nDCG analysis
+
+Across the benchmark:
+
+- 6 questions improved.
+- 9 questions regressed.
+- 15 questions remained unchanged.
+
+The overall nDCG score decreased by approximately 0.009.
+
+This is important because it shows that the hierarchical approach did not consistently improve the ordering of all relevant results, even though it slightly improved the first relevant result position on average.
+
+The results indicate that heading-aware retrieval can improve some queries while introducing ranking regressions on others.
+
+---
+
+## 7. Latency observations
+
+| Measurement | Flat baseline | Hierarchical |
+|---|---:|---:|
+| Average latency | 1,212.7 ms | 474.8 ms |
+| Median latency | 1,092.6 ms | 464.3 ms |
+
+These measurements should **not** be treated as a valid performance comparison.
+
+The baseline used the deployed database, while hierarchical retrieval used the local Docker database. Differences in database location, network latency, and execution environment make the measurements incomparable.
+
+A controlled latency evaluation would require both retrieval approaches to run against equivalent local infrastructure, with repeated queries and consistent measurement conditions.
+
+---
+
+## 8. Cost observations
+
+Both evaluations used the same embedding model and benchmark questions.
+
+The estimated embedding cost for the 30 benchmark queries was approximately **$0.00000914 USD**.
+
+The hierarchical child-embedding generation processed:
+
+- 2,169 child chunks
+- 171,707 estimated embedding tokens
+- 22 embedding batches
+- Approximately $0.00343 USD in estimated embedding cost
+
+These are embedding costs only. They do not represent the full operating cost of the assistant.
+
+---
+
+## 9. Limitations
+
+The results should be interpreted with the following limitations:
+
+1. **Small benchmark:** 30 questions provide a useful initial comparison but are not enough to establish performance across every City of Hamilton service.
+2. **Source-level relevance:** The benchmark labels identify relevant documents, not every relevant section within those documents.
+3. **Different database environments:** The latency measurements are not directly comparable.
+4. **Ranking sensitivity:** A change in the ordering of related sources can affect MRR and nDCG even when both systems retrieve the correct source.
+5. **No answer-quality evaluation:** This benchmark evaluates retrieval, not the accuracy, completeness, or citation quality of generated answers.
+6. **No production validation:** The hierarchical implementation has not been deployed or evaluated under production traffic.
+
+---
+
+## 10. Recommendations
+
+Based on the current evidence:
+
+**1. Keep the existing flat retrieval as the production approach.**
+
+It already achieves perfect Hit Rate@5 and Recall@5 on this benchmark. The hierarchical approach has not demonstrated a meaningful aggregate retrieval improvement.
+
+**2. Keep hierarchical retrieval as an experimental feature.**
+
+The implementation provides useful heading-aware parent context and is worth continuing to develop.
+
+**3. Investigate the four ranking regressions.**
+
+Start with building permit requirements, recreation assistance, social housing waitlist, and water billing transition.
+
+Inspect the child chunks that matched each query, their semantic and keyword rankings, the RRF scores, and the parent sections returned after expansion.
+
+**4. Improve the benchmark over time.**
+
+Add more questions, particularly those involving specific application steps, eligibility requirements, fees, deadlines, and related City services.
+
+**5. Evaluate answer quality before making a production decision.**
+
+Retrieval metrics alone cannot establish whether hierarchical context helps the assistant produce better answers. A later evaluation should compare generated answers for factual accuracy, completeness, source grounding, and citation quality.
+
+---
+
+## 11. Final conclusion
+
+The hierarchical parent-child retrieval implementation is technically successful and passed its local validation and benchmark execution.
+
+However, the measured retrieval quality is broadly comparable to the existing flat-chunk implementation:
+
+- No change in Hit Rate@5, Precision@5, or Recall.
+- A small MRR improvement.
+- A small nDCG regression.
+- Mixed question-level results.
+
+The next step should be targeted ranking diagnosis, not production deployment.
+
+**Final recommendation: retain both implementations, keep flat retrieval as the production baseline, and improve hierarchical ranking before considering a replacement.**

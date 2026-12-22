@@ -1,0 +1,368 @@
+{
+  "generated_at": "2026-12-22T01:13:55.837201+00:00",
+  "stage": "answer_generation",
+  "generation_complete": true,
+  "model": "gpt-6-luna",
+  "max_output_tokens_per_answer": 500,
+  "expected_answer_count": 8,
+  "preparation_file": "E:\\Projects\\hamilton-city-assistant\\artifacts\\evaluation\\answer_comparison_preparation_20261222T011008Z.json",
+  "results": [
+    {
+      "case_id": "building_permit_requirements",
+      "query": "What types of residential construction projects require a building permit in Hamilton?",
+      "method": "flat",
+      "generated_at": "2026-12-22T01:13:58.981221+00:00",
+      "started_at": "2026-12-22T01:13:55.838379+00:00",
+      "answer": "Hamilton lists these residential projects as requiring a building permit:\n\n- **Detached accessory buildings** (such as a garage, shed or gazebo) if they are larger than 15 m², have a second storey, or contain plumbing.\n- **Attached porches or decks**, or porches or decks used with an on-ground or above-ground swimming pool.\n- **A pool enclosure** (the required fence around a swimming pool). Installing the pool itself does not require a building permit.\n- **A tent or group of tents** with a combined area exceeding 60 m².\n\nA fence generally does not require a building permit unless it is for a swimming pool or replaces an existing pool enclosure. Requirements can depend on the type and size of the project, so contact the City’s Building Division if you’re unsure whether your project needs a permit.\n\nSources:\n[S1]",
+      "available_citations": [
+        {
+          "label": "S2",
+          "title": "Building Permit Application Requirements",
+          "url": "https://www.hamilton.ca/build-invest-grow/construction-renovation/residential-building-renovation/building-permit",
+          "category": "construction_permits"
+        },
+        {
+          "label": "S3",
+          "title": "Building Permit Fees",
+          "url": "https://www.hamilton.ca/build-invest-grow/construction-renovation/residential-building-renovation/building-permit-fees",
+          "category": "construction_permits"
+        },
+        {
+          "label": "S1",
+          "title": "Residential Building & Renovation",
+          "url": "https://www.hamilton.ca/build-invest-grow/construction-renovation/residential-building-renovation",
+          "category": "construction_permits"
+        }
+      ],
+      "selected_citations": [
+        {
+          "label": "S1",
+          "title": "Residential Building & Renovation",
+          "url": "https://www.hamilton.ca/build-invest-grow/construction-renovation/residential-building-renovation",
+          "category": "construction_permits"
+        }
+      ],
+      "usage": {
+        "model": "gpt-6-luna",
+        "input_tokens": 1593,
+        "output_tokens": 381,
+        "estimated_cost_usd": "0.00034980000000000005"
+      },
+      "usage_reported": true
+    },
+    {
+      "case_id": "building_permit_requirements",
+      "query": "What types of residential construction projects require a building permit in Hamilton?",
+      "method": "hierarchical",
+      "generated_at": "2026-12-22T01:14:01.656863+00:00",
+      "started_at": "2026-12-22T01:13:58.986954+00:00",
+      "answer": "The City information provided here does not list which specific residential projects require a building permit, so I can’t verify a project-by-project list. It does say that a building permit authorizes construction according to approved drawings and specifications and that applications are reviewed for compliance with applicable requirements.\n\nFor the specific requirements, consult Hamilton’s [Building Permit Application Requirements](https://www.hamilton.ca/build-invest-grow/construction-renovation/residential-building-renovation/building-permit) page.\n\nSources:\n[S3]",
+      "available_citations": [
+        {
+          "label": "S1",
+          "title": "Building Permit Fees",
+          "url": "https://www.hamilton.ca/build-invest-grow/construction-renovation/residential-building-renovation/building-permit-fees",
+          "category": "construction_permits"
+        },
+        {
+          "label": "S3",
+          "title": "Building Permit Application Requirements",
+          "url": "https://www.hamilton.ca/build-invest-grow/construction-renovation/residential-building-renovation/building-permit",
+          "category": "construction_permits"
+        },
+        {
+          "label": "S2",
+          "title": "Building Inspections",
+          "url": "https://www.hamilton.ca/build-invest-grow/construction-renovation/residential-building-renovation/building-inspections",
+          "category": "construction_permits"
+        }
+      ],
+      "selected_citations": [
+        {
+          "label": "S3",
+          "title": "Building Permit Application Requirements",
+          "url": "https://www.hamilton.ca/build-invest-grow/construction-renovation/residential-building-renovation/building-permit",
+          "category": "construction_permits"
+        }
+      ],
+      "usage": {
+        "model": "gpt-6-luna",
+        "input_tokens": 4300,
+        "output_tokens": 321,
+        "estimated_cost_usd": "0.0005905"
+      },
+      "usage_reported": true
+    },
+    {
+      "case_id": "recreation_assistance",
+      "query": "How can a low-income household apply for financial assistance with recreation programs?",
+      "method": "flat",
+      "generated_at": "2026-12-22T01:14:04.035858+00:00",
+      "started_at": "2026-12-22T01:14:01.659149+00:00",
+      "answer": "The City’s Recreation Assistance Program (RAP) helps Hamilton residents living with a low income take part in organized sports and recreation programs.\n\nTo apply, complete the online RAP application form. List everyone living in your household, make sure each person aged 18 or older initials the form, and provide proof of your household’s net income and home address.\n\nYou can submit the application by email, in person at a City recreation centre or arena, or by mail to: Recreation Assistance Program, Lister Block Building, P.O. Box 2040, Hamilton, ON L8P 4Y5. The email address is not visible in the information provided here. For more information, call 905-546-2424 ext. 4569.\n\nSources:\n[S1]",
+      "available_citations": [
+        {
+          "label": "S2",
+          "title": "How to Register",
+          "url": "https://www.hamilton.ca/things-do/recreation/customer-service/how-register",
+          "category": "recreation"
+        },
+        {
+          "label": "S1",
+          "title": "Recreation Assistance Program",
+          "url": "https://www.hamilton.ca/things-do/recreation/customer-service/recreation-assistance-program",
+          "category": "recreation"
+        }
+      ],
+      "selected_citations": [
+        {
+          "label": "S1",
+          "title": "Recreation Assistance Program",
+          "url": "https://www.hamilton.ca/things-do/recreation/customer-service/recreation-assistance-program",
+          "category": "recreation"
+        }
+      ],
+      "usage": {
+        "model": "gpt-6-luna",
+        "input_tokens": 1574,
+        "output_tokens": 288,
+        "estimated_cost_usd": "0.0003014"
+      },
+      "usage_reported": true
+    },
+    {
+      "case_id": "recreation_assistance",
+      "query": "How can a low-income household apply for financial assistance with recreation programs?",
+      "method": "hierarchical",
+      "generated_at": "2026-12-22T01:14:05.683397+00:00",
+      "started_at": "2026-12-22T01:14:04.036917+00:00",
+      "answer": "Hamilton residents living with a low income can apply for the Recreation Assistance Program. Complete the application form, list everyone living in your household, and make sure everyone aged 18 or older initials it. Include proof of your family’s net income and proof of your home address. The program helps eligible residents participate in organized sports and recreation programs.\n\nThe City information provided doesn’t specify where to submit the application or how to obtain the form.\n\nSources:\n[S2]",
+      "available_citations": [
+        {
+          "label": "S4",
+          "title": "Lead Water Service Replacement",
+          "url": "https://www.hamilton.ca/home-neighbourhood/home-property/home-water-services/lead-water-service-replacement",
+          "category": "home_property"
+        },
+        {
+          "label": "S3",
+          "title": "HSR Fare Assist",
+          "url": "https://www.hamilton.ca/home-neighbourhood/hsr/fares/hsr-fare-assist",
+          "category": "transit"
+        },
+        {
+          "label": "S2",
+          "title": "Recreation Assistance Program",
+          "url": "https://www.hamilton.ca/things-do/recreation/customer-service/recreation-assistance-program",
+          "category": "recreation"
+        },
+        {
+          "label": "S1",
+          "title": "HUB Billing & Payment Options",
+          "url": "https://www.hamilton.ca/home-neighbourhood/home-property/home-water-services/hamilton-utilities-billing/hub-billing-payment",
+          "category": "water_wastewater"
+        }
+      ],
+      "selected_citations": [
+        {
+          "label": "S2",
+          "title": "Recreation Assistance Program",
+          "url": "https://www.hamilton.ca/things-do/recreation/customer-service/recreation-assistance-program",
+          "category": "recreation"
+        }
+      ],
+      "usage": {
+        "model": "gpt-6-luna",
+        "input_tokens": 3777,
+        "output_tokens": 162,
+        "estimated_cost_usd": "0.00045870000000000004"
+      },
+      "usage_reported": true
+    },
+    {
+      "case_id": "social_housing_waitlist",
+      "query": "What does Access to Housing do, and does it provide housing directly to applicants?",
+      "method": "flat",
+      "generated_at": "2026-12-22T01:14:06.788143+00:00",
+      "started_at": "2026-12-22T01:14:05.685504+00:00",
+      "answer": "Access to Housing (ATH) helps people apply for subsidized housing and maintains Hamilton’s central waiting list for social housing providers. It is not a landlord and does not provide housing directly to applicants.\n\nSources:\n[S4]",
+      "available_citations": [
+        {
+          "label": "S4",
+          "title": "Social Housing",
+          "url": "https://www.hamilton.ca/people-programs/housing-shelter/housing-services/social-housing",
+          "category": "housing"
+        },
+        {
+          "label": "S3",
+          "title": "Housing Allowances",
+          "url": "https://www.hamilton.ca/people-programs/housing-shelter/housing-supports/housing-allowances",
+          "category": "housing"
+        },
+        {
+          "label": "S2",
+          "title": "Housing Services",
+          "url": "https://www.hamilton.ca/people-programs/housing-shelter/housing-services",
+          "category": "housing"
+        },
+        {
+          "label": "S1",
+          "title": "Application Process",
+          "url": "https://www.hamilton.ca/people-programs/cityhousing-hamilton/applicants/application-process",
+          "category": "cityhousing"
+        }
+      ],
+      "selected_citations": [
+        {
+          "label": "S4",
+          "title": "Social Housing",
+          "url": "https://www.hamilton.ca/people-programs/housing-shelter/housing-services/social-housing",
+          "category": "housing"
+        }
+      ],
+      "usage": {
+        "model": "gpt-6-luna",
+        "input_tokens": 1588,
+        "output_tokens": 107,
+        "estimated_cost_usd": "0.0002123"
+      },
+      "usage_reported": true
+    },
+    {
+      "case_id": "social_housing_waitlist",
+      "query": "What does Access to Housing do, and does it provide housing directly to applicants?",
+      "method": "hierarchical",
+      "generated_at": "2026-12-22T01:14:08.042171+00:00",
+      "started_at": "2026-12-22T01:14:06.790273+00:00",
+      "answer": "Access to Housing (ATH) helps with subsidized-housing applications and maintains Hamilton’s central waiting list. It processes completed applications and adds eligible applicants to the list.\n\nATH is not a landlord and does not provide housing directly. A non-profit housing provider contacts an applicant when it is ready to make an offer.\n\nSources:\n[S2]\n[S3]",
+      "available_citations": [
+        {
+          "label": "S2",
+          "title": "Social Housing",
+          "url": "https://www.hamilton.ca/people-programs/housing-shelter/housing-services/social-housing",
+          "category": "housing"
+        },
+        {
+          "label": "S3",
+          "title": "Application Process",
+          "url": "https://www.hamilton.ca/people-programs/cityhousing-hamilton/applicants/application-process",
+          "category": "cityhousing"
+        },
+        {
+          "label": "S1",
+          "title": "Housing Allowances",
+          "url": "https://www.hamilton.ca/people-programs/housing-shelter/housing-supports/housing-allowances",
+          "category": "housing"
+        }
+      ],
+      "selected_citations": [
+        {
+          "label": "S2",
+          "title": "Social Housing",
+          "url": "https://www.hamilton.ca/people-programs/housing-shelter/housing-services/social-housing",
+          "category": "housing"
+        },
+        {
+          "label": "S3",
+          "title": "Application Process",
+          "url": "https://www.hamilton.ca/people-programs/cityhousing-hamilton/applicants/application-process",
+          "category": "cityhousing"
+        }
+      ],
+      "usage": {
+        "model": "gpt-6-luna",
+        "input_tokens": 2395,
+        "output_tokens": 133,
+        "estimated_cost_usd": "0.000306"
+      },
+      "usage_reported": true
+    },
+    {
+      "case_id": "water_billing_transition",
+      "query": "Who sends Hamilton water bills now, and how can I contact the billing department?",
+      "method": "flat",
+      "generated_at": "2026-12-22T01:14:09.145175+00:00",
+      "started_at": "2026-12-22T01:14:08.044785+00:00",
+      "answer": "Hamilton water bills are now sent directly by the City of Hamilton through Hamilton Utilities Billing (HUB).\n\nFor billing questions, contact Hamilton Utilities Billing Customer Service at **905-546-8630**.\n\nSources:\n[S1]",
+      "available_citations": [
+        {
+          "label": "S3",
+          "title": "Water Rates",
+          "url": "https://www.hamilton.ca/home-neighbourhood/home-property/home-water-services/water-rates",
+          "category": "water_wastewater"
+        },
+        {
+          "label": "S1",
+          "title": "Hamilton Utilities Billing",
+          "url": "https://www.hamilton.ca/home-neighbourhood/home-property/home-water-services/hamilton-utilities-billing",
+          "category": "water_wastewater"
+        },
+        {
+          "label": "S2",
+          "title": "HUB Billing & Payment Options",
+          "url": "https://www.hamilton.ca/home-neighbourhood/home-property/home-water-services/hamilton-utilities-billing/hub-billing-payment",
+          "category": "water_wastewater"
+        }
+      ],
+      "selected_citations": [
+        {
+          "label": "S1",
+          "title": "Hamilton Utilities Billing",
+          "url": "https://www.hamilton.ca/home-neighbourhood/home-property/home-water-services/hamilton-utilities-billing",
+          "category": "water_wastewater"
+        }
+      ],
+      "usage": {
+        "model": "gpt-6-luna",
+        "input_tokens": 1696,
+        "output_tokens": 95,
+        "estimated_cost_usd": "0.00021710000000000002"
+      },
+      "usage_reported": true
+    },
+    {
+      "case_id": "water_billing_transition",
+      "query": "Who sends Hamilton water bills now, and how can I contact the billing department?",
+      "method": "hierarchical",
+      "generated_at": "2026-12-22T01:14:10.556313+00:00",
+      "started_at": "2026-12-22T01:14:09.146935+00:00",
+      "answer": "Hamilton water and wastewater bills are now sent by the City of Hamilton through Hamilton Utilities Billing (HUB).\n\nFor billing questions, call **905-546-8630** or email **[email protected]**. The City says HUB billing inquiries are handled by phone or email, not at City offices or Municipal Service Centres.\n\nSources:\n[S2]",
+      "available_citations": [
+        {
+          "label": "S2",
+          "title": "Hamilton Utilities Billing",
+          "url": "https://www.hamilton.ca/home-neighbourhood/home-property/home-water-services/hamilton-utilities-billing",
+          "category": "water_wastewater"
+        },
+        {
+          "label": "S3",
+          "title": "HUB Billing & Payment Options",
+          "url": "https://www.hamilton.ca/home-neighbourhood/home-property/home-water-services/hamilton-utilities-billing/hub-billing-payment",
+          "category": "water_wastewater"
+        }
+      ],
+      "selected_citations": [
+        {
+          "label": "S2",
+          "title": "Hamilton Utilities Billing",
+          "url": "https://www.hamilton.ca/home-neighbourhood/home-property/home-water-services/hamilton-utilities-billing",
+          "category": "water_wastewater"
+        }
+      ],
+      "usage": {
+        "model": "gpt-6-luna",
+        "input_tokens": 3471,
+        "output_tokens": 158,
+        "estimated_cost_usd": "0.0004261"
+      },
+      "usage_reported": true
+    }
+  ],
+  "failures": [],
+  "actual_usage": {
+    "input_tokens": 20394,
+    "output_tokens": 1645,
+    "estimated_cost_usd": "0.00286190000000000011"
+  },
+  "completed_at": "2026-12-22T01:14:10.558946+00:00"
+}

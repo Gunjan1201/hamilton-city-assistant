@@ -1,3 +1,4 @@
+
 from __future__ import annotations
 
 from hamilton_assistant.db.connection import get_connection
@@ -22,6 +23,7 @@ class HierarchicalParentRepository:
         child_ids: list[int],
     ) -> dict[int, RetrievedParentSection]:
         """Return parent sections associated with the supplied child IDs."""
+
         if not isinstance(child_ids, list):
             raise TypeError("child_ids must be a list")
 
@@ -47,7 +49,7 @@ class HierarchicalParentRepository:
                 parent.heading_path,
                 parent.content,
                 parent.metadata,
-                documents.url,
+                documents.source_url,
                 documents.title,
                 documents.source_metadata->>'category' AS category
             FROM document_child_chunks AS children

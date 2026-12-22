@@ -7,16 +7,11 @@ import pytest
 from hamilton_assistant.ingestion.batch import (
     load_enabled_source_entries,
     load_enabled_sources,
+    load_url_allowlist,
     run_batch,
 )
 from hamilton_assistant.ingestion.orchestrator import IngestionResult
 
-from hamilton_assistant.ingestion.batch import (
-    load_enabled_source_entries,
-    load_enabled_sources,
-    load_url_allowlist,
-    run_batch,
-)
 
 def write_inventory(path: Path, sources: list[dict]) -> Path:
     inventory = {

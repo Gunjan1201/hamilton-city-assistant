@@ -19,7 +19,7 @@ from hamilton_assistant.retrieval.evaluation import (
     RetrievalEvaluator,
     RetrievalMetrics,
 )
-from hamilton_assistant.retrieval.models import RetrievalFilters
+from hamilton_assistant.retrieval.models import HybridRankedChunk, RetrievalFilters
 from hamilton_assistant.retrieval.retrieval_service import RetrievalService
 
 DEFAULT_DATASET_PATH = Path("config/evaluation/retrieval_evaluation_cases.json")
@@ -58,6 +58,39 @@ class BenchmarkComparison:
     filtered_evaluations: list[tuple[str, RetrievalMetrics]]
     filtered_summary: RetrievalEvaluationSummary
 
+
+def print_retrieval_results(
+    case: BenchmarkCase,
+    results: Sequence[HybridRankedChunk],
+) -> None:
+    """Print retrieved chunks and indicate ground-truth relevance."""
+
+    relevant_ids = case.relevant_chunk_ids
+
+    print(f"\n{case.case_id}")
+    print("-" * len(case.case_id))
+
+    if not results:
+        print("No results retrieved.")
+        return
+
+    for result in sorted(results, key=lambda item: item.rank):
+        chunk = result.chunk
+        relevance = (
+            "RELEVANT"
+            if chunk.chunk_id in relevant_ids
+            else "NOT RELEVANT"
+        )
+
+        print(
+            f"Rank: {result.rank} | "
+            f"Chunk ID: {chunk.chunk_id} | "
+            f"{relevance}"
+        )
+        print(f"Title: {chunk.title}")
+        print(f"Category: {chunk.category}")
+        print(f"Chunk index: {chunk.chunk_index}")
+        print(f"Source URL: {chunk.source_url}")
 
 def load_cases(path: Path) -> list[BenchmarkCase]:
     """Load and validate benchmark cases from a JSON file."""
@@ -159,6 +192,7 @@ def run_comparison(
     embedding_provider: OpenAIEmbeddingProvider,
     evaluator: RetrievalEvaluator,
     k: int = DEFAULT_K,
+    show_results: bool = False,
 ) -> BenchmarkComparison:
     """Compare unfiltered and category-filtered retrieval using shared embeddings."""
 
@@ -201,6 +235,13 @@ def run_comparison(
             limit=k,
             filters=RetrievalFilters(categories=categories),
         )
+
+        if show_results:
+            print("\nBASELINE RESULTS")
+            print_retrieval_results(case, baseline_results)
+
+            print("\nMETADATA-FILTERED RESULTS")
+            print_retrieval_results(case, filtered_results)
 
         baseline_metrics = evaluator.evaluate_query(
             results=baseline_results,
@@ -267,6 +308,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--compare-filters",
         action="store_true",
         help="Compare unfiltered and category-filtered retrieval.",
+    )
+
+    parser.add_argument(
+        "--show-results",
+        action="store_true",
+        help="Display retrieved chunks and their ground-truth relevance.",
     )
 
     return parser
@@ -370,6 +417,7 @@ def main() -> None:
             embedding_provider=provider,
             evaluator=evaluator,
             k=args.k,
+            show_results=args.show_results,
         )
 
         print("\nIndividual query comparison")

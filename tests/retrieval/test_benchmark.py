@@ -10,11 +10,16 @@ from hamilton_assistant.retrieval.evaluation import (
     RetrievalEvaluator,
     RetrievalMetrics,
 )
-from hamilton_assistant.retrieval.models import RetrievalFilters
+from hamilton_assistant.retrieval.models import (
+    HybridRankedChunk,
+    RetrievalFilters,
+    RetrievedChunk,
+)
 from hamilton_assistant.retrieval.retrieval_benchmark import (
     CATEGORY_FILTERS,
     BenchmarkCase,
     load_cases,
+    print_retrieval_results,
     run_benchmark,
     run_comparison,
 )
@@ -427,3 +432,71 @@ def test_run_comparison_rejects_non_embedding_result() -> None:
             embedding_provider=provider,
             evaluator=Mock(),
         )
+
+def test_print_retrieval_results_displays_chunk_details_and_relevance(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    case = BenchmarkCase(
+        case_id="garbage_collection",
+        query="When is garbage collected?",
+        relevant_chunk_ids=frozenset({101}),
+    )
+
+    relevant_chunk = RetrievedChunk(
+        chunk_id=101,
+        source_document_id=10,
+        chunk_index=0,
+        content="Garbage collection schedule information.",
+        source_url="https://www.hamilton.ca/garbage",
+        title="Waste Collection Schedule",
+        category="waste_recycling",
+    )
+
+    irrelevant_chunk = RetrievedChunk(
+        chunk_id=102,
+        source_document_id=10,
+        chunk_index=1,
+        content="Other waste information.",
+        source_url="https://www.hamilton.ca/garbage",
+        title="Waste Collection Schedule",
+        category="waste_recycling",
+    )
+
+    results = [
+        HybridRankedChunk(
+            chunk=irrelevant_chunk,
+            rank=2,
+            score=0.02,
+        ),
+        HybridRankedChunk(
+            chunk=relevant_chunk,
+            rank=1,
+            score=0.03,
+        ),
+    ]
+
+    print_retrieval_results(case, results)
+
+    output = capsys.readouterr().out
+
+    assert "garbage_collection" in output
+    assert "Chunk ID: 101" in output
+    assert "RELEVANT" in output
+    assert "Chunk ID: 102" in output
+    assert "NOT RELEVANT" in output
+    assert "Waste Collection Schedule" in output
+    assert "waste_recycling" in output
+    assert "https://www.hamilton.ca/garbage" in output
+
+def test_print_retrieval_results_handles_empty_results(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    case = BenchmarkCase(
+        case_id="garbage_collection",
+        query="When is garbage collected?",
+        relevant_chunk_ids=frozenset({101}),
+    )
+
+    print_retrieval_results(case, [])
+
+    assert "No results retrieved." in capsys.readouterr().out

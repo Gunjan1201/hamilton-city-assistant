@@ -69,3 +69,41 @@ def test_empty_content_has_valid_hash():
 def test_non_string_content_raises_type_error():
     with pytest.raises(TypeError):
         normalize_content(None)  # type: ignore[arg-type]
+
+
+def test_preserves_markdown_heading_boundaries():
+    content = (
+        "# Garbage & Recycling\n"
+        "Introduction text.\n"
+        "## Find your collection schedule\n"
+        "Check your collection day.\n"
+    )
+
+    assert normalize_content(content) == (
+        "# Garbage & Recycling\n\n"
+        "Introduction text.\n\n"
+        "## Find your collection schedule\n\n"
+        "Check your collection day."
+    )
+
+
+def test_preserves_nested_heading_levels():
+    content = (
+        "# Garbage\n"
+        "## Trash Tags\n"
+        "### Ordering more trash tags\n"
+        "Visit the City website."
+    )
+
+    assert normalize_content(content) == (
+        "# Garbage\n\n"
+        "## Trash Tags\n\n"
+        "### Ordering more trash tags\n\n"
+        "Visit the City website."
+    )
+
+
+def test_collapses_ordinary_line_breaks_between_text():
+    assert normalize_content(
+        "First line of text.\nSecond line of text."
+    ) == "First line of text. Second line of text."

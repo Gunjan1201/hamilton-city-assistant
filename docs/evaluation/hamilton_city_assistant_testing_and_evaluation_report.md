@@ -739,3 +739,478 @@ LangChain remains a useful experimental alternative for vector-store integration
 The experiment was completed without modifying the production retrieval pipeline or production database.
 
 **Final status: PASSED.**
+
+Official City of Hamilton website
+
+120 configured sources
+
+Ingestion pipeline
+
+Fetcher → Extractor → Storage → Chunker → Embeddings
+
+PostgreSQL + pgvector
+
+Documents, chunks, embeddings, keyword indexes
+
+Retrieval
+
+Semantic search + keyword search + hybrid ranking + metadata filtering
+
+Answer generation
+
+Context construction → Prompt registry → LLM → Citations
+
+FastAPI application
+
+Chat, streaming, persistence, quotas
+
+
+# Hamilton City Assistant: Expanded Knowledge Base and Ingestion Report
+
+**Report date:** December 22, 2026  
+**Project:** Hamilton City Assistant (The Hammer)  
+**Source scope:** Official City of Hamilton website (`hamilton.ca`)
+
+## 1. Executive Summary
+
+The Hamilton City Assistant knowledge base was significantly expanded through a controlled sitemap-based source discovery and ingestion process.
+
+The original source inventory contained 835 URLs. An additional 693 URLs were reviewed, approved, categorized, and added to the ingestion configuration.
+
+The resulting inventory contains **1,528 configured sources**, of which **1,514 were successfully ingested and are active**.
+
+All 13,464 document chunks now have corresponding vector embeddings generated using OpenAI's `text-embedding-3-small` model.
+
+The expanded knowledge base covers 25 municipal service categories, providing broader coverage of City information, including planning, public health, transportation, government, recreation, housing, business, and community services.
+
+## 2. Source Discovery and Ingestion
+
+| Metric | Result |
+|---|---:|
+| Original source inventory | 835 |
+| Newly reviewed and approved sources | 693 |
+| Total configured source URLs | 1,528 |
+| Successfully ingested original sources | 832 |
+| Successfully ingested new sources | 682 |
+| Total active documents | **1,514** |
+| Total unsuccessful sources | 14 |
+| Active source categories | 25 |
+
+### Ingestion breakdown
+
+**Original inventory**
+- 835 sources were configured.
+- 832 were successfully ingested.
+- 3 failed because of HTTP request timeouts.
+
+**Expanded inventory**
+- 693 additional sources were approved.
+- 682 were successfully ingested.
+- 11 failed with HTTP 403 Forbidden responses.
+
+The unsuccessful sources were not retried. This avoided unnecessary repeated requests to pages that were inaccessible during ingestion.
+
+The ingestion process used the existing application ingestion pipeline rather than introducing a separate crawler or ingestion implementation.
+
+## 3. Source Discovery Methodology
+
+The expansion followed a controlled discovery process:
+
+1. Retrieved the official City of Hamilton sitemap.
+2. Identified 5,119 unique sitemap URLs across three sitemap pages.
+3. Compared the sitemap inventory against the existing 835 configured sources.
+4. Identified 4,284 URLs not present in the original inventory.
+5. Excluded 3,535 URLs that were outside the intended scope.
+6. Reviewed the remaining 749 candidates.
+7. Approved 693 additional sources and excluded 56.
+8. Assigned categories and metadata before adding the approved sources to the existing configuration.
+
+The project continued to prioritize official City of Hamilton website content. Broad crawling and unrelated third-party sources were not introduced.
+
+## 4. Knowledge Base Category Distribution
+
+The active knowledge base contains 1,514 documents distributed across 25 categories.
+
+| Category | Documents | Chunks |
+|---|---:|---:|
+| Planning | 186 | 1,495 |
+| Public health | 159 | 1,421 |
+| Getting around | 130 | 691 |
+| City government | 126 | 2,233 |
+| Recreation | 94 | 913 |
+| Business | 87 | 691 |
+| Parks | 67 | 296 |
+| Home and property | 64 | 500 |
+| Water and wastewater | 62 | 506 |
+| Housing | 57 | 485 |
+| Emergency services | 46 | 300 |
+| Environment | 45 | 568 |
+| Events | 40 | 139 |
+| Arts and culture | 39 | 421 |
+| Transit | 38 | 336 |
+| CityHousing | 35 | 241 |
+| Waste and recycling | 35 | 183 |
+| Animals and pets | 33 | 194 |
+| Construction permits | 29 | 357 |
+| Community services | 28 | 213 |
+| Property taxes | 28 | 257 |
+| Early years | 26 | 349 |
+| Financial supports | 26 | 469 |
+| Cemetery services | 23 | 141 |
+| Accessibility and inclusion | 11 | 65 |
+| **Total** | **1,514** | **13,464** |
+
+Category information is maintained in the `source_metadata` JSONB field of the `source_documents` table.
+
+The distribution demonstrates that the knowledge base extends beyond the original core service areas into broader municipal information.
+
+## 5. Document Processing and Vector Embeddings
+
+The ingestion pipeline converts source documents into smaller document chunks suitable for retrieval.
+
+| Metric | Result |
+|---|---:|
+| Active source documents | 1,514 |
+| Total document chunks | 13,464 |
+| Total vector embeddings | 13,464 |
+| Missing embeddings | **0** |
+| Embedding model | `text-embedding-3-small` |
+| Embedding dimensions | 1,536 |
+
+### Embedding generation results
+
+The original knowledge base already contained 6,579 embeddings.
+
+After the expanded ingestion, 6,885 additional chunks required embeddings.
+
+The embedding generation process completed successfully.
+
+| Metric | Result |
+|---|---:|
+| Newly processed chunks | 6,885 |
+| Batches processed | 689 |
+| Tokens processed | 1,029,119 |
+| Estimated actual API cost | $0.02058238 USD |
+
+A final database verification confirmed:
+
+- 13,464 total document chunks.
+- 13,464 total embeddings.
+- Zero chunks missing embeddings.
+
+This confirms that the expanded knowledge base is fully embedded and ready for retrieval evaluation.
+
+## 6. Database and Retrieval Infrastructure
+
+The project continues to use its existing PostgreSQL database with the pgvector extension.
+
+The database includes:
+
+- `source_documents` for source document content and metadata.
+- `document_chunks` for processed document segments.
+- `document_chunk_embeddings` for vector representations.
+
+The embedding model produces 1,536-dimensional vectors.
+
+The existing retrieval architecture supports semantic search, keyword search, and Reciprocal Rank Fusion (RRF) to combine results.
+
+The existing tenant isolation and database access controls remain part of the application architecture.
+
+No separate vector database or parallel ingestion system was introduced.
+
+## 7. Ingestion Failures and Limitations
+
+A total of 14 configured URLs did not result in active documents.
+
+| Failure type | Count | Handling |
+|---|---:|---|
+| HTTP request timeouts | 3 | Not retried |
+| HTTP 403 Forbidden | 11 | Not retried |
+| **Total** | **14** | |
+
+The 403 responses indicate that the affected pages were inaccessible to the ingestion process at the time of collection.
+
+These failures were retained as known limitations rather than attempting to bypass access restrictions.
+
+The 1,514 active documents represent the successfully ingested portion of the configured inventory.
+
+## 8. Cost and Resource Considerations
+
+The expanded embedding operation processed more than one million tokens.
+
+Despite the increase in knowledge base size, the reported embedding API cost was approximately **$0.021 USD**.
+
+This demonstrates that the expanded corpus can be embedded at relatively low API cost using the selected embedding model.
+
+The project continues to use a controlled ingestion and embedding workflow to avoid unnecessary API usage.
+
+## 9. Current Project Status
+
+| Component | Status |
+|---|---|
+| Official sitemap discovery | Completed |
+| Existing source inventory preservation | Completed |
+| Additional source review | Completed |
+| Category assignment | Completed |
+| Expanded source configuration | Completed |
+| Expanded document ingestion | Completed |
+| Failed-source review | Completed |
+| Document chunking | Completed |
+| Embedding generation | Completed |
+| Embedding completeness verification | Completed |
+| Category distribution verification | Completed |
+| Expanded-corpus retrieval evaluation | Pending |
+| Generated-answer evaluation against expanded corpus | Pending |
+
+## 10. Next Steps
+
+The next development phase will focus on validating retrieval quality against the expanded knowledge base.
+
+Planned work:
+
+1. Review and expand the retrieval evaluation dataset to cover the newly introduced categories.
+2. Run retrieval benchmarks against the 1,514-document knowledge base.
+3. Compare semantic-only, keyword-only, and hybrid retrieval performance.
+4. Evaluate retrieval quality across both large and small categories.
+5. Review generated answers for grounding, citation accuracy, completeness, and appropriate abstention.
+6. Document performance changes compared with the earlier 120-document and 832-document evaluation baselines.
+
+The primary objective is to ensure that increasing the knowledge base size improves the assistant's ability to find relevant City information without reducing answer quality or citation reliability.
+
+---
+
+**Overall result:** The Hamilton City Assistant has expanded from its original 835-source inventory to 1,514 successfully ingested active documents, organized into 25 categories, with 13,464 fully embedded document chunks. The knowledge base expansion and embedding phase are complete. Retrieval and answer-quality evaluation against the expanded corpus are the next priorities.
+
+
+# Flat Chunking vs. Parent-Child Chunking: Comparative Evaluation Report
+
+**Experiment date:** December 21–22, 2026  
+**Project:** Hamilton City Assistant  
+**Experiment scope:** Retrieval and answer-context comparison  
+**Embedding model:** `text-embedding-3-small`  
+**Generation model:** `gpt-6-luna`
+
+## 1. Objective
+
+The objective was to compare two document chunking and retrieval strategies for the Hamilton City Assistant.
+
+The experiment investigated whether parent-child chunking could improve the quality and completeness of retrieved context compared with conventional flat chunking.
+
+The comparison focused on:
+
+- Retrieval of relevant information.
+- Amount of supporting evidence retained.
+- Preservation of document structure and context.
+- Quality of context supplied to the answer-generation model.
+- Potential impact on answer completeness and citation quality.
+
+The existing flat chunking implementation was retained as the baseline. Parent-child chunking was implemented as an alternative for controlled experimentation, rather than immediately replacing the existing approach.
+
+## 2. Chunking Strategies
+
+### 2.1 Flat chunking
+
+Flat chunking divides document text into smaller, relatively uniform chunks.
+
+Each chunk is independently embedded and stored. During retrieval, the system searches these chunks and directly supplies the selected results to the answer-generation model.
+
+**Characteristics:**
+- Each chunk is independently searchable.
+- Retrieval and answer context use the same chunk.
+- Simple implementation and retrieval pipeline.
+- Smaller text segments can provide focused evidence.
+- Context may be fragmented when relevant information spans multiple chunks.
+
+### 2.2 Parent-child chunking
+
+Parent-child chunking introduces a two-level document structure.
+
+The original document is first divided into larger, heading-based parent sections. Each parent section is then divided into smaller child chunks.
+
+The child chunks are used for retrieval, while their associated parent sections preserve the broader document context.
+
+**Characteristics:**
+- Parent sections retain the document's heading hierarchy.
+- Smaller child chunks provide focused retrieval.
+- Parent-child relationships preserve surrounding context.
+- Retrieval can identify a relevant passage while retaining its larger section.
+- Requires additional processing and parent-child relationship management.
+
+## 3. Implementation Details
+
+The parent-child implementation reused the existing flat chunking boundary logic rather than introducing an unrelated chunking algorithm.
+
+| Parameter | Configuration |
+|---|---|
+| Parent creation | Heading-based sections |
+| Child chunking | Existing `chunk_text()` implementation |
+| Child maximum size | 500 characters |
+| Child overlap | 75 characters |
+| Child indexing | Sequential within each parent |
+| Child offsets | Relative to parent section |
+| Heading hierarchy | Retained through parent sections |
+| Embedding text | Child text, without duplicating parent headings |
+
+The original flat chunking implementation remained unchanged.
+
+This helped maintain a controlled comparison between the two strategies.
+
+## 4. Parent-Child Dataset Preparation
+
+The initial hierarchical extraction was performed on 120 Hamilton HTML documents.
+
+| Metric | Result |
+|---|---:|
+| HTML documents processed | 120 |
+| Parent sections created | 493 |
+| Child chunks created | 2,025 |
+| Failed documents | 0 |
+| Empty sections | 0 |
+| Average child length | 378.6 characters |
+| Median child length | 411 characters |
+| Maximum child length | 500 characters |
+| Average children per parent | 4.11 |
+| Maximum children under one parent | 101 |
+
+The extraction completed without failed documents or empty parent sections.
+
+### Short-child validation
+
+The validation identified 77 child chunks shorter than 100 characters.
+
+Examples included:
+- HTML entities such as `&nbsp;`.
+- Phone numbers and email addresses.
+- Short contact information.
+- Navigation text such as View map in new window.
+- Repeated event notices such as Happy Holidays: What's Open & Closed.
+
+These findings were recorded as data-quality observations. Short chunks are not automatically invalid because some may contain useful standalone information, such as contact details.
+
+## 5. Retrieval Comparison
+
+A controlled retrieval comparison was prepared using four evaluation cases.
+
+| Evaluation case | Flat context | Parent-child context |
+|---|---:|---:|
+| Building permit requirements | 5 | 4 |
+| Recreation assistance | 5 | 4 |
+| Social housing waitlist | 5 | 5 |
+| Water billing transition | 5 | 4 |
+| **Total included evidence** | **20** | **17** |
+
+The retrieval limit was five results per question.
+
+### Retrieval observations
+
+**Flat chunking**
+- Retrieved and included five chunks for every evaluation case.
+- Supplied 20 chunks across the four questions.
+- Consistently filled the available retrieval slots.
+
+**Parent-child chunking**
+- Retrieved five child results per question.
+- Included four parent-child evidence sections in three cases.
+- Included five evidence sections for the social housing waitlist case.
+- Supplied 17 included evidence sections across the four questions.
+
+Parent-child retrieval therefore retained fewer evidence sections in three of the four cases.
+
+This does not automatically mean its evidence was less useful. A larger parent section can contain more surrounding information than an individual flat chunk. The number of retrieved sections alone cannot establish which strategy provides better answer quality.
+
+## 6. Controlled Answer-Generation Experiment
+
+An additional answer-generation comparison was prepared to evaluate whether the different retrieval contexts affected generated answers.
+
+The experiment covered four questions, with both strategies evaluated for each question.
+
+| Parameter | Configuration |
+|---|---|
+| Evaluation questions | 4 |
+| Strategies | Flat and parent-child |
+| Planned generations | 8 |
+| Generation model | `gpt-6-luna` |
+| Embedding model | `text-embedding-3-small` |
+| Maximum output tokens | 500 per generation |
+| Context and prompt settings | Same for both strategies |
+| Citation logic | Same for both strategies |
+| Query embeddings | Shared between strategies |
+
+The four questions were:
+
+1. Building permit requirements.
+2. Recreation assistance.
+3. Social housing waitlist.
+4. Water billing transition.
+
+The preparation stage used four shared query embeddings, consuming 59 embedding tokens.
+
+### Preparation cost estimate
+
+| Metric | Estimate |
+|---|---:|
+| Generation input tokens | 14,490 |
+| Maximum output tokens | 4,000 |
+| Estimated total cost | $0.003449 USD |
+
+The preparation artifact was saved as:
+
+`artifacts\evaluation\answer_comparison_preparation_20261222T011008Z.json`
+
+These figures are preparation estimates, not actual generation usage or final API costs.
+
+## 7. Evaluation Considerations
+
+A fair comparison should not rely exclusively on the number of retrieved chunks.
+
+The following dimensions are important:
+
+| Evaluation dimension | What it measures |
+|---|---|
+| Retrieval relevance | Whether retrieved evidence supports the question |
+| Context completeness | Whether enough supporting information is retained |
+| Groundedness | Whether generated claims are supported by retrieved evidence |
+| Citation validity | Whether citations point to relevant supporting sources |
+| Answer completeness | Whether the answer addresses the important parts of the question |
+| Context efficiency | How much useful information is supplied within the context budget |
+| Latency and cost | The operational impact of each strategy |
+
+The answer-generation comparison should use identical prompts, model settings, context budgets, and citation rules. This ensures that differences are attributable primarily to the retrieval and chunking strategy.
+
+## 8. Findings and Limitations
+
+### Findings supported by the experiment
+
+1. Both strategies were able to retrieve evidence for all four evaluation questions.
+2. Flat chunking consistently included five evidence chunks per question.
+3. Parent-child retrieval included fewer evidence sections in three of the four cases.
+4. Parent-child extraction preserved heading-based document structure.
+5. The hierarchical dataset was successfully generated from 120 HTML documents without extraction failures.
+6. The experiment used the same query embeddings and retrieval limit to support a controlled comparison.
+
+### Limitations
+
+- The evaluation covered only four questions.
+- The initial hierarchical extraction used 120 documents, not the later expanded 1,514-document corpus.
+- A higher number of included chunks does not necessarily indicate better evidence quality.
+- Short child chunks require continued quality review.
+- The retrieval comparison alone cannot establish which strategy produces better answers.
+- Final conclusions about answer quality require the actual generated-answer evaluation results.
+
+## 9. Overall Conclusion
+
+The experiment established a working parent-child chunking implementation and a controlled comparison against the existing flat chunking baseline.
+
+Flat chunking provided more included evidence sections in the four initial test cases. Parent-child chunking introduced a useful hierarchical structure that retains the relationship between focused passages and their larger document sections.
+
+Neither strategy should be declared the overall winner based only on the initial retrieval counts.
+
+The final architectural decision should be based on groundedness, answer completeness, citation accuracy, context efficiency, latency, and cost.
+
+For the Hamilton City Assistant, the existing flat implementation remains the baseline, while parent-child retrieval provides an alternative whose benefits must be demonstrated through answer-quality evaluation.
+
+**Important reporting note:** The actual outputs, token usage, latency, and cost of the eight live answer generations are not included in the experiment records available for this report. They should be added from the completed generation results before publishing a definitive answer-quality winner.
+
+---
+
+**Experiment takeaway:** Parent-child chunking successfully introduced hierarchical document context, while flat chunking retained more individual evidence sections in the initial retrieval test. The comparison established the technical foundation for evaluating whether that additional hierarchy translates into better answers.

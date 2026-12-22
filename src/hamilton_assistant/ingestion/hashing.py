@@ -1,13 +1,17 @@
-import hashlib
+﻿import hashlib
 import re
+
+HEADING_PATTERN = re.compile(r"^#{1,6}\s+")
 
 
 def normalize_content(content: str) -> str:
     """
-    Normalize extracted webpage text for consistent comparison.
+    Normalize extracted webpage text while preserving Markdown headings.
 
     - Normalize line endings.
-    - Collapse spaces, tabs, and single line breaks into spaces.
+    - Collapse spaces and tabs.
+    - Convert ordinary single line breaks into spaces.
+    - Preserve Markdown heading boundaries.
     - Preserve paragraph boundaries.
     - Remove excessive blank lines.
     """
@@ -16,18 +20,37 @@ def normalize_content(content: str) -> str:
 
     content = content.replace("\r\n", "\n").replace("\r", "\n")
 
-    # Normalize each line.
-    lines = [re.sub(r"[ \t]+", " ", line).strip() for line in content.split("\n")]
+    lines = [
+        re.sub(r"[ \t]+", " ", line).strip()
+        for line in content.split("\n")
+    ]
 
-    # Preserve paragraph boundaries (two or more line breaks).
-    normalized = "\n".join(lines)
-    normalized = re.sub(r"\n{2,}", "\n\n", normalized)
+    normalized_lines: list[str] = []
 
-    # Convert single line breaks into spaces.
-    normalized = re.sub(r"(?<!\n)\n(?!\n)", " ", normalized)
+    for line in lines:
+        if not line:
+            if normalized_lines and normalized_lines[-1] != "":
+                normalized_lines.append("")
+            continue
 
-    # Collapse repeated spaces created by line-break replacement.
-    normalized = re.sub(r" {2,}", " ", normalized)
+        if HEADING_PATTERN.match(line):
+            if normalized_lines and normalized_lines[-1] != "":
+                normalized_lines.append("")
+
+            normalized_lines.append(line)
+            normalized_lines.append("")
+            continue
+
+        if normalized_lines and normalized_lines[-1] == "":
+            normalized_lines.append(line)
+        elif normalized_lines:
+            normalized_lines[-1] = (
+                f"{normalized_lines[-1]} {line}"
+            )
+        else:
+            normalized_lines.append(line)
+
+    normalized = "\n".join(normalized_lines)
 
     return normalized.strip()
 

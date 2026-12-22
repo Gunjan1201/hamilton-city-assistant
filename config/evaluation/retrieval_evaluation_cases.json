@@ -1,52 +1,52 @@
-﻿[
+[
   {
     "id": "garbage_collection",
     "query": "When should I put my garbage and recycling at the curb, and how can I find my collection schedule?",
-    "relevant_chunk_ids": [29, 13]
+    "relevant_chunk_ids": [17, 18]
   },
   {
     "id": "water_billing",
     "query": "How do I pay my Hamilton water bill and get help with billing?",
-    "relevant_chunk_ids": [49, 53, 62, 63, 66]
+    "relevant_chunk_ids": [45, 46, 47, 49, 50, 51, 52]
   },
   {
     "id": "property_taxes",
     "query": "What payment options are available for Hamilton property taxes?",
-    "relevant_chunk_ids": [708, 721, 722]
+    "relevant_chunk_ids": [706, 707, 708, 709, 710, 711]
   },
   {
     "id": "accessible_transit",
-    "query": "How do I qualify and register for Hamilton Accessible Transit?",
-    "relevant_chunk_ids": [205, 206]
+    "query": "How do I qualify for Hamilton Accessible Transportation Services (ATS), and where can I find information about registration?",
+    "relevant_chunk_ids": [193, 194]
   },
   {
     "id": "building_permits",
     "query": "How do I apply for a residential building permit, what is the review process, and what fees apply?",
-    "relevant_chunk_ids": [537, 623, 612]
+    "relevant_chunk_ids": [569, 570, 587, 588, 591, 600, 601, 602, 603, 604, 611, 612, 613]
   },
   {
     "id": "affordable_housing",
     "query": "How can I apply for subsidized or rent-geared-to-income housing in Hamilton?",
-    "relevant_chunk_ids": [424, 425, 441, 443, 445]
+    "relevant_chunk_ids": [430, 431, 432, 433, 434, 435]
   },
   {
     "id": "pet_adoption",
     "query": "How can I adopt a dog or cat from Hamilton Animal Services?",
-    "relevant_chunk_ids": [461, 462]
+    "relevant_chunk_ids": [448, 450, 451]
   },
   {
     "id": "child_care_subsidy",
     "query": "How can I apply for financial assistance with child care costs in Hamilton?",
-    "relevant_chunk_ids": [746, 744]
+    "relevant_chunk_ids": [734, 746, 747, 748, 749, 750, 752, 753]
   },
   {
     "id": "beach_water_quality",
     "query": "How does Hamilton monitor beach water quality and determine whether swimming is safe?",
-    "relevant_chunk_ids": [265, 266]
+    "relevant_chunk_ids": [253, 254, 255, 256, 257]
   },
   {
     "id": "recreation_memberships",
     "query": "What recreation memberships and admission options are available at Hamilton facilities?",
-    "relevant_chunk_ids": [315]
+    "relevant_chunk_ids": [303, 304, 305, 307, 308]
   }
 ]

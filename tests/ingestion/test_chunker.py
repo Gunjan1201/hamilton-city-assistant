@@ -129,3 +129,74 @@ def test_non_string_content_raises_error():
 def test_default_settings_are_reasonable():
     assert DEFAULT_CHUNK_SIZE == 1200
     assert DEFAULT_CHUNK_OVERLAP == 150
+
+
+def test_heading_context_is_preserved_across_long_chunks():
+    content = (
+        "# Waste Collection\n\n"
+        "## Garbage\n\n"
+        + ("Garbage collection schedules and requirements. " * 30)
+    )
+
+    chunks = chunk_text(content, max_chars=160, overlap=20)
+
+    assert len(chunks) > 1
+    assert all(len(chunk.content) <= 160 for chunk in chunks)
+
+    for chunk in chunks:
+        assert "# Waste Collection" in chunk.content
+        assert "## Garbage" in chunk.content
+
+
+def test_heading_sections_are_kept_separate():
+    content = (
+        "# Waste Collection\n\n"
+        "## Garbage\n\n"
+        "Garbage collection happens weekly.\n\n"
+        "## Recycling\n\n"
+        "Recycling collection happens every two weeks."
+    )
+
+    chunks = chunk_text(content, max_chars=200, overlap=20)
+
+    garbage_chunks = [
+        chunk for chunk in chunks
+        if "Garbage collection happens weekly." in chunk.content
+    ]
+    recycling_chunks = [
+        chunk for chunk in chunks
+        if "Recycling collection happens every two weeks." in chunk.content
+    ]
+
+    assert len(garbage_chunks) == 1
+    assert len(recycling_chunks) == 1
+
+    assert "## Garbage" in garbage_chunks[0].content
+    assert "## Recycling" not in garbage_chunks[0].content
+
+    assert "## Recycling" in recycling_chunks[0].content
+    assert "## Garbage" not in recycling_chunks[0].content
+
+
+def test_heading_aware_chunk_offsets_reference_original_document():
+    content = (
+        "# City Services\n\n"
+        "## Water\n\n"
+        "Water rates depend on household usage."
+    )
+
+    chunks = chunk_text(content)
+
+    assert len(chunks) == 1
+
+    chunk = chunks[0]
+    expected_start = content.index("Water rates")
+    expected_end = expected_start + len(
+        "Water rates depend on household usage."
+    )
+
+    assert chunk.start_char == expected_start
+    assert chunk.end_char == expected_end
+    assert content[chunk.start_char:chunk.end_char] == (
+        "Water rates depend on household usage."
+    )

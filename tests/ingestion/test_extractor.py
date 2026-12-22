@@ -248,3 +248,42 @@ def test_extract_page_preserves_useful_content_blocks():
     assert "Backyard composting reduces household waste." in result.content
     assert "Green Bin Tips" in result.content
     assert "Keep your green bin clean" in result.content
+
+
+def test_extract_page_preserves_nested_heading_hierarchy():
+    html = """
+    <html>
+        <body>
+            <main>
+                <h1>Waste Collection</h1>
+                <p>Information about city waste services.</p>
+
+                <h2>Garbage</h2>
+                <p>Garbage collection happens weekly.</p>
+
+                <h3>Collection Schedule</h3>
+                <p>Check your collection day online.</p>
+
+                <h2>Recycling</h2>
+                <p>Recycling collection happens every two weeks.</p>
+            </main>
+        </body>
+    </html>
+    """
+
+    result = extract_page(html)
+
+    assert "# Waste Collection" in result.content
+    assert "## Garbage" in result.content
+    assert "### Collection Schedule" in result.content
+    assert "## Recycling" in result.content
+
+    assert result.content.index("# Waste Collection") < (
+        result.content.index("## Garbage")
+    )
+    assert result.content.index("## Garbage") < (
+        result.content.index("### Collection Schedule")
+    )
+    assert result.content.index("### Collection Schedule") < (
+        result.content.index("## Recycling")
+    )

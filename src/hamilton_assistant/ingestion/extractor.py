@@ -1,10 +1,10 @@
+
 import re
 from dataclasses import dataclass, field
 
 from bs4 import BeautifulSoup, Tag
 
 REMOVE_SELECTORS = [
-    # Non-content elements
     "script",
     "style",
     "noscript",
@@ -18,13 +18,11 @@ REMOVE_SELECTORS = [
     "select",
     "textarea",
     "aside",
-    # Semantic interface elements
     "[role='navigation']",
     "[role='banner']",
     "[role='contentinfo']",
     "[aria-hidden='true']",
     "[hidden]",
-    # Hamilton.ca / Drupal interface elements
     ".alert-message",
     ".block-hami-alerts-block",
     ".block-sidebar-menu",
@@ -34,30 +32,19 @@ REMOVE_SELECTORS = [
     "#block-breadcrumbs",
 ]
 
-CONTENT_SELECTORS = [
-    "main",
-    "article",
-    "[role='main']",
-]
+CONTENT_SELECTORS = ["main", "article", "[role='main']"]
 
-BLOCK_ELEMENTS = {
+HEADING_TAGS = {f"h{i}" for i in range(1, 7)}
+
+CONTENT_BLOCK_TAGS = {
     "address",
     "blockquote",
     "dd",
-    "div",
     "dt",
-    "h1",
-    "h2",
-    "h3",
-    "h4",
-    "h5",
-    "h6",
     "li",
     "p",
     "pre",
-    "section",
-    "td",
-    "th",
+    "tr",
 }
 
 
@@ -78,36 +65,64 @@ def _normalize_block(value: str) -> str:
 
 
 def _extract_structured_text(element: Tag | BeautifulSoup) -> str:
-    """Extract text while preserving meaningful HTML block boundaries."""
-    blocks = element.find_all(BLOCK_ELEMENTS)
+    """Extract content blocks while preserving heading hierarchy."""
+
+    tags = HEADING_TAGS | CONTENT_BLOCK_TAGS
+    blocks = element.find_all(list(tags))
 
     if not blocks:
         return _normalize_block(element.get_text(" ", strip=True))
 
-    # Only extract leaf blocks to avoid duplicating nested content.
-    leaf_blocks = [block for block in blocks if not block.find(BLOCK_ELEMENTS)]
+    heading_stack: list[tuple[int, str]] = []
+    rendered_heading_path: tuple[str, ...] = ()
+    lines: list[str] = []
 
-    # If a page has only nested containers, use the outermost
-    # available content blocks instead.
-    if not leaf_blocks:
-        leaf_blocks = [
-            block
-            for block in blocks
-            if not any(parent in blocks for parent in block.parents)
-        ]
+    for block in blocks:
+        # Avoid extracting nested blocks twice. The parent block's text
+        # already includes its nested content.
+        if any(
+            isinstance(parent, Tag) and parent.name in tags
+            for parent in block.parents
+        ):
+            continue
 
-    lines = []
+        if block.name in HEADING_TAGS:
+            heading_text = _normalize_block(block.get_text(" ", strip=True))
 
-    for block in leaf_blocks:
+            if not heading_text:
+                continue
+
+            level = int(block.name[1])
+
+            while heading_stack and heading_stack[-1][0] >= level:
+                heading_stack.pop()
+
+            heading_stack.append((level, heading_text))
+            continue
+
         text = _normalize_block(block.get_text(" ", strip=True))
 
-        if text:
-            lines.append(text)
+        if not text:
+            continue
+
+        heading_path = tuple(value for _, value in heading_stack)
+
+        if heading_path and heading_path != rendered_heading_path:
+            if lines:
+                lines.append("")
+
+            for level, heading in heading_stack:
+                lines.append(f"{'#' * level} {heading}")
+
+            lines.append("")
+            rendered_heading_path = heading_path
+
+        lines.append(text)
 
     if not lines:
         return _normalize_block(element.get_text(" ", strip=True))
 
-    return "\n".join(lines)
+    return "\n".join(lines).strip()
 
 
 def _first_text(soup: BeautifulSoup | Tag, selector: str) -> str:
@@ -122,12 +137,12 @@ def _first_text(soup: BeautifulSoup | Tag, selector: str) -> str:
 
 def extract_page(html: str) -> ExtractedPage:
     """Extract readable page content and basic metadata from HTML."""
+
     if not isinstance(html, str) or not html.strip():
         raise ExtractionError("HTML content must not be empty.")
 
     soup = BeautifulSoup(html, "html.parser")
 
-    # Remove interface elements before extracting page content.
     for element in soup.select(", ".join(REMOVE_SELECTORS)):
         element.decompose()
 
@@ -147,7 +162,6 @@ def extract_page(html: str) -> ExtractedPage:
     )
 
     description_element = soup.select_one("meta[name='description']")
-
     description = ""
 
     if description_element is not None:

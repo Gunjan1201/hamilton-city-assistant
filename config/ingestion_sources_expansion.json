@@ -1,0 +1,3430 @@
+﻿{
+    "version":  1,
+    "description":  "Proposed category-first expansion of the Hamilton City Assistant knowledge base. Review before ingestion.",
+    "allowed_domains":  [
+                            "www.hamilton.ca",
+                            "hamilton.ca"
+                        ],
+    "sources":  [
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/heritage-properties/heritage-designation-process",
+                        "enabled":  true,
+                        "priority":  121,
+                        "category":  "heritage",
+                        "title":  "Heritage Designation Process",
+                        "topic":  "planning-development",
+                        "website_section":  "heritage-properties"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/construction-and-material",
+                        "enabled":  true,
+                        "priority":  122,
+                        "category":  "planning",
+                        "title":  "Construction and Material Specifications",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-applications/planning-division-fees",
+                        "enabled":  true,
+                        "priority":  123,
+                        "category":  "planning_applications",
+                        "title":  "Planning Division Fees",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-applications"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/heritage-properties/heritage-permits",
+                        "enabled":  true,
+                        "priority":  124,
+                        "category":  "heritage",
+                        "title":  "Heritage Permits",
+                        "topic":  "planning-development",
+                        "website_section":  "heritage-properties"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/financial-incentives-community-improvement-plans",
+                        "enabled":  true,
+                        "priority":  125,
+                        "category":  "planning",
+                        "title":  "Financial Incentives \u0026 Community Improvement Plans",
+                        "topic":  "planning-development",
+                        "website_section":  "financial-incentives-community-improvement-plans"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/growth-planning-grids/grids-2-and-municipal-comprehensive",
+                        "enabled":  true,
+                        "priority":  126,
+                        "category":  "planning",
+                        "title":  "GRIDS 2 and Municipal Comprehensive Review",
+                        "topic":  "planning-development",
+                        "website_section":  "growth-planning-grids"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/cultural-heritage-impact",
+                        "enabled":  true,
+                        "priority":  127,
+                        "category":  "planning",
+                        "title":  "Cultural Heritage Impact Assessment Guidelines",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/committee-adjustment-delegated-consent-authority/process",
+                        "enabled":  true,
+                        "priority":  128,
+                        "category":  "planning_applications",
+                        "title":  "Process \u0026 Participation for Committee of Adjustment",
+                        "topic":  "planning-development",
+                        "website_section":  "committee-adjustment-delegated-consent-authority"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/heritage-properties/built-heritage-inventory-strategy-4",
+                        "enabled":  true,
+                        "priority":  129,
+                        "category":  "heritage",
+                        "title":  "Melville-Park West Heritage Conservation District Plan",
+                        "topic":  "planning-development",
+                        "website_section":  "heritage-properties"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/comprehensive-development",
+                        "enabled":  true,
+                        "priority":  130,
+                        "category":  "planning",
+                        "title":  "Comprehensive Development Guidelines and Financial Policies",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/committee-adjustment-delegated-consent-authority/land",
+                        "enabled":  true,
+                        "priority":  131,
+                        "category":  "planning_applications",
+                        "title":  "Land Severance",
+                        "topic":  "planning-development",
+                        "website_section":  "committee-adjustment-delegated-consent-authority"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/committee-adjustment-delegated-consent-authority/minor",
+                        "enabled":  true,
+                        "priority":  132,
+                        "category":  "planning_applications",
+                        "title":  "Minor Variance",
+                        "topic":  "planning-development",
+                        "website_section":  "committee-adjustment-delegated-consent-authority"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/official-plan/rural-hamilton-official-plan",
+                        "enabled":  true,
+                        "priority":  133,
+                        "category":  "official_plan",
+                        "title":  "Rural Hamilton Official Plan",
+                        "topic":  "planning-development",
+                        "website_section":  "official-plan"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/waterfront-redevelopment/pier-8-block-16",
+                        "enabled":  true,
+                        "priority":  134,
+                        "category":  "waterfront_redevelopment",
+                        "title":  "Pier 8 Block 16",
+                        "topic":  "planning-development",
+                        "website_section":  "waterfront-redevelopment"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/environmentally-significant-areas-impact-evaluation-group",
+                        "enabled":  true,
+                        "priority":  135,
+                        "category":  "environment",
+                        "title":  "Environmentally Significant Areas Impact Evaluation Group",
+                        "topic":  "planning-development",
+                        "website_section":  "environmentally-significant-areas-impact-evaluation-group"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-design-studies/bayfront-industrial-area-strategy",
+                        "enabled":  true,
+                        "priority":  136,
+                        "category":  "planning_studies",
+                        "title":  "Bayfront Industrial Area Strategy",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-design-studies"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/waterfront-redevelopment/chh-jamesville-redevelopment",
+                        "enabled":  true,
+                        "priority":  137,
+                        "category":  "waterfront_redevelopment",
+                        "title":  "CHH Jamesville Redevelopment",
+                        "topic":  "planning-development",
+                        "website_section":  "waterfront-redevelopment"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/heritage-properties/heritage-windows",
+                        "enabled":  true,
+                        "priority":  138,
+                        "category":  "heritage",
+                        "title":  "Heritage Windows",
+                        "topic":  "planning-development",
+                        "website_section":  "heritage-properties"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/zoning/residential-zones-project",
+                        "enabled":  true,
+                        "priority":  139,
+                        "category":  "planning",
+                        "title":  "Residential Zones Project",
+                        "topic":  "planning-development",
+                        "website_section":  "zoning"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/heritage-properties/municipal-heritage-register",
+                        "enabled":  true,
+                        "priority":  140,
+                        "category":  "heritage",
+                        "title":  "Municipal Heritage Register",
+                        "topic":  "planning-development",
+                        "website_section":  "heritage-properties"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-applications/draft-plan-subdivision-or-condominium",
+                        "enabled":  true,
+                        "priority":  141,
+                        "category":  "planning_applications",
+                        "title":  "Draft Plan of Subdivision or Condominium Approval",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-applications"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/official-plan/official-plan-review/major-transit-station",
+                        "enabled":  true,
+                        "priority":  142,
+                        "category":  "official_plan",
+                        "title":  "Major Transit Station Areas",
+                        "topic":  "planning-development",
+                        "website_section":  "official-plan"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/airport-employment-growth",
+                        "enabled":  true,
+                        "priority":  143,
+                        "category":  "planning",
+                        "title":  "Airport Employment Growth District (AEGD) Wastewater System Capacity Allocation Policy",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/development-charges/development-charges",
+                        "enabled":  true,
+                        "priority":  144,
+                        "category":  "planning",
+                        "title":  "Development Charges",
+                        "topic":  "planning-development",
+                        "website_section":  "development-charges"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/official-plan/official-plan-review/conformity-review-urban",
+                        "enabled":  true,
+                        "priority":  145,
+                        "category":  "official_plan",
+                        "title":  "Conformity Review - Urban Focus",
+                        "topic":  "planning-development",
+                        "website_section":  "official-plan"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/zoning/zoning-compliance-review",
+                        "enabled":  true,
+                        "priority":  146,
+                        "category":  "planning",
+                        "title":  "Zoning Compliance Review",
+                        "topic":  "planning-development",
+                        "website_section":  "zoning"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-applications/urban-boundary-expansion/ube-5",
+                        "enabled":  true,
+                        "priority":  147,
+                        "category":  "planning_applications",
+                        "title":  "UBE Application: Elfrida Secondary Plan",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-applications"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/growth-planning-grids/land-needs-assessment",
+                        "enabled":  true,
+                        "priority":  148,
+                        "category":  "planning",
+                        "title":  "Land Needs Assessment",
+                        "topic":  "planning-development",
+                        "website_section":  "growth-planning-grids"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-applications/site-plan-approval",
+                        "enabled":  true,
+                        "priority":  149,
+                        "category":  "planning_applications",
+                        "title":  "Site Plan Approval",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-applications"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/official-plan/official-plan-review",
+                        "enabled":  true,
+                        "priority":  150,
+                        "category":  "official_plan",
+                        "title":  "Official Plan Review",
+                        "topic":  "planning-development",
+                        "website_section":  "official-plan"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-applications/zoning-by-law-amendment",
+                        "enabled":  true,
+                        "priority":  151,
+                        "category":  "planning_applications",
+                        "title":  "Zoning By-law Amendment",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-applications"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/official-plan/bill-150-frequently-asked-questions",
+                        "enabled":  true,
+                        "priority":  152,
+                        "category":  "official_plan",
+                        "title":  "Bill 150 Frequently Asked Questions",
+                        "topic":  "planning-development",
+                        "website_section":  "official-plan"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/heritage-properties/built-heritage-inventory-strategy",
+                        "enabled":  true,
+                        "priority":  153,
+                        "category":  "heritage",
+                        "title":  "Built Heritage Inventory Strategy",
+                        "topic":  "planning-development",
+                        "website_section":  "heritage-properties"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/urban-braille-system",
+                        "enabled":  true,
+                        "priority":  154,
+                        "category":  "planning",
+                        "title":  "Urban Braille System",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-applications/planning-affordable-housing-fee",
+                        "enabled":  true,
+                        "priority":  155,
+                        "category":  "planning_applications",
+                        "title":  "Planning Affordable Housing Fee Exemption Program",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-applications"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/official-plan/official-plan-review/employment-area-review",
+                        "enabled":  true,
+                        "priority":  156,
+                        "category":  "official_plan",
+                        "title":  "Employment Area Review",
+                        "topic":  "planning-development",
+                        "website_section":  "official-plan"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/waterfront-redevelopment/copps-pier-park",
+                        "enabled":  true,
+                        "priority":  157,
+                        "category":  "waterfront_redevelopment",
+                        "title":  "Copps Pier Park",
+                        "topic":  "planning-development",
+                        "website_section":  "waterfront-redevelopment"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/heritage-properties/heritage-plaques-and-markers",
+                        "enabled":  true,
+                        "priority":  158,
+                        "category":  "heritage",
+                        "title":  "Heritage Plaques and Markers",
+                        "topic":  "planning-development",
+                        "website_section":  "heritage-properties"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-applications/official-plan-amendment",
+                        "enabled":  true,
+                        "priority":  159,
+                        "category":  "planning_applications",
+                        "title":  "Official Plan Amendment",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-applications"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/growth-planning-grids/employment-land-review",
+                        "enabled":  true,
+                        "priority":  160,
+                        "category":  "planning",
+                        "title":  "Employment Land Review",
+                        "topic":  "planning-development",
+                        "website_section":  "growth-planning-grids"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/transit-bus-stop-accessibility",
+                        "enabled":  true,
+                        "priority":  161,
+                        "category":  "planning",
+                        "title":  "Transit Bus Stop Accessibility Criteria \u0026 Guidelines",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/growth-planning-grids/grids-2mcr-urban-growth-survey",
+                        "enabled":  true,
+                        "priority":  162,
+                        "category":  "planning",
+                        "title":  "GRIDS 2/MCR Urban Growth Survey",
+                        "topic":  "planning-development",
+                        "website_section":  "growth-planning-grids"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/official-plan/secondary-plans/secondary-planning-urban",
+                        "enabled":  true,
+                        "priority":  163,
+                        "category":  "official_plan",
+                        "title":  "Secondary Planning for Urban Expansion Areas",
+                        "topic":  "planning-development",
+                        "website_section":  "official-plan"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-applications/street-naming-renaming",
+                        "enabled":  true,
+                        "priority":  164,
+                        "category":  "planning_applications",
+                        "title":  "Street Naming \u0026 Renaming",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-applications"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-applications/urban-boundary-expansion/ube-2",
+                        "enabled":  true,
+                        "priority":  165,
+                        "category":  "planning_applications",
+                        "title":  "UBE Application: Elfrida",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-applications"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/official-plan/secondary-plans/west-harbour-secondary-plan",
+                        "enabled":  true,
+                        "priority":  166,
+                        "category":  "official_plan",
+                        "title":  "West Harbour Secondary Plan",
+                        "topic":  "planning-development",
+                        "website_section":  "official-plan"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-applications/urban-boundary-expansion/ube-3",
+                        "enabled":  true,
+                        "priority":  167,
+                        "category":  "planning_applications",
+                        "title":  "UBE Application: 159 \u0026 163 Sulphur Springs Road",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-applications"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-applications/urban-boundary-expansion",
+                        "enabled":  true,
+                        "priority":  168,
+                        "category":  "planning_applications",
+                        "title":  "Urban Boundary Expansion",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-applications"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-applications/urban-boundary-expansion/ube-4",
+                        "enabled":  true,
+                        "priority":  169,
+                        "category":  "planning_applications",
+                        "title":  "UBE Application: White Church",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-applications"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/financial-policies-development",
+                        "enabled":  true,
+                        "priority":  170,
+                        "category":  "planning",
+                        "title":  "Financial Policies for Development",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/waterfront-redevelopment/discovery-centre-site-strategy",
+                        "enabled":  true,
+                        "priority":  171,
+                        "category":  "waterfront_redevelopment",
+                        "title":  "Discovery Centre Site Strategy Development",
+                        "topic":  "planning-development",
+                        "website_section":  "waterfront-redevelopment"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/road-widening-dedication",
+                        "enabled":  true,
+                        "priority":  172,
+                        "category":  "planning",
+                        "title":  "Road Widening Dedication Procedure Guide",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-applications/part-lot-control",
+                        "enabled":  true,
+                        "priority":  173,
+                        "category":  "planning_applications",
+                        "title":  "Part Lot Control",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-applications"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/development-charges/community-benefits-charges",
+                        "enabled":  true,
+                        "priority":  174,
+                        "category":  "planning",
+                        "title":  "Community Benefits Charges",
+                        "topic":  "planning-development",
+                        "website_section":  "development-charges"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/heritage-properties/heritage-mapping-and-resources",
+                        "enabled":  true,
+                        "priority":  175,
+                        "category":  "heritage",
+                        "title":  "Heritage Mapping and Resources",
+                        "topic":  "planning-development",
+                        "website_section":  "heritage-properties"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/municipal-systems-alterations",
+                        "enabled":  true,
+                        "priority":  176,
+                        "category":  "planning",
+                        "title":  "Municipal Systems Alterations",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-applications/urban-boundary-expansion/ube",
+                        "enabled":  true,
+                        "priority":  177,
+                        "category":  "planning_applications",
+                        "title":  "UBE Application: Twenty Road West",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-applications"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/growth-planning-grids",
+                        "enabled":  true,
+                        "priority":  178,
+                        "category":  "planning",
+                        "title":  "Growth Planning (GRIDS)",
+                        "topic":  "planning-development",
+                        "website_section":  "growth-planning-grids"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-applications/urban-boundary-expansion/ube-0",
+                        "enabled":  true,
+                        "priority":  179,
+                        "category":  "planning_applications",
+                        "title":  "UBE Application: Twenty Road West Secondary Plan",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-applications"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/waterfront-redevelopment",
+                        "enabled":  true,
+                        "priority":  180,
+                        "category":  "waterfront_redevelopment",
+                        "title":  "Waterfront Redevelopment",
+                        "topic":  "planning-development",
+                        "website_section":  "waterfront-redevelopment"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-applications/rental-housing-protection",
+                        "enabled":  true,
+                        "priority":  181,
+                        "category":  "planning_applications",
+                        "title":  "Rental Housing Protection",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-applications"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/guide-preparing-conservation",
+                        "enabled":  true,
+                        "priority":  182,
+                        "category":  "planning",
+                        "title":  "Guide to Preparing a Conservation Plan",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-applications/urban-boundary-expansion/ube-1",
+                        "enabled":  true,
+                        "priority":  183,
+                        "category":  "planning_applications",
+                        "title":  "UBE Application: White Church Secondary Plan",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-applications"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/site-plan-guidelines",
+                        "enabled":  true,
+                        "priority":  184,
+                        "category":  "planning",
+                        "title":  "Site Plan Guidelines",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-applications/formal-consultation",
+                        "enabled":  true,
+                        "priority":  185,
+                        "category":  "planning_applications",
+                        "title":  "Formal Consultation",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-applications"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/official-plan/secondary-plans/airport-employment-growth",
+                        "enabled":  true,
+                        "priority":  186,
+                        "category":  "official_plan",
+                        "title":  "Airport Employment Growth District Secondary Plan",
+                        "topic":  "planning-development",
+                        "website_section":  "official-plan"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/official-plan/provincial-amendments-greenbelt-plan",
+                        "enabled":  true,
+                        "priority":  187,
+                        "category":  "official_plan",
+                        "title":  "Provincial Amendments to the Greenbelt Plan",
+                        "topic":  "planning-development",
+                        "website_section":  "official-plan"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development",
+                        "enabled":  true,
+                        "priority":  188,
+                        "category":  "planning",
+                        "title":  "Planning \u0026 Development",
+                        "topic":  "planning-development",
+                        "website_section":  "root"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/cultural-heritage-assessment",
+                        "enabled":  true,
+                        "priority":  189,
+                        "category":  "planning",
+                        "title":  "Cultural Heritage Assessment Guidelines - Documentation \u0026 Salvage Report",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/transportation-demand",
+                        "enabled":  true,
+                        "priority":  190,
+                        "category":  "planning",
+                        "title":  "Transportation Demand Management Land Development Guidelines",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-design-studies/mountain-brow-vista-study-and",
+                        "enabled":  true,
+                        "priority":  191,
+                        "category":  "planning_studies",
+                        "title":  "Mountain Brow Vista Study and Management Plan",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-design-studies"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/heritage-properties/built-heritage-inventory-strategy-2",
+                        "enabled":  true,
+                        "priority":  192,
+                        "category":  "heritage",
+                        "title":  "Downtown Dundas Built Heritage Inventory",
+                        "topic":  "planning-development",
+                        "website_section":  "heritage-properties"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/official-plan/secondary-plans/fruitland-winona-secondary",
+                        "enabled":  true,
+                        "priority":  193,
+                        "category":  "official_plan",
+                        "title":  "Fruitland-Winona Secondary Plan",
+                        "topic":  "planning-development",
+                        "website_section":  "official-plan"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-applications",
+                        "enabled":  true,
+                        "priority":  194,
+                        "category":  "planning_applications",
+                        "title":  "Planning Applications",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-applications"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/official-plan/official-plan-review/conformity-review-rural",
+                        "enabled":  true,
+                        "priority":  195,
+                        "category":  "official_plan",
+                        "title":  "Conformity Review - Rural \u0026 Natural Heritage System Focus",
+                        "topic":  "planning-development",
+                        "website_section":  "official-plan"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/right-way-utility-installation",
+                        "enabled":  true,
+                        "priority":  196,
+                        "category":  "planning",
+                        "title":  "Right-of-Way Utility Installation and Permit Manual",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/official-plan/neighbourhood-plans",
+                        "enabled":  true,
+                        "priority":  197,
+                        "category":  "official_plan",
+                        "title":  "Neighbourhood Plans",
+                        "topic":  "planning-development",
+                        "website_section":  "official-plan"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/municipal-support-resolution",
+                        "enabled":  true,
+                        "priority":  198,
+                        "category":  "planning",
+                        "title":  "Municipal Support Resolution Protocol",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/heritage-properties",
+                        "enabled":  true,
+                        "priority":  199,
+                        "category":  "heritage",
+                        "title":  "Heritage Properties",
+                        "topic":  "planning-development",
+                        "website_section":  "heritage-properties"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/complete-streets-design-manual",
+                        "enabled":  true,
+                        "priority":  200,
+                        "category":  "planning",
+                        "title":  "Complete Streets Design Manual",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/waterfront-redevelopment/waterfront-development-community",
+                        "enabled":  true,
+                        "priority":  201,
+                        "category":  "waterfront_redevelopment",
+                        "title":  "Waterfront Development Community Events and Updates",
+                        "topic":  "planning-development",
+                        "website_section":  "waterfront-redevelopment"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-design-studies/dundas-community-node-study",
+                        "enabled":  true,
+                        "priority":  202,
+                        "category":  "planning_studies",
+                        "title":  "Dundas Community Node Study",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-design-studies"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/green-standards-and-guidelines",
+                        "enabled":  true,
+                        "priority":  203,
+                        "category":  "planning",
+                        "title":  "Green Standards and Guidelines for Site Servicing",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-design-studies/family-friendly-housing",
+                        "enabled":  true,
+                        "priority":  204,
+                        "category":  "planning_studies",
+                        "title":  "Family Friendly Housing",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-design-studies"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/heritage-properties/built-heritage-inventory-strategy/places",
+                        "enabled":  true,
+                        "priority":  205,
+                        "category":  "heritage",
+                        "title":  "Places of Worship Inventory Review",
+                        "topic":  "planning-development",
+                        "website_section":  "heritage-properties"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/employment-area-inventory",
+                        "enabled":  true,
+                        "priority":  206,
+                        "category":  "planning",
+                        "title":  "Employment Area Inventory",
+                        "topic":  "planning-development",
+                        "website_section":  "employment-area-inventory"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/environmental-impact-statements",
+                        "enabled":  true,
+                        "priority":  207,
+                        "category":  "planning",
+                        "title":  "Environmental Impact Statements Guidelines",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/barrier-free-guidelines",
+                        "enabled":  true,
+                        "priority":  208,
+                        "category":  "planning",
+                        "title":  "Barrier-Free Guidelines",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/official-plan",
+                        "enabled":  true,
+                        "priority":  209,
+                        "category":  "official_plan",
+                        "title":  "Official Plan",
+                        "topic":  "planning-development",
+                        "website_section":  "official-plan"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/official-plan/secondary-plans",
+                        "enabled":  true,
+                        "priority":  210,
+                        "category":  "official_plan",
+                        "title":  "Secondary Plans",
+                        "topic":  "planning-development",
+                        "website_section":  "official-plan"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/zoning/remnant-zones-project",
+                        "enabled":  true,
+                        "priority":  211,
+                        "category":  "planning",
+                        "title":  "Remnant Zones Project",
+                        "topic":  "planning-development",
+                        "website_section":  "zoning"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/design-preservation-manual",
+                        "enabled":  true,
+                        "priority":  212,
+                        "category":  "planning",
+                        "title":  "Design \u0026 Preservation Manual for Assets on Public Property",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/design-review-panel",
+                        "enabled":  true,
+                        "priority":  213,
+                        "category":  "planning",
+                        "title":  "Design Review Panel",
+                        "topic":  "planning-development",
+                        "website_section":  "design-review-panel"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/official-plan/provincial-planning-matters",
+                        "enabled":  true,
+                        "priority":  214,
+                        "category":  "official_plan",
+                        "title":  "Provincial Planning Matters",
+                        "topic":  "planning-development",
+                        "website_section":  "official-plan"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/guidelines-urban-design-reports",
+                        "enabled":  true,
+                        "priority":  215,
+                        "category":  "planning",
+                        "title":  "Guidelines for Urban Design Reports",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-applications/municipal-addressing",
+                        "enabled":  true,
+                        "priority":  216,
+                        "category":  "planning_applications",
+                        "title":  "Municipal Addressing",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-applications"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/official-plan/urban-hamilton-official-plan",
+                        "enabled":  true,
+                        "priority":  217,
+                        "category":  "official_plan",
+                        "title":  "Urban Hamilton Official Plan",
+                        "topic":  "planning-development",
+                        "website_section":  "official-plan"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines",
+                        "enabled":  true,
+                        "priority":  218,
+                        "category":  "planning",
+                        "title":  "Planning Policies \u0026 Guidelines",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-design-studies/artificial-intelligence-ai-data",
+                        "enabled":  true,
+                        "priority":  219,
+                        "category":  "planning_studies",
+                        "title":  "Artificial Intelligence (AI) Data Centres",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-design-studies"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-design-studies/pleasantview-area-land-use-study",
+                        "enabled":  true,
+                        "priority":  220,
+                        "category":  "planning_studies",
+                        "title":  "Pleasantview Area Land Use Study",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-design-studies"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-applications/site-alteration-permit",
+                        "enabled":  true,
+                        "priority":  221,
+                        "category":  "planning_applications",
+                        "title":  "Site Alteration Permit",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-applications"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-permitting-licensing-by-law-system",
+                        "enabled":  true,
+                        "priority":  222,
+                        "category":  "planning",
+                        "title":  "Planning, Permitting, Licensing \u0026 By-Law System",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-permitting-licensing-by-law-system"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/heritage-properties/built-heritage-inventory-strategy-1",
+                        "enabled":  true,
+                        "priority":  223,
+                        "category":  "heritage",
+                        "title":  "Beasley Heritage Inventory Project",
+                        "topic":  "planning-development",
+                        "website_section":  "heritage-properties"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/heritage-properties/pre-confederation-buildings",
+                        "enabled":  true,
+                        "priority":  224,
+                        "category":  "heritage",
+                        "title":  "Pre-Confederation Buildings",
+                        "topic":  "planning-development",
+                        "website_section":  "heritage-properties"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/guide-coordinating-integrated",
+                        "enabled":  true,
+                        "priority":  225,
+                        "category":  "planning",
+                        "title":  "Guide to Coordinating Integrated Planning Processes",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/staging-development",
+                        "enabled":  true,
+                        "priority":  226,
+                        "category":  "planning",
+                        "title":  "Staging of Development",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/waterfront-redevelopment/pier-8-development",
+                        "enabled":  true,
+                        "priority":  227,
+                        "category":  "waterfront_redevelopment",
+                        "title":  "Pier 8 Development",
+                        "topic":  "planning-development",
+                        "website_section":  "waterfront-redevelopment"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/zoning/zoning-by-laws-former-communities",
+                        "enabled":  true,
+                        "priority":  228,
+                        "category":  "planning",
+                        "title":  "Zoning By-laws for the Former Communities",
+                        "topic":  "planning-development",
+                        "website_section":  "zoning"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/waterfront-redevelopment/macassa-bay-renewal",
+                        "enabled":  true,
+                        "priority":  229,
+                        "category":  "waterfront_redevelopment",
+                        "title":  "Macassa Bay Renewal",
+                        "topic":  "planning-development",
+                        "website_section":  "waterfront-redevelopment"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/official-plan/market-and-land-supply-monitoring-report",
+                        "enabled":  true,
+                        "priority":  230,
+                        "category":  "official_plan",
+                        "title":  "Market and Land Supply Monitoring Report",
+                        "topic":  "planning-development",
+                        "website_section":  "official-plan"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/innovative-stormwater-source",
+                        "enabled":  true,
+                        "priority":  231,
+                        "category":  "planning",
+                        "title":  "Innovative Stormwater Source Control Policy",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/official-plan/official-plan-review/official-plan-review",
+                        "enabled":  true,
+                        "priority":  232,
+                        "category":  "official_plan",
+                        "title":  "Official Plan Review - Local Objectives",
+                        "topic":  "planning-development",
+                        "website_section":  "official-plan"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/committee-adjustment-delegated-consent-authority",
+                        "enabled":  true,
+                        "priority":  233,
+                        "category":  "planning_applications",
+                        "title":  "Committee of Adjustment \u0026 Delegated Consent Authority",
+                        "topic":  "planning-development",
+                        "website_section":  "committee-adjustment-delegated-consent-authority"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/tree-protection-guidelines",
+                        "enabled":  true,
+                        "priority":  234,
+                        "category":  "planning",
+                        "title":  "Tree Protection Guidelines",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-design-studies",
+                        "enabled":  true,
+                        "priority":  235,
+                        "category":  "planning_studies",
+                        "title":  "Planning \u0026 Design Studies",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-design-studies"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-design-studies/james-street-north-mobility-hub",
+                        "enabled":  true,
+                        "priority":  236,
+                        "category":  "planning_studies",
+                        "title":  "James Street North Mobility Hub Study",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-design-studies"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/guidelines-hydrogeological",
+                        "enabled":  true,
+                        "priority":  237,
+                        "category":  "planning",
+                        "title":  "Guidelines for Hydrogeological Studies and Technical Standards for Private Services",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/official-plan/official-plans-former-municipalities",
+                        "enabled":  true,
+                        "priority":  238,
+                        "category":  "official_plan",
+                        "title":  "Official Plans of Former Municipalities",
+                        "topic":  "planning-development",
+                        "website_section":  "official-plan"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/linkage-assessment-guidelines",
+                        "enabled":  true,
+                        "priority":  239,
+                        "category":  "planning",
+                        "title":  "Linkage Assessment Guidelines",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/waste-requirements-design-new",
+                        "enabled":  true,
+                        "priority":  240,
+                        "category":  "planning",
+                        "title":  "Waste Requirements for Design of New Developments and Collection",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/masonry-restoration-guidelines",
+                        "enabled":  true,
+                        "priority":  241,
+                        "category":  "planning",
+                        "title":  "Masonry Restoration Guidelines",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/sidewalk-and-roadway-lighting",
+                        "enabled":  true,
+                        "priority":  242,
+                        "category":  "planning",
+                        "title":  "Sidewalk and Roadway Lighting Policy",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/coordinated-street-furniture",
+                        "enabled":  true,
+                        "priority":  243,
+                        "category":  "planning",
+                        "title":  "Coordinated Street Furniture Guidelines",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/guidelines-planning",
+                        "enabled":  true,
+                        "priority":  244,
+                        "category":  "planning",
+                        "title":  "Guidelines for Planning Justification Reports",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/city-wide-corridor-planning",
+                        "enabled":  true,
+                        "priority":  245,
+                        "category":  "planning",
+                        "title":  "City-Wide Corridor Planning Principles and Design Guidelines",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/public-notice-sign-guide",
+                        "enabled":  true,
+                        "priority":  246,
+                        "category":  "planning",
+                        "title":  "Public Notice Sign Guide for Planning Act Applications",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/zoning/zoning-by-law-05-200",
+                        "enabled":  true,
+                        "priority":  247,
+                        "category":  "planning",
+                        "title":  "Zoning By-law 05-200",
+                        "topic":  "planning-development",
+                        "website_section":  "zoning"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/telecommunication-tower-and",
+                        "enabled":  true,
+                        "priority":  248,
+                        "category":  "planning",
+                        "title":  "Telecommunication Tower and Antenna Protocol",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/heritage-properties/heritage-policies-and-guidelines",
+                        "enabled":  true,
+                        "priority":  249,
+                        "category":  "heritage",
+                        "title":  "Heritage Policies and Guidelines",
+                        "topic":  "planning-development",
+                        "website_section":  "heritage-properties"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/park-and-open-space-development",
+                        "enabled":  true,
+                        "priority":  250,
+                        "category":  "planning",
+                        "title":  "Park and Open Space Development Guide",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/roundabout-landscape-design",
+                        "enabled":  true,
+                        "priority":  251,
+                        "category":  "planning",
+                        "title":  "Roundabout Landscape Design Guideline",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/development-charges-community-benefits-charges-parkland",
+                        "enabled":  true,
+                        "priority":  252,
+                        "category":  "planning",
+                        "title":  "Development Charges, Community Benefits Charges \u0026 Parkland Dedication",
+                        "topic":  "planning-development",
+                        "website_section":  "development-charges-community-benefits-charges-parkland"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/heritage-properties/built-heritage-inventory-strategy-3",
+                        "enabled":  true,
+                        "priority":  253,
+                        "category":  "heritage",
+                        "title":  "Landsdale Neighbourhood Inventory",
+                        "topic":  "planning-development",
+                        "website_section":  "heritage-properties"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/sewer-and-water-permit-process",
+                        "enabled":  true,
+                        "priority":  254,
+                        "category":  "planning",
+                        "title":  "Sewer and Water Permit Process and Design Requirements",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/landscape-design-guidelines",
+                        "enabled":  true,
+                        "priority":  255,
+                        "category":  "planning",
+                        "title":  "Landscape Design Guidelines for Stormwater Facilities",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/planning-policies-guidelines/gore-standard-hardscape-design",
+                        "enabled":  true,
+                        "priority":  256,
+                        "category":  "planning",
+                        "title":  "The Gore Standard-Hardscape Design Guidelines",
+                        "topic":  "planning-development",
+                        "website_section":  "planning-policies-guidelines"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/waterfront-redevelopment/pier-8-gateway-park",
+                        "enabled":  true,
+                        "priority":  257,
+                        "category":  "waterfront_redevelopment",
+                        "title":  "Pier 8 Gateway Park",
+                        "topic":  "planning-development",
+                        "website_section":  "waterfront-redevelopment"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/development-charges/parkland-dedication-fees",
+                        "enabled":  true,
+                        "priority":  258,
+                        "category":  "planning",
+                        "title":  "Parkland Dedication Fees",
+                        "topic":  "planning-development",
+                        "website_section":  "development-charges"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/build-invest-grow/planning-development/zoning/interactive-zoning-mapping",
+                        "enabled":  true,
+                        "priority":  259,
+                        "category":  "planning",
+                        "title":  "Interactive Zoning Mapping",
+                        "topic":  "planning-development",
+                        "website_section":  "zoning"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-pregnancy/mental-health-during-after-pregnancy",
+                        "enabled":  true,
+                        "priority":  260,
+                        "category":  "public_health",
+                        "title":  "Mental Health During \u0026 After Pregnancy",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-pregnancy"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-pregnancy/prenatal-supports/welcome-baby-prenatal-nutrition-0",
+                        "enabled":  true,
+                        "priority":  261,
+                        "category":  "public_health",
+                        "title":  "Welcome Baby Members",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-pregnancy"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-pregnancy/having-healthy-pregnancy",
+                        "enabled":  true,
+                        "priority":  262,
+                        "category":  "public_health",
+                        "title":  "Having a Healthy Pregnancy",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-pregnancy"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/environmental-health-hazards/animal-insect-related-diseases/tick",
+                        "enabled":  true,
+                        "priority":  263,
+                        "category":  "environmental_health",
+                        "title":  "Tick Types, Bites \u0026 Removal",
+                        "topic":  "public-health",
+                        "website_section":  "environmental-health-hazards"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/vaccines-immunizations/vaccine-preventable-diseases/mpox",
+                        "enabled":  true,
+                        "priority":  264,
+                        "category":  "vaccines_immunizations",
+                        "title":  "Mpox",
+                        "topic":  "public-health",
+                        "website_section":  "vaccines-immunizations"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-schools/health-resources-schools",
+                        "enabled":  true,
+                        "priority":  265,
+                        "category":  "healthy_schools",
+                        "title":  "Health Resources for Schools",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-schools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/health-inspection-results/infection-prevention-and-control-ipac",
+                        "enabled":  true,
+                        "priority":  266,
+                        "category":  "public_health",
+                        "title":  "Infection Prevention and Control (IPAC) Investigations",
+                        "topic":  "public-health",
+                        "website_section":  "health-inspection-results"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/dental-health/oral-health-information",
+                        "enabled":  true,
+                        "priority":  267,
+                        "category":  "public_health",
+                        "title":  "Oral Health Information",
+                        "topic":  "public-health",
+                        "website_section":  "dental-health"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/environmental-health-hazards/sun-safety",
+                        "enabled":  true,
+                        "priority":  268,
+                        "category":  "environmental_health",
+                        "title":  "Sun Safety",
+                        "topic":  "public-health",
+                        "website_section":  "environmental-health-hazards"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/vaccines-immunizations/vaccine-preventable-diseases/measles",
+                        "enabled":  true,
+                        "priority":  269,
+                        "category":  "vaccines_immunizations",
+                        "title":  "Measles",
+                        "topic":  "public-health",
+                        "website_section":  "vaccines-immunizations"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/environmental-health-hazards/air-quality-hamilton/black-particulate",
+                        "enabled":  true,
+                        "priority":  270,
+                        "category":  "environmental_health",
+                        "title":  "Black Particulate Event - Early July 2026",
+                        "topic":  "public-health",
+                        "website_section":  "environmental-health-hazards"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/diseases-conditions/respiratory-illnesses/testing-treating",
+                        "enabled":  true,
+                        "priority":  271,
+                        "category":  "public_health",
+                        "title":  "Testing \u0026 Treating Respiratory Illnesses",
+                        "topic":  "public-health",
+                        "website_section":  "diseases-conditions"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/vaccines-immunizations/vaccine-preventable-diseases/respiratory",
+                        "enabled":  true,
+                        "priority":  272,
+                        "category":  "vaccines_immunizations",
+                        "title":  "Respiratory Syncytial Virus (RSV)",
+                        "topic":  "public-health",
+                        "website_section":  "vaccines-immunizations"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/sexual-health/sexual-health-clinics",
+                        "enabled":  true,
+                        "priority":  273,
+                        "category":  "public_health",
+                        "title":  "Sexual Health Clinics",
+                        "topic":  "public-health",
+                        "website_section":  "sexual-health"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/vaccines-immunizations/respiratory-illnesses",
+                        "enabled":  true,
+                        "priority":  274,
+                        "category":  "vaccines_immunizations",
+                        "title":  "Respiratory Illnesses",
+                        "topic":  "public-health",
+                        "website_section":  "vaccines-immunizations"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/vaccines-immunizations/vaccines-children",
+                        "enabled":  true,
+                        "priority":  275,
+                        "category":  "vaccines_immunizations",
+                        "title":  "Vaccines \u0026 Children",
+                        "topic":  "public-health",
+                        "website_section":  "vaccines-immunizations"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-schools/health-resources-schools/substance-use-harm-reduction",
+                        "enabled":  true,
+                        "priority":  276,
+                        "category":  "healthy_schools",
+                        "title":  "Substance Use \u0026 Harm Reduction",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-schools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/environmental-health-hazards/environmental-illnesses/radon",
+                        "enabled":  true,
+                        "priority":  277,
+                        "category":  "environmental_health",
+                        "title":  "Radon",
+                        "topic":  "public-health",
+                        "website_section":  "environmental-health-hazards"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/food-nutrition/monitoring-food-affordability-hamilton",
+                        "enabled":  true,
+                        "priority":  278,
+                        "category":  "public_health",
+                        "title":  "Monitoring food affordability in Hamilton",
+                        "topic":  "public-health",
+                        "website_section":  "food-nutrition"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/alcohol-drugs-gambling/harm-reduction-services/harm-reduction",
+                        "enabled":  true,
+                        "priority":  279,
+                        "category":  "public_health",
+                        "title":  "Harm Reduction Supplies",
+                        "topic":  "public-health",
+                        "website_section":  "alcohol-drugs-gambling"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/alcohol-drugs-gambling/harm-reduction-services/naloxone-kits",
+                        "enabled":  true,
+                        "priority":  280,
+                        "category":  "public_health",
+                        "title":  "Naloxone Kits",
+                        "topic":  "public-health",
+                        "website_section":  "alcohol-drugs-gambling"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/food-and-nutrition/healthy-snacks-sports",
+                        "enabled":  true,
+                        "priority":  281,
+                        "category":  "public_health",
+                        "title":  "Healthy Snacks for Sports",
+                        "topic":  "public-health",
+                        "website_section":  "food-and-nutrition"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/health-care-professionals/smoking-substance-use-referrals",
+                        "enabled":  true,
+                        "priority":  282,
+                        "category":  "public_health",
+                        "title":  "Smoking \u0026 Substance Use Referrals",
+                        "topic":  "public-health",
+                        "website_section":  "health-care-professionals"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/parenting/childrens-growth-development",
+                        "enabled":  true,
+                        "priority":  283,
+                        "category":  "parenting",
+                        "title":  "Children\u0027s Growth \u0026 Development",
+                        "topic":  "public-health",
+                        "website_section":  "parenting"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/parenting/parenting-school-aged-children/screen-use-online-safety",
+                        "enabled":  true,
+                        "priority":  284,
+                        "category":  "parenting",
+                        "title":  "Screen Use \u0026 Online Safety",
+                        "topic":  "public-health",
+                        "website_section":  "parenting"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-schools/public-health-services-schools/visual-health",
+                        "enabled":  true,
+                        "priority":  285,
+                        "category":  "healthy_schools",
+                        "title":  "Visual Health Information for Schools",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-schools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-schools/health-resources-schools/sedentary-behaviour",
+                        "enabled":  true,
+                        "priority":  286,
+                        "category":  "healthy_schools",
+                        "title":  "Sedentary Behaviour",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-schools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/health-care-professionals/reporting-infectious-diseases/rabies",
+                        "enabled":  true,
+                        "priority":  287,
+                        "category":  "public_health",
+                        "title":  "Rabies Reporting \u0026 Vaccines",
+                        "topic":  "public-health",
+                        "website_section":  "health-care-professionals"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/health-care-professionals/reporting-infectious-diseases/tuberculosis",
+                        "enabled":  true,
+                        "priority":  288,
+                        "category":  "public_health",
+                        "title":  "Tuberculosis Reporting, Guidelines and Resources",
+                        "topic":  "public-health",
+                        "website_section":  "health-care-professionals"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/parenting/car-seat-support",
+                        "enabled":  true,
+                        "priority":  289,
+                        "category":  "parenting",
+                        "title":  "Car Seat Support",
+                        "topic":  "public-health",
+                        "website_section":  "parenting"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/environmental-health-hazards/cold-alerts-community-response",
+                        "enabled":  true,
+                        "priority":  290,
+                        "category":  "environmental_health",
+                        "title":  "Cold Alerts \u0026 Community Response",
+                        "topic":  "public-health",
+                        "website_section":  "environmental-health-hazards"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-schools/health-resources-schools/positive-school-environment",
+                        "enabled":  true,
+                        "priority":  291,
+                        "category":  "healthy_schools",
+                        "title":  "Positive School Environment",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-schools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-pregnancy/prenatal-supports/welcome-baby-prenatal-nutrition",
+                        "enabled":  true,
+                        "priority":  292,
+                        "category":  "public_health",
+                        "title":  "Welcome Baby Prenatal Nutrition Program",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-pregnancy"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/public-health-services-annual-report",
+                        "enabled":  true,
+                        "priority":  293,
+                        "category":  "public_health",
+                        "title":  "Public Health Services Annual Report",
+                        "topic":  "public-health",
+                        "website_section":  "public-health-services-annual-report"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-schools/health-resources-schools/mental-health-promotion",
+                        "enabled":  true,
+                        "priority":  294,
+                        "category":  "healthy_schools",
+                        "title":  "Mental Health Promotion",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-schools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/parenting/child-safety",
+                        "enabled":  true,
+                        "priority":  295,
+                        "category":  "parenting",
+                        "title":  "Child Safety",
+                        "topic":  "public-health",
+                        "website_section":  "parenting"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/breastfeeding/breastfeeding-supports",
+                        "enabled":  true,
+                        "priority":  296,
+                        "category":  "public_health",
+                        "title":  "Breastfeeding Supports",
+                        "topic":  "public-health",
+                        "website_section":  "breastfeeding"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/visual-health",
+                        "enabled":  true,
+                        "priority":  297,
+                        "category":  "public_health",
+                        "title":  "Visual Health",
+                        "topic":  "public-health",
+                        "website_section":  "visual-health"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/smoking-vaping/quit-smoking",
+                        "enabled":  true,
+                        "priority":  298,
+                        "category":  "public_health",
+                        "title":  "Quit Smoking",
+                        "topic":  "public-health",
+                        "website_section":  "smoking-vaping"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/parenting/parenting-school-aged-children/head-lice",
+                        "enabled":  true,
+                        "priority":  299,
+                        "category":  "parenting",
+                        "title":  "Head Lice",
+                        "topic":  "public-health",
+                        "website_section":  "parenting"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/sexual-health/contraception",
+                        "enabled":  true,
+                        "priority":  300,
+                        "category":  "public_health",
+                        "title":  "Contraception",
+                        "topic":  "public-health",
+                        "website_section":  "sexual-health"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/food-safety/food-safety-home",
+                        "enabled":  true,
+                        "priority":  301,
+                        "category":  "public_health",
+                        "title":  "Food Safety at Home",
+                        "topic":  "public-health",
+                        "website_section":  "food-safety"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/environmental-health-hazards/environmental-illnesses/lead",
+                        "enabled":  true,
+                        "priority":  302,
+                        "category":  "environmental_health",
+                        "title":  "Lead",
+                        "topic":  "public-health",
+                        "website_section":  "environmental-health-hazards"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-schools/health-resources-schools/tobacco-vaping",
+                        "enabled":  true,
+                        "priority":  303,
+                        "category":  "healthy_schools",
+                        "title":  "Tobacco \u0026 Vaping",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-schools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/parenting/childrens-mental-health",
+                        "enabled":  true,
+                        "priority":  304,
+                        "category":  "parenting",
+                        "title":  "Children\u0027s Mental Health",
+                        "topic":  "public-health",
+                        "website_section":  "parenting"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/physical-activity",
+                        "enabled":  true,
+                        "priority":  305,
+                        "category":  "public_health",
+                        "title":  "Physical Activity",
+                        "topic":  "public-health",
+                        "website_section":  "physical-activity"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/environmental-health-hazards/animal-insect-related-diseases/avian",
+                        "enabled":  true,
+                        "priority":  306,
+                        "category":  "environmental_health",
+                        "title":  "Avian Influenza - H5N1",
+                        "topic":  "public-health",
+                        "website_section":  "environmental-health-hazards"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-schools/health-resources-schools/physical-activity-resources",
+                        "enabled":  true,
+                        "priority":  307,
+                        "category":  "healthy_schools",
+                        "title":  "Physical Activity Resources",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-schools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/health-care-professionals/reporting-infectious-diseases",
+                        "enabled":  true,
+                        "priority":  308,
+                        "category":  "public_health",
+                        "title":  "Reporting Infectious Diseases",
+                        "topic":  "public-health",
+                        "website_section":  "health-care-professionals"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/vaccines-immunizations/vaccine-exemptions",
+                        "enabled":  true,
+                        "priority":  309,
+                        "category":  "vaccines_immunizations",
+                        "title":  "Vaccine Exemptions",
+                        "topic":  "public-health",
+                        "website_section":  "vaccines-immunizations"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/alcohol-drugs-gambling/harm-reduction-services/street-health-clinics",
+                        "enabled":  true,
+                        "priority":  310,
+                        "category":  "public_health",
+                        "title":  "Street Health Clinics",
+                        "topic":  "public-health",
+                        "website_section":  "alcohol-drugs-gambling"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/vaccines-immunizations/vaccine-preventable-diseases/meningococcal",
+                        "enabled":  true,
+                        "priority":  311,
+                        "category":  "vaccines_immunizations",
+                        "title":  "Meningococcal Disease",
+                        "topic":  "public-health",
+                        "website_section":  "vaccines-immunizations"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/vaccines-immunizations/reporting-vaccinations",
+                        "enabled":  true,
+                        "priority":  312,
+                        "category":  "vaccines_immunizations",
+                        "title":  "Reporting Vaccinations",
+                        "topic":  "public-health",
+                        "website_section":  "vaccines-immunizations"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/vaccines-immunizations/vaccine-preventable-diseases/chickenpox",
+                        "enabled":  true,
+                        "priority":  313,
+                        "category":  "vaccines_immunizations",
+                        "title":  "Chickenpox",
+                        "topic":  "public-health",
+                        "website_section":  "vaccines-immunizations"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/parenting/parenting-school-aged-children/welcome-school",
+                        "enabled":  true,
+                        "priority":  314,
+                        "category":  "parenting",
+                        "title":  "Welcome to School",
+                        "topic":  "public-health",
+                        "website_section":  "parenting"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/environmental-health-hazards/environmental-illnesses/legionnaires",
+                        "enabled":  true,
+                        "priority":  315,
+                        "category":  "environmental_health",
+                        "title":  "Legionnaires\u0027 Disease",
+                        "topic":  "public-health",
+                        "website_section":  "environmental-health-hazards"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/health-care-professionals/prenatal-family-child-health-referrals",
+                        "enabled":  true,
+                        "priority":  316,
+                        "category":  "public_health",
+                        "title":  "Prenatal, Family \u0026 Child Health Referrals",
+                        "topic":  "public-health",
+                        "website_section":  "health-care-professionals"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/mental-health",
+                        "enabled":  true,
+                        "priority":  317,
+                        "category":  "public_health",
+                        "title":  "Mental Health",
+                        "topic":  "public-health",
+                        "website_section":  "mental-health"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health",
+                        "enabled":  true,
+                        "priority":  318,
+                        "category":  "public_health",
+                        "title":  "Public Health",
+                        "topic":  "public-health",
+                        "website_section":  "root"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/parenting/parenting-school-aged-children/bullying",
+                        "enabled":  true,
+                        "priority":  319,
+                        "category":  "parenting",
+                        "title":  "Bullying",
+                        "topic":  "public-health",
+                        "website_section":  "parenting"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/diseases-conditions/group-streptococcus-gas",
+                        "enabled":  true,
+                        "priority":  320,
+                        "category":  "public_health",
+                        "title":  "Group A Streptococcus (GAS)",
+                        "topic":  "public-health",
+                        "website_section":  "diseases-conditions"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-pregnancy/prenatal-supports",
+                        "enabled":  true,
+                        "priority":  321,
+                        "category":  "public_health",
+                        "title":  "Prenatal Supports",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-pregnancy"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/parenting/parenting-school-aged-children/youth-vaping-smoking",
+                        "enabled":  true,
+                        "priority":  322,
+                        "category":  "parenting",
+                        "title":  "Youth Vaping \u0026 Smoking",
+                        "topic":  "public-health",
+                        "website_section":  "parenting"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/smoking-vaping/secondhand-smoke-and-pets",
+                        "enabled":  true,
+                        "priority":  323,
+                        "category":  "public_health",
+                        "title":  "Secondhand Smoke and Pets",
+                        "topic":  "public-health",
+                        "website_section":  "smoking-vaping"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/vaccines-immunizations/vaccine-preventable-diseases/herpes-zoster",
+                        "enabled":  true,
+                        "priority":  324,
+                        "category":  "vaccines_immunizations",
+                        "title":  "Herpes Zoster (Shingles)",
+                        "topic":  "public-health",
+                        "website_section":  "vaccines-immunizations"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/smoking-vaping/second-hand-smoke",
+                        "enabled":  true,
+                        "priority":  325,
+                        "category":  "public_health",
+                        "title":  "Second-hand Smoke",
+                        "topic":  "public-health",
+                        "website_section":  "smoking-vaping"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/parenting/parenting-school-aged-children/sexual-health-puberty",
+                        "enabled":  true,
+                        "priority":  326,
+                        "category":  "parenting",
+                        "title":  "Sexual Health \u0026 Puberty",
+                        "topic":  "public-health",
+                        "website_section":  "parenting"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/vaccines-immunizations/school-screening-suspensions",
+                        "enabled":  true,
+                        "priority":  327,
+                        "category":  "vaccines_immunizations",
+                        "title":  "School Screening \u0026 Suspensions",
+                        "topic":  "public-health",
+                        "website_section":  "vaccines-immunizations"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/vaccines-immunizations/vaccine-preventable-diseases/mumps",
+                        "enabled":  true,
+                        "priority":  328,
+                        "category":  "vaccines_immunizations",
+                        "title":  "Mumps",
+                        "topic":  "public-health",
+                        "website_section":  "vaccines-immunizations"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-schools/health-resources-schools/growth-development-sexuality",
+                        "enabled":  true,
+                        "priority":  329,
+                        "category":  "healthy_schools",
+                        "title":  "Growth, Development \u0026 Sexuality",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-schools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/health-care-professionals/dental-programs-clinic-resources",
+                        "enabled":  true,
+                        "priority":  330,
+                        "category":  "public_health",
+                        "title":  "Dental Programs \u0026 Clinic Resources",
+                        "topic":  "public-health",
+                        "website_section":  "health-care-professionals"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/parenting/childrens-mental-health/parent-caregiver-well-being",
+                        "enabled":  true,
+                        "priority":  331,
+                        "category":  "parenting",
+                        "title":  "Parent \u0026 Caregiver Well Being",
+                        "topic":  "public-health",
+                        "website_section":  "parenting"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-schools/health-resources-schools/food-and-nutrition-schools",
+                        "enabled":  true,
+                        "priority":  332,
+                        "category":  "healthy_schools",
+                        "title":  "Food and Nutrition in Schools",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-schools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/diseases-conditions",
+                        "enabled":  true,
+                        "priority":  333,
+                        "category":  "public_health",
+                        "title":  "Diseases \u0026 Conditions",
+                        "topic":  "public-health",
+                        "website_section":  "diseases-conditions"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/vaccines-immunizations/vaccine-preventable-diseases/pertussis-or",
+                        "enabled":  true,
+                        "priority":  334,
+                        "category":  "vaccines_immunizations",
+                        "title":  "Pertussis or Whooping Cough",
+                        "topic":  "public-health",
+                        "website_section":  "vaccines-immunizations"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/breastfeeding/feeding-your-baby-making-decision",
+                        "enabled":  true,
+                        "priority":  335,
+                        "category":  "public_health",
+                        "title":  "Feeding Your Baby - Making a Decision",
+                        "topic":  "public-health",
+                        "website_section":  "breastfeeding"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/food-nutrition/learning-cook",
+                        "enabled":  true,
+                        "priority":  336,
+                        "category":  "public_health",
+                        "title":  "Learning to Cook",
+                        "topic":  "public-health",
+                        "website_section":  "food-nutrition"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/parenting/childrens-mental-health/attachment-relationships",
+                        "enabled":  true,
+                        "priority":  337,
+                        "category":  "parenting",
+                        "title":  "Attachment \u0026 Relationships",
+                        "topic":  "public-health",
+                        "website_section":  "parenting"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-schools/planning-healthy-school",
+                        "enabled":  true,
+                        "priority":  338,
+                        "category":  "healthy_schools",
+                        "title":  "Planning for a Healthy School",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-schools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-schools/health-resources-schools/active-and-sustainable",
+                        "enabled":  true,
+                        "priority":  339,
+                        "category":  "healthy_schools",
+                        "title":  "Active and Sustainable School Travel (ASST)",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-schools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/vaccines-immunizations/vaccine-preventable-diseases/bacterial",
+                        "enabled":  true,
+                        "priority":  340,
+                        "category":  "vaccines_immunizations",
+                        "title":  "Bacterial Encephalitis \u0026 Meningitis",
+                        "topic":  "public-health",
+                        "website_section":  "vaccines-immunizations"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/parenting/childrens-mental-health/brain-development",
+                        "enabled":  true,
+                        "priority":  341,
+                        "category":  "parenting",
+                        "title":  "Brain Development",
+                        "topic":  "public-health",
+                        "website_section":  "parenting"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/diseases-conditions/viral-encephalitis-meningitis",
+                        "enabled":  true,
+                        "priority":  342,
+                        "category":  "public_health",
+                        "title":  "Viral Encephalitis \u0026 Meningitis",
+                        "topic":  "public-health",
+                        "website_section":  "diseases-conditions"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/parenting/parenting-school-aged-children",
+                        "enabled":  true,
+                        "priority":  343,
+                        "category":  "parenting",
+                        "title":  "Parenting School Aged Children",
+                        "topic":  "public-health",
+                        "website_section":  "parenting"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/health-care-professionals/vaccine-ordering-cold-chain-adverse-events",
+                        "enabled":  true,
+                        "priority":  344,
+                        "category":  "public_health",
+                        "title":  "Vaccine Ordering, Cold Chain \u0026 Adverse Events Reporting",
+                        "topic":  "public-health",
+                        "website_section":  "health-care-professionals"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-schools/health-resources-schools/social-emotional-learning",
+                        "enabled":  true,
+                        "priority":  345,
+                        "category":  "healthy_schools",
+                        "title":  "Social-Emotional Learning in Early Years",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-schools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/health-inspection-results",
+                        "enabled":  true,
+                        "priority":  346,
+                        "category":  "public_health",
+                        "title":  "Health Inspection Results",
+                        "topic":  "public-health",
+                        "website_section":  "health-inspection-results"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/vaccines-immunizations",
+                        "enabled":  true,
+                        "priority":  347,
+                        "category":  "vaccines_immunizations",
+                        "title":  "Vaccines \u0026 Immunizations",
+                        "topic":  "public-health",
+                        "website_section":  "vaccines-immunizations"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-schools/public-health-services-schools/public-health-nurses",
+                        "enabled":  true,
+                        "priority":  348,
+                        "category":  "healthy_schools",
+                        "title":  "Public Health Nurses in Schools",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-schools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/vaccines-immunizations/vaccine-safety",
+                        "enabled":  true,
+                        "priority":  349,
+                        "category":  "vaccines_immunizations",
+                        "title":  "Vaccine Safety",
+                        "topic":  "public-health",
+                        "website_section":  "vaccines-immunizations"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-schools/public-health-services-schools",
+                        "enabled":  true,
+                        "priority":  350,
+                        "category":  "healthy_schools",
+                        "title":  "Public Health Services in Schools",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-schools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-pregnancy/prenatal-healthcare",
+                        "enabled":  true,
+                        "priority":  351,
+                        "category":  "public_health",
+                        "title":  "Prenatal Healthcare",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-pregnancy"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/smoking-vaping",
+                        "enabled":  true,
+                        "priority":  352,
+                        "category":  "public_health",
+                        "title":  "Smoking \u0026 Vaping",
+                        "topic":  "public-health",
+                        "website_section":  "smoking-vaping"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/alcohol-drugs-gambling/harm-reduction-services/drug-checking",
+                        "enabled":  true,
+                        "priority":  353,
+                        "category":  "public_health",
+                        "title":  "Drug Checking",
+                        "topic":  "public-health",
+                        "website_section":  "alcohol-drugs-gambling"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/diseases-conditions/respiratory-illnesses/respiratory-vaccines",
+                        "enabled":  true,
+                        "priority":  354,
+                        "category":  "public_health",
+                        "title":  "Respiratory Vaccines",
+                        "topic":  "public-health",
+                        "website_section":  "diseases-conditions"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/alcohol-drugs-gambling/harm-reduction-services/van-needle-syringe",
+                        "enabled":  true,
+                        "priority":  355,
+                        "category":  "public_health",
+                        "title":  "The Van Needle Syringe Program",
+                        "topic":  "public-health",
+                        "website_section":  "alcohol-drugs-gambling"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-pregnancy/home-visiting-programs",
+                        "enabled":  true,
+                        "priority":  356,
+                        "category":  "public_health",
+                        "title":  "Home Visiting Programs",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-pregnancy"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-schools/health-resources-schools/personal-safety-injury",
+                        "enabled":  true,
+                        "priority":  357,
+                        "category":  "healthy_schools",
+                        "title":  "Personal Safety \u0026 Injury Prevention",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-schools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/breastfeeding",
+                        "enabled":  true,
+                        "priority":  358,
+                        "category":  "public_health",
+                        "title":  "Breastfeeding",
+                        "topic":  "public-health",
+                        "website_section":  "breastfeeding"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/food-nutrition",
+                        "enabled":  true,
+                        "priority":  359,
+                        "category":  "public_health",
+                        "title":  "Food \u0026 Nutrition",
+                        "topic":  "public-health",
+                        "website_section":  "food-nutrition"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-schools/health-resources-schools/sun-safety-shade-and",
+                        "enabled":  true,
+                        "priority":  360,
+                        "category":  "healthy_schools",
+                        "title":  "Sun Safety, Shade and the Importance of Trees",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-schools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/diseases-conditions/ebola-virus-disease-evd",
+                        "enabled":  true,
+                        "priority":  361,
+                        "category":  "public_health",
+                        "title":  "Ebola Virus Disease (EVD)",
+                        "topic":  "public-health",
+                        "website_section":  "diseases-conditions"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/sexual-health",
+                        "enabled":  true,
+                        "priority":  362,
+                        "category":  "public_health",
+                        "title":  "Sexual Health",
+                        "topic":  "public-health",
+                        "website_section":  "sexual-health"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-schools/child-and-youth-health-atlas",
+                        "enabled":  true,
+                        "priority":  363,
+                        "category":  "healthy_schools",
+                        "title":  "Child and Youth Health Atlas",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-schools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/health-care-professionals",
+                        "enabled":  true,
+                        "priority":  364,
+                        "category":  "public_health",
+                        "title":  "Health Care Professionals",
+                        "topic":  "public-health",
+                        "website_section":  "health-care-professionals"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-schools/health-resources-schools/healthy-equitable-schools",
+                        "enabled":  true,
+                        "priority":  365,
+                        "category":  "healthy_schools",
+                        "title":  "Healthy \u0026 Equitable Schools",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-schools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/alcohol-drugs-gambling/hamilton-opioid-information-system",
+                        "enabled":  true,
+                        "priority":  366,
+                        "category":  "public_health",
+                        "title":  "Hamilton Opioid Information System",
+                        "topic":  "public-health",
+                        "website_section":  "alcohol-drugs-gambling"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/parenting/parenting-toddlers-and-preschoolers",
+                        "enabled":  true,
+                        "priority":  367,
+                        "category":  "parenting",
+                        "title":  "Parenting Toddlers and Preschoolers",
+                        "topic":  "public-health",
+                        "website_section":  "parenting"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/parenting/parenting-babies",
+                        "enabled":  true,
+                        "priority":  368,
+                        "category":  "parenting",
+                        "title":  "Parenting Babies",
+                        "topic":  "public-health",
+                        "website_section":  "parenting"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/health-care-professionals/sexual-health-and-sexually-transmitted",
+                        "enabled":  true,
+                        "priority":  369,
+                        "category":  "public_health",
+                        "title":  "Sexual Health and Sexually Transmitted Blood-borne Infections",
+                        "topic":  "public-health",
+                        "website_section":  "health-care-professionals"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/breastfeeding/breastfeeding-information",
+                        "enabled":  true,
+                        "priority":  370,
+                        "category":  "public_health",
+                        "title":  "Breastfeeding Information",
+                        "topic":  "public-health",
+                        "website_section":  "breastfeeding"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/health-care-professionals/outbreak-reporting-ipac-congregate-living",
+                        "enabled":  true,
+                        "priority":  371,
+                        "category":  "public_health",
+                        "title":  "Outbreak Reporting \u0026 IPAC for Congregate Living Settings",
+                        "topic":  "public-health",
+                        "website_section":  "health-care-professionals"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/food-nutrition/feeding-your-baby-children",
+                        "enabled":  true,
+                        "priority":  372,
+                        "category":  "public_health",
+                        "title":  "Feeding Your Baby \u0026 Children",
+                        "topic":  "public-health",
+                        "website_section":  "food-nutrition"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-schools/public-health-services-schools/school-dental",
+                        "enabled":  true,
+                        "priority":  373,
+                        "category":  "healthy_schools",
+                        "title":  "School Dental Screening",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-schools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/diseases-conditions/respiratory-illnesses/respiratory-virus-data",
+                        "enabled":  true,
+                        "priority":  374,
+                        "category":  "public_health",
+                        "title":  "Respiratory Virus Data",
+                        "topic":  "public-health",
+                        "website_section":  "diseases-conditions"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/mental-health/child-adolescent-services",
+                        "enabled":  true,
+                        "priority":  375,
+                        "category":  "public_health",
+                        "title":  "Child \u0026 Adolescent Services",
+                        "topic":  "public-health",
+                        "website_section":  "mental-health"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/environmental-health-hazards/animal-insect-related-diseases/west-nile",
+                        "enabled":  true,
+                        "priority":  376,
+                        "category":  "environmental_health",
+                        "title":  "West Nile Virus",
+                        "topic":  "public-health",
+                        "website_section":  "environmental-health-hazards"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/parenting",
+                        "enabled":  true,
+                        "priority":  377,
+                        "category":  "parenting",
+                        "title":  "Parenting",
+                        "topic":  "public-health",
+                        "website_section":  "parenting"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/breastfeeding/hamiltons-breastfeeding-coalition",
+                        "enabled":  true,
+                        "priority":  378,
+                        "category":  "public_health",
+                        "title":  "Hamiltonâ€™s Breastfeeding Coalition",
+                        "topic":  "public-health",
+                        "website_section":  "breastfeeding"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/environmental-health-hazards",
+                        "enabled":  true,
+                        "priority":  379,
+                        "category":  "environmental_health",
+                        "title":  "Environmental Health \u0026 Hazards",
+                        "topic":  "public-health",
+                        "website_section":  "environmental-health-hazards"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/vaccines-immunizations/vaccine-preventable-diseases",
+                        "enabled":  true,
+                        "priority":  380,
+                        "category":  "vaccines_immunizations",
+                        "title":  "Vaccine-Preventable Diseases",
+                        "topic":  "public-health",
+                        "website_section":  "vaccines-immunizations"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/mental-health-services/mental-health-street-outreach-program",
+                        "enabled":  true,
+                        "priority":  381,
+                        "category":  "public_health",
+                        "title":  "Mental Health \u0026 Street Outreach Program",
+                        "topic":  "public-health",
+                        "website_section":  "mental-health-services"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/vaccines-immunizations/community-vaccine-clinic",
+                        "enabled":  true,
+                        "priority":  382,
+                        "category":  "vaccines_immunizations",
+                        "title":  "Community Vaccine Clinic",
+                        "topic":  "public-health",
+                        "website_section":  "vaccines-immunizations"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-schools",
+                        "enabled":  true,
+                        "priority":  383,
+                        "category":  "healthy_schools",
+                        "title":  "Healthy Schools",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-schools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/alcohol-drugs-gambling",
+                        "enabled":  true,
+                        "priority":  384,
+                        "category":  "public_health",
+                        "title":  "Alcohol, Drugs \u0026 Gambling",
+                        "topic":  "public-health",
+                        "website_section":  "alcohol-drugs-gambling"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/food-safety",
+                        "enabled":  true,
+                        "priority":  385,
+                        "category":  "public_health",
+                        "title":  "Food Safety",
+                        "topic":  "public-health",
+                        "website_section":  "food-safety"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/dental-health/emergency-dental-services",
+                        "enabled":  true,
+                        "priority":  386,
+                        "category":  "public_health",
+                        "title":  "Emergency Dental Services",
+                        "topic":  "public-health",
+                        "website_section":  "dental-health"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/healthy-pregnancy",
+                        "enabled":  true,
+                        "priority":  387,
+                        "category":  "public_health",
+                        "title":  "Healthy Pregnancy",
+                        "topic":  "public-health",
+                        "website_section":  "healthy-pregnancy"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/health-inspection-results/convictions-orders-hamilton",
+                        "enabled":  true,
+                        "priority":  388,
+                        "category":  "public_health",
+                        "title":  "Convictions \u0026 Orders in Hamilton",
+                        "topic":  "public-health",
+                        "website_section":  "health-inspection-results"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/sexual-health/sexually-transmitted-infections",
+                        "enabled":  true,
+                        "priority":  389,
+                        "category":  "public_health",
+                        "title":  "Sexually Transmitted Infections",
+                        "topic":  "public-health",
+                        "website_section":  "sexual-health"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/smoking-vaping/smoke-vape-free-spaces",
+                        "enabled":  true,
+                        "priority":  390,
+                        "category":  "public_health",
+                        "title":  "Smoke \u0026 Vape Free Spaces",
+                        "topic":  "public-health",
+                        "website_section":  "smoking-vaping"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/alcohol-drugs-gambling/alcohol-drugs",
+                        "enabled":  true,
+                        "priority":  391,
+                        "category":  "public_health",
+                        "title":  "Alcohol \u0026 Drugs",
+                        "topic":  "public-health",
+                        "website_section":  "alcohol-drugs-gambling"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/vaccines-immunizations/school-vaccine-clinics",
+                        "enabled":  true,
+                        "priority":  392,
+                        "category":  "vaccines_immunizations",
+                        "title":  "School Vaccine Clinics",
+                        "topic":  "public-health",
+                        "website_section":  "vaccines-immunizations"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/environmental-health-hazards/animal-insect-related-diseases/rabies",
+                        "enabled":  true,
+                        "priority":  393,
+                        "category":  "environmental_health",
+                        "title":  "Rabies",
+                        "topic":  "public-health",
+                        "website_section":  "environmental-health-hazards"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/diseases-conditions/tuberculosis",
+                        "enabled":  true,
+                        "priority":  394,
+                        "category":  "public_health",
+                        "title":  "Tuberculosis",
+                        "topic":  "public-health",
+                        "website_section":  "diseases-conditions"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/environmental-health-hazards/animal-insect-related-diseases",
+                        "enabled":  true,
+                        "priority":  395,
+                        "category":  "environmental_health",
+                        "title":  "Animal \u0026 Insect-related Diseases",
+                        "topic":  "public-health",
+                        "website_section":  "environmental-health-hazards"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/environmental-health-hazards/environmental-illnesses",
+                        "enabled":  true,
+                        "priority":  396,
+                        "category":  "environmental_health",
+                        "title":  "Environmental Illnesses",
+                        "topic":  "public-health",
+                        "website_section":  "environmental-health-hazards"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/people-programs/public-health/community-health-data",
+                        "enabled":  true,
+                        "priority":  397,
+                        "category":  "public_health",
+                        "title":  "Community Health Data",
+                        "topic":  "public-health",
+                        "website_section":  "community-health-data"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/biking-cyclists/open-streets-hamilton",
+                        "enabled":  true,
+                        "priority":  398,
+                        "category":  "getting_around",
+                        "title":  "Open Streets Hamilton",
+                        "topic":  "transportation",
+                        "website_section":  "biking-cyclists"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/streets-sidewalks/sidewalk-snow-clearing",
+                        "enabled":  true,
+                        "priority":  399,
+                        "category":  "getting_around",
+                        "title":  "Sidewalk Snow Clearing",
+                        "topic":  "transportation",
+                        "website_section":  "streets-sidewalks"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/riding-hsr/reenvision-hsr",
+                        "enabled":  true,
+                        "priority":  400,
+                        "category":  "transit",
+                        "title":  "(Re)envision the HSR",
+                        "topic":  "transportation",
+                        "website_section":  "riding-hsr"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/schedule-route-tools/hamilton-tiger-cats-hsr",
+                        "enabled":  true,
+                        "priority":  401,
+                        "category":  "transit",
+                        "title":  "Hamilton Tiger-Cats \u0026 HSR",
+                        "topic":  "transportation",
+                        "website_section":  "schedule-route-tools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/fares/fares-photo-ids",
+                        "enabled":  true,
+                        "priority":  402,
+                        "category":  "transit",
+                        "title":  "Fares \u0026 Photo IDs",
+                        "topic":  "transportation",
+                        "website_section":  "fares"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/biking-cyclists/shared-commercial-electric-kick-scooter-pilot",
+                        "enabled":  true,
+                        "priority":  403,
+                        "category":  "getting_around",
+                        "title":  "Shared Commercial Electric Kick Scooter Pilot Program",
+                        "topic":  "transportation",
+                        "website_section":  "biking-cyclists"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/walking-pedestrians/accessible-pedestrian-signals",
+                        "enabled":  true,
+                        "priority":  404,
+                        "category":  "getting_around",
+                        "title":  "Accessible Pedestrian Signals",
+                        "topic":  "transportation",
+                        "website_section":  "walking-pedestrians"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/biking-cyclists/hamilton-bike-share",
+                        "enabled":  true,
+                        "priority":  405,
+                        "category":  "getting_around",
+                        "title":  "Hamilton Bike Share",
+                        "topic":  "transportation",
+                        "website_section":  "biking-cyclists"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/school-zones-safety-tips/active-and-sustainable-school-travel",
+                        "enabled":  true,
+                        "priority":  406,
+                        "category":  "getting_around",
+                        "title":  "Active and Sustainable School Travel",
+                        "topic":  "transportation",
+                        "website_section":  "school-zones-safety-tips"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/parking/street-parking",
+                        "enabled":  true,
+                        "priority":  407,
+                        "category":  "getting_around",
+                        "title":  "On-Street Parking",
+                        "topic":  "transportation",
+                        "website_section":  "parking"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/accessible-transit/taxi-scrip-program",
+                        "enabled":  true,
+                        "priority":  408,
+                        "category":  "transit",
+                        "title":  "Taxi Scrip Program",
+                        "topic":  "transportation",
+                        "website_section":  "accessible-transit"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/streets-sidewalks/road-sidewalk-maintenance",
+                        "enabled":  true,
+                        "priority":  409,
+                        "category":  "getting_around",
+                        "title":  "Road \u0026 Sidewalk Maintenance",
+                        "topic":  "transportation",
+                        "website_section":  "streets-sidewalks"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/parking/passport-parking-app",
+                        "enabled":  true,
+                        "priority":  410,
+                        "category":  "getting_around",
+                        "title":  "Passport Parking App",
+                        "topic":  "transportation",
+                        "website_section":  "parking"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/smart-commute/plan-your-trip",
+                        "enabled":  true,
+                        "priority":  411,
+                        "category":  "getting_around",
+                        "title":  "Plan Your Trip",
+                        "topic":  "transportation",
+                        "website_section":  "smart-commute"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/parking/residential-parking-private-property",
+                        "enabled":  true,
+                        "priority":  412,
+                        "category":  "getting_around",
+                        "title":  "Residential Parking on Private Property",
+                        "topic":  "transportation",
+                        "website_section":  "parking"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/riding-hsr/hsr-alert-real-time-transit-information",
+                        "enabled":  true,
+                        "priority":  413,
+                        "category":  "transit",
+                        "title":  "HSR Alert: Real-Time Transit Information",
+                        "topic":  "transportation",
+                        "website_section":  "riding-hsr"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/smart-commute/find-your-carpool-match",
+                        "enabled":  true,
+                        "priority":  414,
+                        "category":  "getting_around",
+                        "title":  "Find Your Carpool Match",
+                        "topic":  "transportation",
+                        "website_section":  "smart-commute"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/vision-zero-roadway-safety/roadway-safety-tools",
+                        "enabled":  true,
+                        "priority":  415,
+                        "category":  "getting_around",
+                        "title":  "Roadway Safety Tools",
+                        "topic":  "transportation",
+                        "website_section":  "driving-traffic"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/streets-sidewalks/traffic-island-beautification",
+                        "enabled":  true,
+                        "priority":  416,
+                        "category":  "getting_around",
+                        "title":  "Traffic Island Beautification",
+                        "topic":  "transportation",
+                        "website_section":  "streets-sidewalks"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/temporary-road-use-permits",
+                        "enabled":  true,
+                        "priority":  417,
+                        "category":  "getting_around",
+                        "title":  "Temporary Road Use Permits",
+                        "topic":  "transportation",
+                        "website_section":  "driving-traffic"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/fares/presto-e-tickets-mobile-app",
+                        "enabled":  true,
+                        "priority":  418,
+                        "category":  "transit",
+                        "title":  "PRESTO E-Tickets Mobile App",
+                        "topic":  "transportation",
+                        "website_section":  "fares"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/biking-cyclists/cargo-e-bike-pilot-program",
+                        "enabled":  true,
+                        "priority":  419,
+                        "category":  "getting_around",
+                        "title":  "Cargo E-Bike Pilot Program",
+                        "topic":  "transportation",
+                        "website_section":  "biking-cyclists"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/smart-commute/join-smart-commute",
+                        "enabled":  true,
+                        "priority":  420,
+                        "category":  "getting_around",
+                        "title":  "Join Smart Commute",
+                        "topic":  "transportation",
+                        "website_section":  "smart-commute"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/permanent-road-and-alleyway-closures",
+                        "enabled":  true,
+                        "priority":  421,
+                        "category":  "getting_around",
+                        "title":  "Permanent Road and Alleyway Closures",
+                        "topic":  "transportation",
+                        "website_section":  "driving-traffic"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/municipal-parking-garage-rehabilitation-summers",
+                        "enabled":  true,
+                        "priority":  422,
+                        "category":  "getting_around",
+                        "title":  "Municipal Parking Garage Rehabilitation \u0026 Summers Lane Reconstruction",
+                        "topic":  "transportation",
+                        "website_section":  "driving-traffic"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/vision-zero-roadway-safety/rail-safety",
+                        "enabled":  true,
+                        "priority":  423,
+                        "category":  "getting_around",
+                        "title":  "Rail Safety",
+                        "topic":  "transportation",
+                        "website_section":  "driving-traffic"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/vision-zero-roadway-safety/speeding-slow-down",
+                        "enabled":  true,
+                        "priority":  424,
+                        "category":  "getting_around",
+                        "title":  "Speeding \u0026 Slow Down Zones",
+                        "topic":  "transportation",
+                        "website_section":  "driving-traffic"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/lane-restrictions-and-road-closures",
+                        "enabled":  true,
+                        "priority":  425,
+                        "category":  "getting_around",
+                        "title":  "Lane Restrictions and Road Closures",
+                        "topic":  "transportation",
+                        "website_section":  "driving-traffic"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/queen-street-two-way-traffic-conversion",
+                        "enabled":  true,
+                        "priority":  426,
+                        "category":  "getting_around",
+                        "title":  "Queen Street Two-way Traffic Conversion",
+                        "topic":  "transportation",
+                        "website_section":  "driving-traffic"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/biking-cyclists/personal-use-electric-kick-scooter-pilot-program",
+                        "enabled":  true,
+                        "priority":  427,
+                        "category":  "getting_around",
+                        "title":  "Personal Use Electric Kick Scooter Pilot Program",
+                        "topic":  "transportation",
+                        "website_section":  "biking-cyclists"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/school-zones-safety-tips/back-school-safety",
+                        "enabled":  true,
+                        "priority":  428,
+                        "category":  "getting_around",
+                        "title":  "Back to School Safety",
+                        "topic":  "transportation",
+                        "website_section":  "school-zones-safety-tips"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/accessible-transit/accessible-low-floor-buses",
+                        "enabled":  true,
+                        "priority":  429,
+                        "category":  "transit",
+                        "title":  "Accessible Low Floor Buses",
+                        "topic":  "transportation",
+                        "website_section":  "accessible-transit"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/parking/towing",
+                        "enabled":  true,
+                        "priority":  430,
+                        "category":  "getting_around",
+                        "title":  "Towing",
+                        "topic":  "transportation",
+                        "website_section":  "parking"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/riding-hsr/bikes-buses",
+                        "enabled":  true,
+                        "priority":  431,
+                        "category":  "transit",
+                        "title":  "Bikes on Buses",
+                        "topic":  "transportation",
+                        "website_section":  "riding-hsr"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/biking-cyclists/cycling-infrastructure/cannon-street-cycle-track",
+                        "enabled":  true,
+                        "priority":  432,
+                        "category":  "getting_around",
+                        "title":  "Cannon Street Cycle Track",
+                        "topic":  "transportation",
+                        "website_section":  "biking-cyclists"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/parking/parking-near-schools",
+                        "enabled":  true,
+                        "priority":  433,
+                        "category":  "getting_around",
+                        "title":  "Parking Near Schools",
+                        "topic":  "transportation",
+                        "website_section":  "parking"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/biking-cyclists/bike-month",
+                        "enabled":  true,
+                        "priority":  434,
+                        "category":  "getting_around",
+                        "title":  "Bike Month",
+                        "topic":  "transportation",
+                        "website_section":  "biking-cyclists"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/biking-cyclists/cycling-infrastructure/keddy-access-trail",
+                        "enabled":  true,
+                        "priority":  435,
+                        "category":  "getting_around",
+                        "title":  "Keddy Access Trail",
+                        "topic":  "transportation",
+                        "website_section":  "biking-cyclists"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/carshare-hamilton",
+                        "enabled":  true,
+                        "priority":  436,
+                        "category":  "getting_around",
+                        "title":  "Carshare in Hamilton",
+                        "topic":  "transportation",
+                        "website_section":  "driving-traffic"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/main-street-corridor-renewal-and-redesign",
+                        "enabled":  true,
+                        "priority":  437,
+                        "category":  "getting_around",
+                        "title":  "Main Street Corridor Renewal and Redesign",
+                        "topic":  "transportation",
+                        "website_section":  "driving-traffic"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/vision-zero-roadway-safety/walking-expressways",
+                        "enabled":  true,
+                        "priority":  438,
+                        "category":  "getting_around",
+                        "title":  "Walking on Expressways",
+                        "topic":  "transportation",
+                        "website_section":  "driving-traffic"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/vision-zero-roadway-safety/safe-stopping",
+                        "enabled":  true,
+                        "priority":  439,
+                        "category":  "getting_around",
+                        "title":  "Safe Stopping",
+                        "topic":  "transportation",
+                        "website_section":  "driving-traffic"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/riding-hsr/hsr-customer-service",
+                        "enabled":  true,
+                        "priority":  440,
+                        "category":  "transit",
+                        "title":  "HSR Customer Service",
+                        "topic":  "transportation",
+                        "website_section":  "riding-hsr"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/vision-zero-roadway-safety/rain-road-safety",
+                        "enabled":  true,
+                        "priority":  441,
+                        "category":  "getting_around",
+                        "title":  "Rain Road Safety",
+                        "topic":  "transportation",
+                        "website_section":  "driving-traffic"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/vision-zero-roadway-safety/motorcycle-safety",
+                        "enabled":  true,
+                        "priority":  442,
+                        "category":  "getting_around",
+                        "title":  "Motorcycle Safety",
+                        "topic":  "transportation",
+                        "website_section":  "driving-traffic"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr",
+                        "enabled":  true,
+                        "priority":  443,
+                        "category":  "getting_around",
+                        "title":  "HSR",
+                        "topic":  "transportation",
+                        "website_section":  "root"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/biking-cyclists/cycling-infrastructure/mountain-climber-hsr",
+                        "enabled":  true,
+                        "priority":  444,
+                        "category":  "getting_around",
+                        "title":  "Mountain Climber on HSR for Cyclists",
+                        "topic":  "transportation",
+                        "website_section":  "biking-cyclists"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/riding-hsr/hidden-disabilities-sunflower-hsr",
+                        "enabled":  true,
+                        "priority":  445,
+                        "category":  "transit",
+                        "title":  "Hidden Disabilities Sunflower on HSR",
+                        "topic":  "transportation",
+                        "website_section":  "riding-hsr"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/vision-zero-roadway-safety/roundabouts",
+                        "enabled":  true,
+                        "priority":  446,
+                        "category":  "getting_around",
+                        "title":  "Roundabouts",
+                        "topic":  "transportation",
+                        "website_section":  "driving-traffic"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/schedule-route-tools/trip-planning-tools",
+                        "enabled":  true,
+                        "priority":  447,
+                        "category":  "transit",
+                        "title":  "Trip Planning Tools",
+                        "topic":  "transportation",
+                        "website_section":  "schedule-route-tools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/parking/parking-meters-pay-machines",
+                        "enabled":  true,
+                        "priority":  448,
+                        "category":  "getting_around",
+                        "title":  "Parking Meters \u0026 Pay Machines",
+                        "topic":  "transportation",
+                        "website_section":  "parking"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/riding-hsr/transit-airport",
+                        "enabled":  true,
+                        "priority":  449,
+                        "category":  "transit",
+                        "title":  "Transit from the Airport",
+                        "topic":  "transportation",
+                        "website_section":  "riding-hsr"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/vision-zero-roadway-safety/winter-driving",
+                        "enabled":  true,
+                        "priority":  450,
+                        "category":  "getting_around",
+                        "title":  "Winter Driving",
+                        "topic":  "transportation",
+                        "website_section":  "driving-traffic"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/fares/pay-your-fare-debit-or-credit",
+                        "enabled":  true,
+                        "priority":  451,
+                        "category":  "transit",
+                        "title":  "Pay your fare with debit or credit",
+                        "topic":  "transportation",
+                        "website_section":  "fares"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/smart-commute/active-sustainable-school-travel/school-site-design",
+                        "enabled":  true,
+                        "priority":  452,
+                        "category":  "getting_around",
+                        "title":  "School Site Design Guidelines for Active and Sustainable Transportation",
+                        "topic":  "transportation",
+                        "website_section":  "smart-commute"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/vision-zero-roadway-safety/distracted-driving",
+                        "enabled":  true,
+                        "priority":  453,
+                        "category":  "getting_around",
+                        "title":  "Distracted Driving",
+                        "topic":  "transportation",
+                        "website_section":  "driving-traffic"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/vision-zero-roadway-safety/seatbelt-safety",
+                        "enabled":  true,
+                        "priority":  454,
+                        "category":  "getting_around",
+                        "title":  "Seatbelt Safety",
+                        "topic":  "transportation",
+                        "website_section":  "driving-traffic"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/parking/municipal-car-parks",
+                        "enabled":  true,
+                        "priority":  455,
+                        "category":  "getting_around",
+                        "title":  "Municipal Car Parks",
+                        "topic":  "transportation",
+                        "website_section":  "parking"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/streets-sidewalks",
+                        "enabled":  true,
+                        "priority":  456,
+                        "category":  "getting_around",
+                        "title":  "Streets \u0026 Sidewalks",
+                        "topic":  "transportation",
+                        "website_section":  "streets-sidewalks"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/biking-cyclists/active-transportation-benchmarking-program",
+                        "enabled":  true,
+                        "priority":  457,
+                        "category":  "getting_around",
+                        "title":  "Active Transportation Benchmarking Program",
+                        "topic":  "transportation",
+                        "website_section":  "biking-cyclists"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/schedule-route-tools/hsr-holiday-schedules",
+                        "enabled":  true,
+                        "priority":  458,
+                        "category":  "transit",
+                        "title":  "HSR Holiday Schedules",
+                        "topic":  "transportation",
+                        "website_section":  "schedule-route-tools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/biking-cyclists/cycling-groups-shops",
+                        "enabled":  true,
+                        "priority":  459,
+                        "category":  "getting_around",
+                        "title":  "Cycling Groups \u0026 Shops",
+                        "topic":  "transportation",
+                        "website_section":  "biking-cyclists"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/smart-commute",
+                        "enabled":  true,
+                        "priority":  460,
+                        "category":  "getting_around",
+                        "title":  "Smart Commute",
+                        "topic":  "transportation",
+                        "website_section":  "smart-commute"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/streets-sidewalks/street-lighting",
+                        "enabled":  true,
+                        "priority":  461,
+                        "category":  "getting_around",
+                        "title":  "Street Lighting",
+                        "topic":  "transportation",
+                        "website_section":  "streets-sidewalks"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/vision-zero-roadway-safety/slow-down-move-over",
+                        "enabled":  true,
+                        "priority":  462,
+                        "category":  "getting_around",
+                        "title":  "Slow Down, Move Over for Emergency Vehicles",
+                        "topic":  "transportation",
+                        "website_section":  "driving-traffic"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/riding-hsr/real-time-bus-arrival-displays",
+                        "enabled":  true,
+                        "priority":  463,
+                        "category":  "transit",
+                        "title":  "Real-Time Bus Arrival Displays",
+                        "topic":  "transportation",
+                        "website_section":  "riding-hsr"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around",
+                        "enabled":  true,
+                        "priority":  464,
+                        "category":  "getting_around",
+                        "title":  "Getting Around",
+                        "topic":  "transportation",
+                        "website_section":  "root"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/parking/mto-accessible-parking-permit-exemptions-hamilton",
+                        "enabled":  true,
+                        "priority":  465,
+                        "category":  "getting_around",
+                        "title":  "MTO Accessible Parking Permit Exemptions in Hamilton",
+                        "topic":  "transportation",
+                        "website_section":  "parking"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/streets-sidewalks/pavement-markings",
+                        "enabled":  true,
+                        "priority":  466,
+                        "category":  "getting_around",
+                        "title":  "Pavement Markings",
+                        "topic":  "transportation",
+                        "website_section":  "streets-sidewalks"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/streets-sidewalks/urban-tree-renewal-program",
+                        "enabled":  true,
+                        "priority":  467,
+                        "category":  "getting_around",
+                        "title":  "Urban Tree Renewal Program",
+                        "topic":  "transportation",
+                        "website_section":  "streets-sidewalks"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/streets-sidewalks/snow-clearing",
+                        "enabled":  true,
+                        "priority":  468,
+                        "category":  "getting_around",
+                        "title":  "Snow Clearing",
+                        "topic":  "transportation",
+                        "website_section":  "streets-sidewalks"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/schedule-route-tools/trans-cab",
+                        "enabled":  true,
+                        "priority":  469,
+                        "category":  "transit",
+                        "title":  "Trans-Cab",
+                        "topic":  "transportation",
+                        "website_section":  "schedule-route-tools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/schedule-route-tools/hsr-myride-demand",
+                        "enabled":  true,
+                        "priority":  470,
+                        "category":  "transit",
+                        "title":  "HSR myRide On-Demand",
+                        "topic":  "transportation",
+                        "website_section":  "schedule-route-tools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/riding-hsr/kids-quest-passport",
+                        "enabled":  true,
+                        "priority":  471,
+                        "category":  "transit",
+                        "title":  "Kids Quest Passport",
+                        "topic":  "transportation",
+                        "website_section":  "riding-hsr"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/schedule-route-tools/schedules-detours",
+                        "enabled":  true,
+                        "priority":  472,
+                        "category":  "transit",
+                        "title":  "Schedules \u0026 Detours",
+                        "topic":  "transportation",
+                        "website_section":  "schedule-route-tools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/riding-hsr/using-hsr",
+                        "enabled":  true,
+                        "priority":  473,
+                        "category":  "transit",
+                        "title":  "Using HSR",
+                        "topic":  "transportation",
+                        "website_section":  "riding-hsr"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/hsr-next",
+                        "enabled":  true,
+                        "priority":  474,
+                        "category":  "transit",
+                        "title":  "HSR Next",
+                        "topic":  "transportation",
+                        "website_section":  "hsr-next"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/riding-hsr/hsr-stop-solar-lighting-pilot-project",
+                        "enabled":  true,
+                        "priority":  475,
+                        "category":  "transit",
+                        "title":  "HSR At-Stop Solar Lighting Pilot Project",
+                        "topic":  "transportation",
+                        "website_section":  "riding-hsr"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/hsr-next/birch-transit-centre",
+                        "enabled":  true,
+                        "priority":  476,
+                        "category":  "transit",
+                        "title":  "Birch Transit Centre",
+                        "topic":  "transportation",
+                        "website_section":  "hsr-next"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/smart-commute/smart-commute-events",
+                        "enabled":  true,
+                        "priority":  477,
+                        "category":  "getting_around",
+                        "title":  "Smart Commute Events",
+                        "topic":  "transportation",
+                        "website_section":  "smart-commute"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/parking/toys-tickets",
+                        "enabled":  true,
+                        "priority":  478,
+                        "category":  "getting_around",
+                        "title":  "Toys for Tickets",
+                        "topic":  "transportation",
+                        "website_section":  "parking"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/walking-pedestrians/pedestrian-safety",
+                        "enabled":  true,
+                        "priority":  479,
+                        "category":  "getting_around",
+                        "title":  "Pedestrian Safety",
+                        "topic":  "transportation",
+                        "website_section":  "walking-pedestrians"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/parking/parking-enforcement",
+                        "enabled":  true,
+                        "priority":  480,
+                        "category":  "getting_around",
+                        "title":  "Parking Enforcement",
+                        "topic":  "transportation",
+                        "website_section":  "parking"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/school-zones-safety-tips",
+                        "enabled":  true,
+                        "priority":  481,
+                        "category":  "getting_around",
+                        "title":  "School Zones \u0026 Safety Tips",
+                        "topic":  "transportation",
+                        "website_section":  "school-zones-safety-tips"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/schedule-route-tools",
+                        "enabled":  true,
+                        "priority":  482,
+                        "category":  "transit",
+                        "title":  "Schedule \u0026 Route Tools",
+                        "topic":  "transportation",
+                        "website_section":  "schedule-route-tools"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/school-zones-safety-tips/school-crossing-guards",
+                        "enabled":  true,
+                        "priority":  483,
+                        "category":  "getting_around",
+                        "title":  "School Crossing Guards",
+                        "topic":  "transportation",
+                        "website_section":  "school-zones-safety-tips"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/parking/parking-meter-or-municipal-lot-parking-request-form",
+                        "enabled":  true,
+                        "priority":  484,
+                        "category":  "getting_around",
+                        "title":  "Parking Meter or Municipal Lot Parking Request Form",
+                        "topic":  "transportation",
+                        "website_section":  "parking"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/hsr/riding-hsr/hsr-customer-research-panel",
+                        "enabled":  true,
+                        "priority":  485,
+                        "category":  "transit",
+                        "title":  "HSR Customer Research Panel",
+                        "topic":  "transportation",
+                        "website_section":  "riding-hsr"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/driving-traffic/taxi-services-hamilton",
+                        "enabled":  true,
+                        "priority":  486,
+                        "category":  "getting_around",
+                        "title":  "Taxi Services in Hamilton",
+                        "topic":  "transportation",
+                        "website_section":  "driving-traffic"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/streets-sidewalks/complete-street-reports-wards",
+                        "enabled":  true,
+                        "priority":  487,
+                        "category":  "getting_around",
+                        "title":  "Complete Street Reports for Wards",
+                        "topic":  "transportation",
+                        "website_section":  "streets-sidewalks"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/parking/pre-holiday-parking",
+                        "enabled":  true,
+                        "priority":  488,
+                        "category":  "getting_around",
+                        "title":  "Pre-Holiday Parking",
+                        "topic":  "transportation",
+                        "website_section":  "parking"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/biking-cyclists/cycling-infrastructure/bay-street-bike-lanes",
+                        "enabled":  true,
+                        "priority":  489,
+                        "category":  "getting_around",
+                        "title":  "Bay Street Bike Lanes",
+                        "topic":  "transportation",
+                        "website_section":  "biking-cyclists"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/smart-commute/smart-commute-member-organizations",
+                        "enabled":  true,
+                        "priority":  490,
+                        "category":  "getting_around",
+                        "title":  "Smart Commute Member Organizations",
+                        "topic":  "transportation",
+                        "website_section":  "smart-commute"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/parking/municipal-car-parks/reserve-municipal-car-park",
+                        "enabled":  true,
+                        "priority":  491,
+                        "category":  "getting_around",
+                        "title":  "Reserve a Municipal Car Park",
+                        "topic":  "transportation",
+                        "website_section":  "parking"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/home-neighbourhood/getting-around/walking-pedestrians",
+                        "enabled":  true,
+                        "priority":  492,
+                        "category":  "getting_around",
+                        "title":  "Walking \u0026 Pedestrians",
+                        "topic":  "transportation",
+                        "website_section":  "walking-pedestrians"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/city-council/plans-strategies/housing-hamilton",
+                        "enabled":  true,
+                        "priority":  493,
+                        "category":  "housing",
+                        "title":  "Housing in Hamilton",
+                        "topic":  "plans-strategies",
+                        "website_section":  "housing-hamilton"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/city-council/plans-strategies/strategies/corporate-asset-management",
+                        "enabled":  true,
+                        "priority":  494,
+                        "category":  "plans_strategies",
+                        "title":  "Corporate Asset Management",
+                        "topic":  "plans-strategies",
+                        "website_section":  "strategies"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/city-council/plans-strategies/light-rail-transit-lrt/main-ottawa-closure-updates",
+                        "enabled":  true,
+                        "priority":  495,
+                        "category":  "transit",
+                        "title":  "Main \u0026 Ottawa Closure Updates",
+                        "topic":  "plans-strategies",
+                        "website_section":  "light-rail-transit-lrt"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/city-council/plans-strategies/master-plans-studies/interim-water-wastewater-stormwater-master",
+                        "enabled":  true,
+                        "priority":  496,
+                        "category":  "plans_strategies",
+                        "title":  "Interim Water, Wastewater \u0026 Stormwater Master Servicing Strategy (IMSS)",
+                        "topic":  "plans-strategies",
+                        "website_section":  "master-plans-studies"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/city-council/plans-strategies/strategies/customer-experience-strategy",
+                        "enabled":  true,
+                        "priority":  497,
+                        "category":  "plans_strategies",
+                        "title":  "Customer Experience Strategy",
+                        "topic":  "plans-strategies",
+                        "website_section":  "strategies"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/city-council/plans-strategies/strategies/engaging-your-city/public-engagement",
+                        "enabled":  true,
+                        "priority":  498,
+                        "category":  "plans_strategies",
+                        "title":  "Public Engagement",
+                        "topic":  "plans-strategies",
+                        "website_section":  "strategies"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/city-council/plans-strategies/strategies/10-year-downtown-hamilton-revitalization-strategy",
+                        "enabled":  true,
+                        "priority":  499,
+                        "category":  "plans_strategies",
+                        "title":  "10-Year Downtown Hamilton Revitalization Strategy",
+                        "topic":  "plans-strategies",
+                        "website_section":  "strategies"
+                    },
+                    {
+                        "url":  "https://www.hamilton.ca/city-council/plans-strategies/master-plans-studies/chedoke-golf-course-review",
+                        "enabled":  true,
+                        "priority":  500,
+                        "category":  "plans_strategies",
+                        "title":  "Chedoke Golf Course Review",
+                        "topic":  "plans-strategies",
+                        "website_section":  "master-plans-studies"
+                    }
+                ]
+}

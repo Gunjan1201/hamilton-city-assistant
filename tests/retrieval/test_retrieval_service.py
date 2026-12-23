@@ -1,7 +1,7 @@
 from unittest.mock import MagicMock
 
 import pytest
-
+from types import SimpleNamespace
 from hamilton_assistant.embeddings import EmbeddingResult
 from hamilton_assistant.retrieval.models import (
     HybridRankedChunk,
@@ -126,7 +126,7 @@ def test_retrieve_passes_results_to_ranker(
     ranker.fuse.assert_called_once_with(
         semantic_results=semantic_results,
         keyword_results=keyword_results,
-        limit=5,
+        limit=20,
     )
 
 
@@ -267,3 +267,175 @@ def test_constructor_rejects_empty_tenant():
 def test_constructor_rejects_invalid_provider():
     with pytest.raises(TypeError, match="implement embed"):
         RetrievalService(embedding_provider=object())
+
+
+def make_reranking_candidates():
+    """Create three distinct RRF candidates for reranking tests."""
+    candidates = []
+
+    for chunk_id in range(1, 4):
+        chunk = RetrievedChunk(
+            chunk_id=chunk_id,
+            source_document_id=10,
+            chunk_index=chunk_id - 1,
+            content=f"City information document {chunk_id}.",
+            source_url=f"https://www.hamilton.ca/example/{chunk_id}",
+            title=f"Document {chunk_id}",
+            category="waste_recycling",
+        )
+
+        candidates.append(
+            HybridRankedChunk(
+                chunk=chunk,
+                rank=chunk_id,
+                score=1 / (60 + chunk_id),
+                semantic_rank=chunk_id,
+                keyword_rank=None,
+            )
+        )
+
+    return candidates
+
+
+def test_voyage_reranking_selects_results_in_provider_order(
+    service,
+    repositories,
+):
+    _, _, ranker = repositories
+    candidates = make_reranking_candidates()
+    ranker.fuse.return_value = candidates
+
+    reranker = MagicMock()
+    reranker.MODEL = "rerank-3"
+    reranker.rerank.return_value = SimpleNamespace(
+        results=[
+            SimpleNamespace(index=2, relevance_score=0.98),
+            SimpleNamespace(index=0, relevance_score=0.85),
+        ],
+        total_tokens=150,
+    )
+    service.reranker = reranker
+
+    outcome = service.retrieve_detailed(
+        "Which City information is most relevant?",
+        limit=2,
+    )
+
+    assert [item.chunk.chunk_id for item in outcome.fused_results] == [
+        1, 2, 3
+    ]
+
+    assert [item.chunk.chunk_id for item in outcome.selected_results] == [
+        3, 1
+    ]
+
+    assert [item.rank for item in outcome.selected_results] == [1, 2]
+
+    assert outcome.reranking_model == "rerank-3"
+    assert outcome.reranking_status == "success"
+    assert outcome.reranking_tokens == 150
+    assert outcome.reranking_latency_ms >= 0
+
+    assert outcome.reranking_scores == [
+        {
+            "chunk_id": 3,
+            "rank": 1,
+            "relevance_score": 0.98,
+        },
+        {
+            "chunk_id": 1,
+            "rank": 2,
+            "relevance_score": 0.85,
+        },
+    ]
+
+    reranker.rerank.assert_called_once_with(
+        query="Which City information is most relevant?",
+        documents=[
+            candidate.chunk.content for candidate in candidates
+        ],
+        top_k=2,
+    )
+
+
+def test_voyage_failure_falls_back_to_rrf_results(
+    service,
+    repositories,
+):
+    _, _, ranker = repositories
+    candidates = make_reranking_candidates()
+    ranker.fuse.return_value = candidates
+
+    reranker = MagicMock()
+    reranker.MODEL = "rerank-3"
+    reranker.rerank.side_effect = RuntimeError(
+        "Voyage service unavailable"
+    )
+    service.reranker = reranker
+
+    outcome = service.retrieve_detailed(
+        "City information",
+        limit=2,
+    )
+
+    assert outcome.selected_results == candidates[:2]
+    assert outcome.reranking_model == "rerank-3"
+    assert outcome.reranking_status == "fallback"
+    assert outcome.reranking_latency_ms >= 0
+    assert outcome.reranking_tokens == 0
+    assert outcome.reranking_scores == []
+
+
+def test_reranking_disabled_preserves_rrf_results(
+    service,
+    repositories,
+):
+    _, _, ranker = repositories
+    candidates = make_reranking_candidates()
+    ranker.fuse.return_value = candidates
+
+    outcome = service.retrieve_detailed(
+        "City information",
+        limit=2,
+    )
+
+    assert outcome.selected_results == candidates[:2]
+    assert outcome.reranking_status == "disabled"
+    assert outcome.reranking_model is None
+    assert outcome.reranking_latency_ms == 0
+    assert outcome.reranking_tokens == 0
+    assert outcome.reranking_scores == []
+
+
+def test_voyage_failure_does_not_change_fused_candidates(
+    service,
+    repositories,
+):
+    _, _, ranker = repositories
+    candidates = make_reranking_candidates()
+    ranker.fuse.return_value = candidates
+
+    reranker = MagicMock()
+    reranker.MODEL = "rerank-3"
+    reranker.rerank.side_effect = TimeoutError(
+        "Voyage request timed out"
+    )
+    service.reranker = reranker
+
+    outcome = service.retrieve_detailed(
+        "City information",
+        limit=2,
+    )
+
+    assert outcome.fused_results == candidates
+    assert outcome.selected_results == candidates[:2]
+
+    # The original RRF ranks and scores remain unchanged.
+    assert [item.rank for item in outcome.fused_results] == [1, 2, 3]
+    assert [
+        item.score for item in outcome.fused_results
+    ] == [
+        candidate.score for candidate in candidates
+    ]
+
+    assert outcome.reranking_status == "fallback"

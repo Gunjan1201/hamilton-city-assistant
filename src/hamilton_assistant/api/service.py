@@ -134,6 +134,37 @@ def get_daily_token_limit() -> int:
     return limit
 
 
+def get_retrieval_enabled() -> bool:
+    """Check whether retrieval has explicitly been enabled."""
+
+    load_dotenv()
+
+    value = os.getenv("HAMILTON_RETRIEVAL_ENABLED", "false").strip().lower()
+
+    if value not in {"true", "false"}:
+        raise ValueError("HAMILTON_RETRIEVAL_ENABLED must be either true or false.")
+
+    return value == "true"
+
+
+def get_reranking_enabled() -> bool:
+    """Check whether Voyage reranking has explicitly been enabled."""
+
+    load_dotenv()
+
+    value = os.getenv(
+        "HAMILTON_RERANKING_ENABLED",
+        "false",
+    ).strip().lower()
+
+    if value not in {"true", "false"}:
+        raise ValueError(
+            "HAMILTON_RERANKING_ENABLED must be either true or false."
+        )
+
+    return value == "true"
+
+
 class ChatService:
     """Coordinates retrieval, conversations, interactions, and quota accounting."""
 
@@ -354,8 +385,12 @@ class ChatService:
                     limit=self.retrieval_limit,
                 )
 
-                results = retrieval_outcome.fused_results
-
+               # Use Voyage-ranked results when available.
+                # Otherwise, preserve the existing RRF results when reranking is disabled.
+                results = (
+                    retrieval_outcome.selected_results
+                    or retrieval_outcome.fused_results
+                )
                 (
                     retrieved_chunks,
                     evidence_sources,
@@ -860,19 +895,6 @@ class ChatService:
         return conversation_id, stream
 
 
-def get_retrieval_enabled() -> bool:
-    """Check whether retrieval has explicitly been enabled."""
-
-    load_dotenv()
-
-    value = os.getenv("HAMILTON_RETRIEVAL_ENABLED", "false").strip().lower()
-
-    if value not in {"true", "false"}:
-        raise ValueError("HAMILTON_RETRIEVAL_ENABLED must be either true or false.")
-
-    return value == "true"
-
-
 def create_chat_service() -> ChatService:
     """Create the chat service using configured providers and repositories."""
 
@@ -886,9 +908,6 @@ def create_chat_service() -> ChatService:
         from openai import OpenAI
 
         from hamilton_assistant.embeddings import OpenAIEmbeddingProvider
-        from hamilton_assistant.retrieval.retrieval_service import (
-            RetrievalService,
-        )
 
         openai_client = OpenAI()
 
@@ -896,9 +915,24 @@ def create_chat_service() -> ChatService:
             client=openai_client,
         )
 
+        reranker = None
+
+        if get_reranking_enabled():
+            if not os.getenv("VOYAGE_API_KEY", "").strip():
+                raise ValueError(
+                    "VOYAGE_API_KEY is required when reranking is enabled."
+                )
+
+            from hamilton_assistant.retrieval.voyage_reranker import (
+                VoyageReranker,
+            )
+
+            reranker = VoyageReranker()
+
         retrieval_service = RetrievalService(
             embedding_provider=embedding_provider,
             tenant_id="hamilton-city",
+            reranker=reranker,
         )
 
     if openai_client is not None and provider_name in {"openai", "cheap"}:

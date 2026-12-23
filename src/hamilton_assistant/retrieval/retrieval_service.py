@@ -1,19 +1,15 @@
+
+from time import perf_counter
+
 from hamilton_assistant.embeddings import EmbeddingProvider, EmbeddingResult
 from hamilton_assistant.retrieval.hybrid_ranker import ReciprocalRankFusion
 from hamilton_assistant.retrieval.keyword_repository import KeywordSearchRepository
 from hamilton_assistant.retrieval.models import (
     HybridRankedChunk,
     RetrievalFilters,
-)
-from hamilton_assistant.retrieval.semantic_repository import SemanticSearchRepository
-
-from time import perf_counter
-
-from hamilton_assistant.retrieval.models import (
-    HybridRankedChunk,
-    RetrievalFilters,
     RetrievalOutcome,
 )
+from hamilton_assistant.retrieval.semantic_repository import SemanticSearchRepository
 
 
 class RetrievalService:
@@ -74,23 +70,11 @@ class RetrievalService:
         self._validate_final_limit(limit)
 
         embedding_results = self.embedding_provider.embed([query_text])
-
-        if not isinstance(embedding_results, list):
-            raise TypeError("Embedding provider must return a list.")
-
-        if len(embedding_results) != 1:
-            raise ValueError(
-                "Embedding provider must return exactly one query embedding."
-            )
-
-        embedding = embedding_results[0]
-
-        if not isinstance(embedding, EmbeddingResult):
-            raise TypeError("Embedding provider must return an EmbeddingResult.")
+        self._validate_embedding_results(embedding_results)
 
         return self.retrieve_with_embedding(
             query_text=query_text,
-            embedding=embedding,
+            embedding=embedding_results[0],
             limit=limit,
             filters=filters,
         )
@@ -108,9 +92,7 @@ class RetrievalService:
         self._validate_limit(limit)
         self._validate_filters(filters)
         self._validate_final_limit(limit)
-
-        if not isinstance(embedding, EmbeddingResult):
-            raise TypeError("embedding must be an EmbeddingResult.")
+        self._validate_embedding(embedding)
 
         semantic_results = self.semantic_repository.search(
             query_vector=embedding.vector,
@@ -138,6 +120,7 @@ class RetrievalService:
         filters: RetrievalFilters | None = None,
     ) -> RetrievalOutcome:
         """Retrieve chunks and return detailed stage-by-stage results."""
+
         self._validate_query(query_text)
         self._validate_limit(limit)
         self._validate_filters(filters)
@@ -148,17 +131,13 @@ class RetrievalService:
         embedding_results = self.embedding_provider.embed([query_text])
         self._validate_embedding_results(embedding_results)
 
-        embedding = embedding_results[0]
-
-        outcome = self._retrieve_with_embedding_detailed(
+        return self._retrieve_with_embedding_detailed(
             query_text=query_text,
-            embedding=embedding,
+            embedding=embedding_results[0],
             limit=limit,
             filters=filters,
             started_at=started_at,
         )
-
-        return outcome
 
     def retrieve_with_embedding_detailed(
         self,
@@ -168,6 +147,7 @@ class RetrievalService:
         filters: RetrievalFilters | None = None,
     ) -> RetrievalOutcome:
         """Retrieve with a supplied embedding and return detailed results."""
+
         self._validate_query(query_text)
         self._validate_limit(limit)
         self._validate_filters(filters)
@@ -193,9 +173,10 @@ class RetrievalService:
         started_at: float,
     ) -> RetrievalOutcome:
         """Execute both retrieval strategies and capture their results."""
+
         semantic_results = self.semantic_repository.search(
-            query_vector=embedding.embedding,
-            embedding_model=embedding.model,
+            query_vector=embedding.vector,
+            model=embedding.model,
             limit=self.candidate_limit,
             filters=filters,
         )
@@ -207,8 +188,8 @@ class RetrievalService:
         )
 
         fused_results = self.ranker.fuse(
-            semantic_results,
-            keyword_results,
+            semantic_results=semantic_results,
+            keyword_results=keyword_results,
             limit=limit,
         )
 
@@ -224,7 +205,6 @@ class RetrievalService:
             filters=filters,
             latency_ms=latency_ms,
         )
-    
 
     def _validate_final_limit(self, limit: int) -> None:
         if limit > self.candidate_limit:
@@ -247,3 +227,22 @@ class RetrievalService:
     def _validate_filters(filters: RetrievalFilters | None) -> None:
         if filters is not None and not isinstance(filters, RetrievalFilters):
             raise TypeError("filters must be a RetrievalFilters instance or None.")
+
+    @staticmethod
+    def _validate_embedding_results(
+        embedding_results: list[EmbeddingResult],
+    ) -> None:
+        if not isinstance(embedding_results, list):
+            raise TypeError("Embedding provider must return a list.")
+
+        if len(embedding_results) != 1:
+            raise ValueError(
+                "Embedding provider must return exactly one query embedding."
+            )
+
+        RetrievalService._validate_embedding(embedding_results[0])
+
+    @staticmethod
+    def _validate_embedding(embedding: EmbeddingResult) -> None:
+        if not isinstance(embedding, EmbeddingResult):
+            raise TypeError("Embedding provider must return an EmbeddingResult.")

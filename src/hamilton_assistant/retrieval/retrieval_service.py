@@ -1,4 +1,6 @@
 
+import logging
+from dataclasses import replace
 from time import perf_counter
 
 from hamilton_assistant.embeddings import EmbeddingProvider, EmbeddingResult
@@ -10,10 +12,14 @@ from hamilton_assistant.retrieval.models import (
     RetrievalOutcome,
 )
 from hamilton_assistant.retrieval.semantic_repository import SemanticSearchRepository
+from hamilton_assistant.retrieval.voyage_reranker import VoyageReranker
+
+
+logger = logging.getLogger(__name__)
 
 
 class RetrievalService:
-    """Coordinate semantic and keyword retrieval, then fuse their rankings."""
+    """Coordinate hybrid retrieval and optional Voyage reranking."""
 
     DEFAULT_TENANT_ID = "hamilton-city"
     DEFAULT_CANDIDATE_LIMIT = 20
@@ -27,6 +33,7 @@ class RetrievalService:
         semantic_repository: SemanticSearchRepository | None = None,
         keyword_repository: KeywordSearchRepository | None = None,
         ranker: ReciprocalRankFusion | None = None,
+        reranker: VoyageReranker | None = None,
     ) -> None:
         if not isinstance(tenant_id, str) or not tenant_id.strip():
             raise ValueError("Tenant ID cannot be empty.")
@@ -55,6 +62,7 @@ class RetrievalService:
             else KeywordSearchRepository(tenant_id=tenant_id)
         )
         self.ranker = ranker if ranker is not None else ReciprocalRankFusion()
+        self.reranker = reranker
 
     def retrieve(
         self,
@@ -62,7 +70,7 @@ class RetrievalService:
         limit: int = 10,
         filters: RetrievalFilters | None = None,
     ) -> list[HybridRankedChunk]:
-        """Embed a query and retrieve relevant City chunks."""
+        """Retrieve chunks, applying reranking when configured."""
 
         self._validate_query(query_text)
         self._validate_limit(limit)
@@ -72,12 +80,13 @@ class RetrievalService:
         embedding_results = self.embedding_provider.embed([query_text])
         self._validate_embedding_results(embedding_results)
 
-        return self.retrieve_with_embedding(
+        outcome = self.retrieve_with_embedding_detailed(
             query_text=query_text,
             embedding=embedding_results[0],
             limit=limit,
             filters=filters,
         )
+        return outcome.selected_results
 
     def retrieve_with_embedding(
         self,
@@ -86,32 +95,14 @@ class RetrievalService:
         limit: int = 10,
         filters: RetrievalFilters | None = None,
     ) -> list[HybridRankedChunk]:
-        """Retrieve using an existing embedding without another API call."""
+        """Retrieve using an existing embedding."""
 
-        self._validate_query(query_text)
-        self._validate_limit(limit)
-        self._validate_filters(filters)
-        self._validate_final_limit(limit)
-        self._validate_embedding(embedding)
-
-        semantic_results = self.semantic_repository.search(
-            query_vector=embedding.vector,
-            model=embedding.model,
-            limit=self.candidate_limit,
-            filters=filters,
-        )
-
-        keyword_results = self.keyword_repository.search(
+        return self.retrieve_with_embedding_detailed(
             query_text=query_text,
-            limit=self.candidate_limit,
-            filters=filters,
-        )
-
-        return self.ranker.fuse(
-            semantic_results=semantic_results,
-            keyword_results=keyword_results,
+            embedding=embedding,
             limit=limit,
-        )
+            filters=filters,
+        ).selected_results
 
     def retrieve_detailed(
         self,
@@ -119,7 +110,7 @@ class RetrievalService:
         limit: int = 10,
         filters: RetrievalFilters | None = None,
     ) -> RetrievalOutcome:
-        """Retrieve chunks and return detailed stage-by-stage results."""
+        """Retrieve and return detailed stage-by-stage results."""
 
         self._validate_query(query_text)
         self._validate_limit(limit)
@@ -172,7 +163,7 @@ class RetrievalService:
         filters: RetrievalFilters | None,
         started_at: float,
     ) -> RetrievalOutcome:
-        """Execute both retrieval strategies and capture their results."""
+        """Execute hybrid retrieval and optional reranking."""
 
         semantic_results = self.semantic_repository.search(
             query_vector=embedding.vector,
@@ -187,11 +178,77 @@ class RetrievalService:
             filters=filters,
         )
 
+        # Keep the full candidate pool so Voyage can reorder it.
         fused_results = self.ranker.fuse(
             semantic_results=semantic_results,
             keyword_results=keyword_results,
-            limit=limit,
+            limit=self.candidate_limit,
         )
+
+        selected_results = fused_results[:limit]
+        reranking_model = None
+        reranking_status = "disabled"
+        reranking_latency_ms = 0
+        reranking_tokens = 0
+        reranking_scores: list[dict] = []
+
+        if self.reranker is not None and fused_results:
+            reranking_model = self.reranker.MODEL
+            rerank_started_at = perf_counter()
+
+            try:
+                response = self.reranker.rerank(
+                    query=query_text,
+                    documents=[
+                        result.chunk.content for result in fused_results
+                    ],
+                    top_k=limit,
+                )
+
+                reranking_latency_ms = round(
+                    (perf_counter() - rerank_started_at) * 1000
+                )
+                reranking_tokens = response.total_tokens
+
+                reranked: list[HybridRankedChunk] = []
+
+                for new_rank, item in enumerate(response.results, start=1):
+                    if not 0 <= item.index < len(fused_results):
+                        raise ValueError(
+                            "Reranker returned an invalid candidate index."
+                        )
+
+                    original = fused_results[item.index]
+
+                    reranked.append(
+                        replace(original, rank=new_rank)
+                    )
+
+                    reranking_scores.append(
+                        {
+                            "chunk_id": original.chunk.chunk_id,
+                            "rank": new_rank,
+                            "relevance_score": item.relevance_score,
+                        }
+                    )
+
+                if not reranked:
+                    raise ValueError("Reranker returned no results.")
+
+                selected_results = reranked
+                reranking_status = "success"
+
+            except Exception:
+                reranking_latency_ms = round(
+                    (perf_counter() - rerank_started_at) * 1000
+                )
+                selected_results = fused_results[:limit]
+                reranking_status = "fallback"
+                reranking_scores = []
+
+                logger.exception(
+                    "Voyage reranking failed. Falling back to RRF results."
+                )
 
         latency_ms = round((perf_counter() - started_at) * 1000)
 
@@ -204,6 +261,12 @@ class RetrievalService:
             final_limit=limit,
             filters=filters,
             latency_ms=latency_ms,
+            selected_results=selected_results,
+            reranking_model=reranking_model,
+            reranking_status=reranking_status,
+            reranking_latency_ms=reranking_latency_ms,
+            reranking_tokens=reranking_tokens,
+            reranking_scores=reranking_scores,
         )
 
     def _validate_final_limit(self, limit: int) -> None:

@@ -22,13 +22,24 @@ class RetrievalRepository:
     def _filters_payload(outcome: RetrievalOutcome) -> dict:
         filters = outcome.filters
 
-        if filters is None:
-            return {}
+        payload = (
+            {
+                "categories": list(filters.categories),
+                "source_urls": list(filters.source_urls),
+            }
+            if filters is not None
+            else {}
+        )
 
-        return {
-            "categories": list(filters.categories),
-            "source_urls": list(filters.source_urls),
+        payload["reranking"] = {
+            "model": getattr(outcome, "reranking_model", None),
+            "status": getattr(outcome, "reranking_status", "disabled"),
+            "latency_ms": getattr(outcome, "reranking_latency_ms", 0),
+            "total_tokens": getattr(outcome, "reranking_tokens", 0),
+            "scores": getattr(outcome, "reranking_scores", []),
         }
+
+        return payload
 
     @staticmethod
     def _result_row(
@@ -72,6 +83,19 @@ class RetrievalRepository:
         keyword_results = outcome.keyword_results
         fused_results = outcome.fused_results
 
+        reranking_status = getattr(
+            outcome, "reranking_status", "disabled"
+        )
+
+        selected_results = getattr(outcome, "selected_results", None)
+
+        # Preserve compatibility with outcomes created before reranking.
+        # When reranking is disabled or falls back, RRF remains authoritative.
+        if not selected_results and reranking_status != "success":
+            selected_results = fused_results[: outcome.final_limit]
+        elif selected_results is None:
+            selected_results = fused_results[: outcome.final_limit]
+
         result_rows: list[tuple] = []
 
         for result in semantic_results:
@@ -102,6 +126,7 @@ class RetrievalRepository:
                 )
             )
 
+        # Keep the complete RRF candidate list for comparison.
         for result in fused_results:
             chunk = result.chunk
             result_rows.append(
@@ -116,16 +141,21 @@ class RetrievalRepository:
                 )
             )
 
-        # Final hybrid shortlist selected for context assembly.
-        for result in fused_results:
+        # Selected ranks represent the actual final order used by the LLM.
+        # Migration 008 does not support a Voyage score_type, so Voyage
+        # relevance scores are preserved in the reranking JSONB metadata.
+        reranked_successfully = reranking_status == "success"
+
+        for rank, result in enumerate(selected_results, start=1):
             chunk = result.chunk
+
             result_rows.append(
                 self._result_row(
                     chunk_id=chunk.chunk_id,
                     stage="selected",
-                    rank=result.rank,
-                    score=result.score,
-                    score_type="rrf",
+                    rank=rank,
+                    score=None if reranked_successfully else result.score,
+                    score_type="none" if reranked_successfully else "rrf",
                     source_url=chunk.source_url,
                     source_title=chunk.title,
                 )
@@ -137,6 +167,7 @@ class RetrievalRepository:
                 list(semantic_results)
                 + list(keyword_results)
                 + list(fused_results)
+                + list(selected_results)
             )
         }
 
@@ -206,7 +237,7 @@ class RetrievalRepository:
                     len(semantic_results),
                     len(keyword_results),
                     len(fused_results),
-                    len(fused_results),
+                    len(selected_results),
                     outcome.latency_ms,
                     Jsonb(self._filters_payload(outcome)),
                 ),
@@ -220,9 +251,6 @@ class RetrievalRepository:
                     for row in result_rows
                 ]
 
-                # Psycopg 3 exposes executemany() on its cursor.
-                # The fallback supports the lightweight FakeConnection
-                # used by the repository unit tests.
                 if hasattr(connection, "cursor"):
                     with connection.cursor() as cursor:
                         cursor.executemany(insert_sql, rows)

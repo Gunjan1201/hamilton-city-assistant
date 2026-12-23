@@ -1,3 +1,4 @@
+
 import math
 from dataclasses import dataclass, field
 from typing import Any
@@ -113,9 +114,10 @@ class HybridRankedChunk:
             if value is not None and (not math.isfinite(value) or value < 0):
                 raise ValueError(f"{name} must be finite and non-negative.")
 
+
 @dataclass(frozen=True, slots=True)
 class RetrievalOutcome:
-    """Detailed record of a semantic, keyword, and hybrid retrieval run."""
+    """Detailed record of each retrieval and reranking stage."""
 
     semantic_results: list[RankedChunk]
     keyword_results: list[RankedChunk]
@@ -125,3 +127,13 @@ class RetrievalOutcome:
     final_limit: int
     filters: RetrievalFilters | None
     latency_ms: int
+
+    # Final ordered list passed to answer generation.
+    selected_results: list[HybridRankedChunk] = field(default_factory=list)
+
+    # Voyage telemetry. Scores are stored separately from RRF scores.
+    reranking_model: str | None = None
+    reranking_status: str = "disabled"
+    reranking_latency_ms: int = 0
+    reranking_tokens: int = 0
+    reranking_scores: list[dict[str, Any]] = field(default_factory=list)

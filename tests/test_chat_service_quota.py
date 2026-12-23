@@ -221,3 +221,74 @@ def test_chat_service_releases_reservation_when_stream_creation_fails():
     assert len(quota.reservations) == 1
     assert quota.settlements == []
     assert len(quota.releases) == 1
+
+
+def test_duplicate_usage_callback_keeps_first_report():
+    quota = FakeQuotaRepository()
+    service = create_service(FakeProvider(), quota)
+
+    callback, state = service._create_usage_callback(
+        request_id="11111111-1111-4111-8111-111111111111",
+        conversation_id="test-conversation",
+    )
+
+    callback(
+        ModelUsage(
+            model="test-model",
+            input_tokens=20,
+            output_tokens=10,
+            estimated_cost_usd=None,
+        )
+    )
+
+    callback(
+        ModelUsage(
+            model="different-model",
+            input_tokens=99,
+            output_tokens=88,
+            estimated_cost_usd=None,
+        )
+    )
+
+    assert len(quota.settlements) == 1
+    assert quota.settlements[0]["input_tokens"] == 20
+    assert quota.settlements[0]["output_tokens"] == 10
+    assert state["input_tokens"] == 20
+    assert state["output_tokens"] == 10
+    assert state["settled"] is True
+
+
+def test_failed_quota_settlement_does_not_release_ambiguous_reservation():
+    class FailingQuotaRepository(FakeQuotaRepository):
+        def settle_tokens(self, **kwargs):
+            self.settlements.append(kwargs)
+            raise RuntimeError("Settlement failed.")
+
+    quota = FailingQuotaRepository()
+    service = create_service(FakeProvider(), quota)
+
+    request_id = "11111111-1111-4111-8111-111111111111"
+
+    callback, state = service._create_usage_callback(
+        request_id=request_id,
+        conversation_id="test-conversation",
+    )
+
+    with pytest.raises(RuntimeError, match="Settlement failed"):
+        callback(
+            ModelUsage(
+                model="test-model",
+                input_tokens=20,
+                output_tokens=10,
+                estimated_cost_usd=None,
+            )
+        )
+
+    service._release_reservation(request_id, state)
+
+    assert state["usage_received"] is True
+    assert state["attempted"] is True
+    assert state["settled"] is False
+    assert state["input_tokens"] == 20
+    assert state["output_tokens"] == 10
+    assert quota.releases == []

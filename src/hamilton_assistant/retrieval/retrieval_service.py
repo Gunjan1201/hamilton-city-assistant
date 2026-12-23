@@ -7,6 +7,14 @@ from hamilton_assistant.retrieval.models import (
 )
 from hamilton_assistant.retrieval.semantic_repository import SemanticSearchRepository
 
+from time import perf_counter
+
+from hamilton_assistant.retrieval.models import (
+    HybridRankedChunk,
+    RetrievalFilters,
+    RetrievalOutcome,
+)
+
 
 class RetrievalService:
     """Coordinate semantic and keyword retrieval, then fuse their rankings."""
@@ -122,6 +130,101 @@ class RetrievalService:
             keyword_results=keyword_results,
             limit=limit,
         )
+
+    def retrieve_detailed(
+        self,
+        query_text: str,
+        limit: int = 10,
+        filters: RetrievalFilters | None = None,
+    ) -> RetrievalOutcome:
+        """Retrieve chunks and return detailed stage-by-stage results."""
+        self._validate_query(query_text)
+        self._validate_limit(limit)
+        self._validate_filters(filters)
+        self._validate_final_limit(limit)
+
+        started_at = perf_counter()
+
+        embedding_results = self.embedding_provider.embed([query_text])
+        self._validate_embedding_results(embedding_results)
+
+        embedding = embedding_results[0]
+
+        outcome = self._retrieve_with_embedding_detailed(
+            query_text=query_text,
+            embedding=embedding,
+            limit=limit,
+            filters=filters,
+            started_at=started_at,
+        )
+
+        return outcome
+
+    def retrieve_with_embedding_detailed(
+        self,
+        query_text: str,
+        embedding: EmbeddingResult,
+        limit: int = 10,
+        filters: RetrievalFilters | None = None,
+    ) -> RetrievalOutcome:
+        """Retrieve with a supplied embedding and return detailed results."""
+        self._validate_query(query_text)
+        self._validate_limit(limit)
+        self._validate_filters(filters)
+        self._validate_final_limit(limit)
+        self._validate_embedding(embedding)
+
+        started_at = perf_counter()
+
+        return self._retrieve_with_embedding_detailed(
+            query_text=query_text,
+            embedding=embedding,
+            limit=limit,
+            filters=filters,
+            started_at=started_at,
+        )
+
+    def _retrieve_with_embedding_detailed(
+        self,
+        query_text: str,
+        embedding: EmbeddingResult,
+        limit: int,
+        filters: RetrievalFilters | None,
+        started_at: float,
+    ) -> RetrievalOutcome:
+        """Execute both retrieval strategies and capture their results."""
+        semantic_results = self.semantic_repository.search(
+            query_vector=embedding.embedding,
+            embedding_model=embedding.model,
+            limit=self.candidate_limit,
+            filters=filters,
+        )
+
+        keyword_results = self.keyword_repository.search(
+            query_text=query_text,
+            limit=self.candidate_limit,
+            filters=filters,
+        )
+
+        fused_results = self.ranker.fuse(
+            semantic_results,
+            keyword_results,
+            limit=limit,
+        )
+
+        latency_ms = round((perf_counter() - started_at) * 1000)
+
+        return RetrievalOutcome(
+            semantic_results=semantic_results,
+            keyword_results=keyword_results,
+            fused_results=fused_results,
+            embedding_model=embedding.model,
+            candidate_limit=self.candidate_limit,
+            final_limit=limit,
+            filters=filters,
+            latency_ms=latency_ms,
+        )
+    
 
     def _validate_final_limit(self, limit: int) -> None:
         if limit > self.candidate_limit:

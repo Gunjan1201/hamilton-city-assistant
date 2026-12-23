@@ -1,3 +1,4 @@
+
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from decimal import Decimal
@@ -24,12 +25,13 @@ from hamilton_assistant.tracing import ModelTrace
 
 @dataclass(frozen=True)
 class ModelUsage:
-    """Token usage and estimated cost for one model request."""
+    """Token usage, estimated cost, and latency for one model request."""
 
     model: str
     input_tokens: int
     output_tokens: int
     estimated_cost_usd: Decimal | None
+    latency_ms: float | None = None
 
 
 class ModelProvider(Protocol):
@@ -103,22 +105,27 @@ class SimulatedLocalProvider:
         response = self._generate_response(messages)
 
         latency_ms = (perf_counter() - start_time) * 1000
+        input_tokens = sum(
+            len(str(message.get("content", "")).split())
+            for message in messages
+        )
+        output_tokens = len(response.split())
+
         self._save_trace(
             messages,
             response,
             latency_ms,
             context_trace_id,
         )
+
         if usage_callback is not None:
             usage_callback(
                 ModelUsage(
                     model=self.model,
-                    input_tokens=sum(
-                        len(str(message.get("content", "")).split())
-                        for message in messages
-                    ),
-                    output_tokens=len(response.split()),
+                    input_tokens=input_tokens,
+                    output_tokens=output_tokens,
                     estimated_cost_usd=None,
+                    latency_ms=latency_ms,
                 )
             )
 
@@ -139,6 +146,12 @@ class SimulatedLocalProvider:
             yield word + " "
 
         latency_ms = (perf_counter() - start_time) * 1000
+        input_tokens = sum(
+            len(str(message.get("content", "")).split())
+            for message in messages
+        )
+        output_tokens = len(response.split())
+
         self._save_trace(
             messages,
             response,
@@ -150,12 +163,10 @@ class SimulatedLocalProvider:
             usage_callback(
                 ModelUsage(
                     model=self.model,
-                    input_tokens=sum(
-                        len(str(message.get("content", "")).split())
-                        for message in messages
-                    ),
-                    output_tokens=len(response.split()),
+                    input_tokens=input_tokens,
+                    output_tokens=output_tokens,
                     estimated_cost_usd=None,
+                    latency_ms=latency_ms,
                 )
             )
 
@@ -217,27 +228,24 @@ class OpenAIProvider:
             input_tokens = getattr(usage, "input_tokens", 0) or 0
             output_tokens = getattr(usage, "output_tokens", 0) or 0
 
+            estimated_cost = calculate_cost(
+                model=self.model,
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+            )
+
             if usage_callback is not None and usage is not None:
                 usage_callback(
                     ModelUsage(
                         model=self.model,
                         input_tokens=input_tokens,
                         output_tokens=output_tokens,
-                        estimated_cost_usd=calculate_cost(
-                            model=self.model,
-                            input_tokens=input_tokens,
-                            output_tokens=output_tokens,
-                        ),
+                        estimated_cost_usd=estimated_cost,
+                        latency_ms=latency_ms,
                     )
                 )
 
             if self.trace_store is not None:
-                estimated_cost = calculate_cost(
-                    model=self.model,
-                    input_tokens=input_tokens,
-                    output_tokens=output_tokens,
-                )
-
                 trace = ModelTrace.create(
                     model=self.model,
                     input_tokens=input_tokens,
@@ -295,27 +303,24 @@ class OpenAIProvider:
             input_tokens = getattr(usage, "input_tokens", 0) or 0
             output_tokens = getattr(usage, "output_tokens", 0) or 0
 
+            estimated_cost = calculate_cost(
+                model=self.model,
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+            )
+
             if usage_callback is not None and usage is not None:
                 usage_callback(
                     ModelUsage(
                         model=self.model,
                         input_tokens=input_tokens,
                         output_tokens=output_tokens,
-                        estimated_cost_usd=calculate_cost(
-                            model=self.model,
-                            input_tokens=input_tokens,
-                            output_tokens=output_tokens,
-                        ),
+                        estimated_cost_usd=estimated_cost,
+                        latency_ms=latency_ms,
                     )
                 )
 
             if self.trace_store is not None:
-                estimated_cost = calculate_cost(
-                    model=self.model,
-                    input_tokens=input_tokens,
-                    output_tokens=output_tokens,
-                )
-
                 trace = ModelTrace.create(
                     model=self.model,
                     input_tokens=input_tokens,

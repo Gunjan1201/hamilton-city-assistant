@@ -112,3 +112,16 @@ class HybridRankedChunk:
         ):
             if value is not None and (not math.isfinite(value) or value < 0):
                 raise ValueError(f"{name} must be finite and non-negative.")
+
+@dataclass(frozen=True, slots=True)
+class RetrievalOutcome:
+    """Detailed record of a semantic, keyword, and hybrid retrieval run."""
+
+    semantic_results: list[RankedChunk]
+    keyword_results: list[RankedChunk]
+    fused_results: list[HybridRankedChunk]
+    embedding_model: str
+    candidate_limit: int
+    final_limit: int
+    filters: RetrievalFilters | None
+    latency_ms: int

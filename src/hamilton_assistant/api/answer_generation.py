@@ -1,3 +1,4 @@
+
 import re
 from collections.abc import Sequence
 
@@ -17,8 +18,20 @@ def format_retrieved_evidence(
 ) -> tuple[list[str], dict[str, dict[str, str]]]:
     """Format retrieved chunks and map each evidence item to its source."""
 
+    evidence, evidence_sources, _ = format_retrieved_evidence_with_ids(results)
+
+    return evidence, evidence_sources
+
+
+def format_retrieved_evidence_with_ids(
+    results: Sequence[HybridRankedChunk],
+) -> tuple[list[str], dict[str, dict[str, str]], list[int]]:
+    """Format retrieved chunks while preserving their original chunk IDs."""
+
     evidence: list[str] = []
     evidence_sources: dict[str, dict[str, str]] = {}
+    chunk_ids: list[int] = []
+
     source_labels: dict[str, str] = {}
     source_metadata: dict[str, dict[str, str]] = {}
 
@@ -47,8 +60,9 @@ def format_retrieved_evidence(
 
         evidence.append(formatted)
         evidence_sources[formatted] = source_metadata[label]
+        chunk_ids.append(chunk.chunk_id)
 
-    return evidence, evidence_sources
+    return evidence, evidence_sources, chunk_ids
 
 
 def get_included_sources(

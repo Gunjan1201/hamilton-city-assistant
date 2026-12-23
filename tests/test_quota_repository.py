@@ -1,16 +1,20 @@
-from concurrent.futures import ThreadPoolExecutor
+﻿from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from decimal import Decimal
 from uuid import uuid4
+from psycopg.errors import ForeignKeyViolation
 
 import pytest
 
 from hamilton_assistant.db.connection import get_admin_connection, get_connection
+from hamilton_assistant.db.conversation_repository import ConversationRepository
+from hamilton_assistant.db.interaction_repository import InteractionRepository
 from hamilton_assistant.db.quota_repository import (
     QuotaExceededError,
     QuotaRepository,
 )
 
+pytestmark = pytest.mark.integration
 
 @pytest.fixture
 def quota_identity():
@@ -20,11 +24,13 @@ def quota_identity():
     user_id = f"user-{uuid4()}"
     usage_date = date.today()
 
-    yield {
+    identity = {
         "tenant_id": tenant_id,
         "user_id": user_id,
         "usage_date": usage_date,
+        "conversation_id": None,
     }
+    yield identity
 
     # Delete dependent records before their referenced records.
     with get_admin_connection() as connection:
@@ -32,6 +38,14 @@ def quota_identity():
             "DELETE FROM model_usage_records WHERE tenant_id = %s",
             (tenant_id,),
         )
+        if identity["conversation_id"] is not None:
+            connection.execute(
+                """
+                DELETE FROM conversations
+                WHERE tenant_id = %s AND id = %s
+                """,
+                (tenant_id, identity["conversation_id"]),
+            )
         connection.execute(
             "DELETE FROM token_reservations WHERE tenant_id = %s",
             (tenant_id,),
@@ -198,6 +212,8 @@ def test_settlement_replaces_reserved_tokens_with_actual_usage(
                 output_tokens,
                 total_tokens,
                 estimated_cost_usd,
+                interaction_id,
+                latency_ms,
                 status
             FROM model_usage_records
             WHERE tenant_id = %s
@@ -216,6 +232,8 @@ def test_settlement_replaces_reserved_tokens_with_actual_usage(
         15,
         35,
         Decimal("0.00050000"),
+        None,
+        None,
         "success",
     )
 
@@ -458,3 +476,157 @@ def test_failed_first_reservation_rolls_back_daily_usage(
     )
 
     assert usage is None
+
+
+
+def test_settlement_records_interaction_and_latency(
+    repository,
+    quota_identity,
+):
+    conversation_id = ConversationRepository().create_conversation(
+        user_id=quota_identity["user_id"],
+        tenant_id=quota_identity["tenant_id"],
+    )
+    quota_identity["conversation_id"] = conversation_id
+
+    interaction_id = InteractionRepository().create_interaction(
+        conversation_id=conversation_id,
+        tenant_id=quota_identity["tenant_id"],
+    )
+
+    reservation = reserve(repository, quota_identity, tokens=50)
+
+    result = repository.settle_tokens(
+        request_id=reservation["request_id"],
+        input_tokens=20,
+        output_tokens=15,
+        model="test-model",
+        estimated_cost_usd=Decimal("0.00050000"),
+        tenant_id=quota_identity["tenant_id"],
+        conversation_id=conversation_id,
+        interaction_id=interaction_id,
+        latency_ms=123,
+    )
+
+    assert result["status"] == "settled"
+
+    with get_connection(quota_identity["tenant_id"]) as connection:
+        record = connection.execute(
+            """
+            SELECT conversation_id, interaction_id, latency_ms
+            FROM model_usage_records
+            WHERE tenant_id = %s AND request_id = %s
+            """,
+            (quota_identity["tenant_id"], reservation["request_id"]),
+        ).fetchone()
+
+    assert str(record[0]) == conversation_id
+    assert str(record[1]) == interaction_id
+    assert float(record[2]) == pytest.approx(123.0)
+
+
+def test_settlement_rejects_invalid_interaction_uuid(
+    repository,
+    quota_identity,
+):
+    reservation = reserve(repository, quota_identity, tokens=30)
+
+    with pytest.raises(ValueError):
+        repository.settle_tokens(
+            request_id=reservation["request_id"],
+            input_tokens=10,
+            output_tokens=5,
+            model="test-model",
+            estimated_cost_usd=Decimal("0.00010000"),
+            tenant_id=quota_identity["tenant_id"],
+            interaction_id="not-a-valid-uuid",
+        )
+
+
+def test_settlement_rejects_negative_latency(
+    repository,
+    quota_identity,
+):
+    reservation = reserve(repository, quota_identity, tokens=30)
+
+    with pytest.raises(ValueError, match="Latency"):
+        repository.settle_tokens(
+            request_id=reservation["request_id"],
+            input_tokens=10,
+            output_tokens=5,
+            model="test-model",
+            estimated_cost_usd=Decimal("0.00010000"),
+            tenant_id=quota_identity["tenant_id"],
+            latency_ms=-1,
+        )
+
+
+def test_settlement_supports_missing_interaction_id(
+    repository,
+    quota_identity,
+):
+    reservation = reserve(repository, quota_identity, tokens=30)
+
+    result = repository.settle_tokens(
+        request_id=reservation["request_id"],
+        input_tokens=10,
+        output_tokens=5,
+        model="test-model",
+        estimated_cost_usd=Decimal("0.00010000"),
+        tenant_id=quota_identity["tenant_id"],
+    )
+
+    assert result["status"] == "settled"
+
+    with get_connection(quota_identity["tenant_id"]) as connection:
+        record = connection.execute(
+            """
+            SELECT conversation_id, interaction_id
+            FROM model_usage_records
+            WHERE tenant_id = %s AND request_id = %s
+            """,
+            (quota_identity["tenant_id"], reservation["request_id"]),
+        ).fetchone()
+
+    assert record == (None, None)
+
+
+def test_settlement_rejects_interaction_from_another_tenant(
+    repository,
+    quota_identity,
+):
+    other_tenant_id = f"quota-other-{uuid4()}"
+
+    other_conversation_id = ConversationRepository().create_conversation(
+        user_id="other-tenant-test-user",
+        tenant_id=other_tenant_id,
+    )
+
+    try:
+        other_interaction_id = InteractionRepository().create_interaction(
+            conversation_id=other_conversation_id,
+            tenant_id=other_tenant_id,
+        )
+
+        reservation = reserve(repository, quota_identity, tokens=30)
+
+        with pytest.raises(ForeignKeyViolation):
+            repository.settle_tokens(
+                request_id=reservation["request_id"],
+                input_tokens=10,
+                output_tokens=5,
+                model="test-model",
+                estimated_cost_usd=Decimal("0.00010000"),
+                tenant_id=quota_identity["tenant_id"],
+                interaction_id=other_interaction_id,
+            )
+    finally:
+        with get_admin_connection() as connection:
+            connection.execute(
+                """
+                DELETE FROM conversations
+                WHERE tenant_id = %s AND id = %s
+                """,
+                (other_tenant_id, other_conversation_id),
+            )
+

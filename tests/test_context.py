@@ -372,3 +372,71 @@ def test_assembler_never_exceeds_available_input_budget():
     )
 
     assert result.estimated_input_tokens <= budget.available_input_tokens
+
+
+def test_context_assembly_tracks_original_retrieved_indices():
+    from hamilton_assistant.context import ContextAssembler, ContextBudget
+
+    assembler = ContextAssembler(
+        ContextBudget(
+            max_context_tokens=100,
+            reserved_output_tokens=20,
+        )
+    )
+
+    chunks = [
+        "First source contains a small amount of information.",
+        "Second source contains a small amount of information.",
+        "Third source contains a small amount of information.",
+    ]
+
+    result = assembler.assemble(
+        system_prompt="You are a City assistant.",
+        history=[],
+        retrieved_chunks=chunks,
+        question="What information is available?",
+    )
+
+    assert result.included_retrieved_indices == [2, 1, 0]
+    assert result.dropped_retrieved_indices == []
+    assert result.included_retrieved == list(reversed(chunks))
+
+
+def test_context_assembly_preserves_identity_of_duplicate_chunks():
+    from hamilton_assistant.context import ContextAssembler, ContextBudget
+
+    assembler = ContextAssembler(
+        ContextBudget(
+            max_context_tokens=45,
+            reserved_output_tokens=10,
+        )
+    )
+
+    duplicate = "This is repeated source content with several words."
+
+    chunks = [
+        duplicate,
+        duplicate,
+        "A separate source containing additional information and words.",
+    ]
+
+    result = assembler.assemble(
+        system_prompt="You are a City assistant.",
+        history=[],
+        retrieved_chunks=chunks,
+        question="Explain the available information.",
+    )
+
+    all_indices = (
+        result.included_retrieved_indices
+        + result.dropped_retrieved_indices
+    )
+
+    assert sorted(all_indices) == [0, 1, 2]
+    assert len(set(all_indices)) == 3
+
+    for index in result.included_retrieved_indices:
+        assert chunks[index] in result.included_retrieved
+
+    for index in result.dropped_retrieved_indices:
+        assert chunks[index] in result.dropped_retrieved

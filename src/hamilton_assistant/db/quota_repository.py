@@ -204,6 +204,8 @@ class QuotaRepository:
         tenant_id: str = "hamilton-city",
         conversation_id: str | None = None,
         status: str = "success",
+        interaction_id: str | None = None,
+        latency_ms: float | None = None,
     ) -> dict:
         """Replace a reservation with actual usage and record model cost."""
 
@@ -216,6 +218,15 @@ class QuotaRepository:
         if status not in {"success", "error", "interrupted"}:
             raise ValueError("Invalid usage status.")
 
+        if latency_ms is not None:
+            if isinstance(latency_ms, bool) or not isinstance(
+                latency_ms, (int, float)
+            ):
+                raise ValueError("Latency must be a nonnegative number.")
+
+            if latency_ms < 0:
+                raise ValueError("Latency cannot be negative.")
+
         if estimated_cost_usd is not None:
             estimated_cost_usd = Decimal(str(estimated_cost_usd))
 
@@ -225,6 +236,7 @@ class QuotaRepository:
         try:
             parsed_request_id = UUID(request_id)
             parsed_conversation_id = UUID(conversation_id) if conversation_id else None
+            parsed_interaction_id = UUID(interaction_id) if interaction_id else None
         except ValueError:
             raise ValueError("Invalid request or conversation ID.") from None
 
@@ -322,23 +334,27 @@ class QuotaRepository:
                     request_id,
                     user_id,
                     conversation_id,
+                    interaction_id,
                     model,
                     input_tokens,
                     output_tokens,
                     estimated_cost_usd,
+                    latency_ms,
                     status
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
                     tenant_id,
                     parsed_request_id,
                     user_id,
                     parsed_conversation_id,
+                    parsed_interaction_id,
                     model,
                     input_tokens,
                     output_tokens,
                     estimated_cost_usd,
+                    latency_ms,
                     status,
                 ),
             )

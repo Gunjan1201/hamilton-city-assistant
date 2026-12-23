@@ -1,4 +1,5 @@
-from dataclasses import dataclass
+
+from dataclasses import dataclass, field
 
 
 class ContextBudgetExceededError(ValueError):
@@ -48,6 +49,8 @@ class ContextAssembly:
     dropped_retrieved: list[str]
     included_memory_summary: str | None
     estimated_input_tokens: int
+    included_retrieved_indices: list[int] = field(default_factory=list)
+    dropped_retrieved_indices: list[int] = field(default_factory=list)
 
 
 class ContextAssembler:
@@ -148,6 +151,8 @@ class ContextAssembler:
 
         included_retrieved = []
         dropped_retrieved = []
+        included_retrieved_indices = []
+        dropped_retrieved_indices = []
 
         included_history = []
         dropped_history = []
@@ -156,8 +161,13 @@ class ContextAssembler:
 
         # Priority 1: Most relevant retrieved information.
         # Input is ordered least-to-most relevant.
-        for chunk in reversed(retrieved_chunks):
+        # Keep original indices so duplicate chunk text remains distinguishable.
+        for index in range(len(retrieved_chunks) - 1, -1, -1):
+            chunk = retrieved_chunks[index]
+
             candidate_chunks = [chunk, *included_retrieved]
+            candidate_indices = [index, *included_retrieved_indices]
+
             candidate_messages = self._build_messages(
                 system_prompt,
                 [],
@@ -168,11 +178,16 @@ class ContextAssembler:
 
             if self._estimate_messages(candidate_messages) <= budget:
                 included_retrieved = candidate_chunks
+                included_retrieved_indices = candidate_indices
             else:
                 dropped_retrieved.append(chunk)
+                dropped_retrieved_indices.append(index)
 
         included_retrieved.reverse()
+        included_retrieved_indices.reverse()
+
         dropped_retrieved.reverse()
+        dropped_retrieved_indices.reverse()
 
         # Priority 2: Session memory.
         if memory_summary.strip():
@@ -227,4 +242,6 @@ class ContextAssembler:
             dropped_retrieved=dropped_retrieved,
             included_memory_summary=included_memory_summary,
             estimated_input_tokens=estimated_input_tokens,
+            included_retrieved_indices=included_retrieved_indices,
+            dropped_retrieved_indices=dropped_retrieved_indices,
         )

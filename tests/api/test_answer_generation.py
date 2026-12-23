@@ -249,3 +249,30 @@ def test_select_cited_sources_returns_empty_when_answer_has_no_citations():
         )
         == []
     )
+
+def test_format_retrieved_evidence_with_ids_preserves_chunk_identity():
+    from hamilton_assistant.api.answer_generation import (
+        format_retrieved_evidence_with_ids,
+    )
+
+    first = create_result(
+        chunk_id=101,
+        content="Repeated content",
+        title="City source",
+        url="https://www.hamilton.ca/source",
+    )
+    second = create_result(
+        chunk_id=102,
+        content="Repeated content",
+        title="City source",
+        url="https://www.hamilton.ca/source",
+    )
+
+    evidence, evidence_sources, chunk_ids = (
+        format_retrieved_evidence_with_ids([first, second])
+    )
+
+    assert len(evidence) == 2
+    assert chunk_ids == [101, 102]
+    assert evidence[0] == evidence[1]
+    assert evidence_sources[evidence[0]]["url"] == first.chunk.source_url

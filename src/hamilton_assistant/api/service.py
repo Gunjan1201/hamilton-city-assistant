@@ -1,3 +1,5 @@
+
+import logging
 import os
 from collections.abc import Callable, Iterator
 from decimal import Decimal
@@ -9,6 +11,7 @@ from dotenv import load_dotenv
 from hamilton_assistant.api.answer_generation import (
     NO_EVIDENCE_RESPONSE,
     format_retrieved_evidence,
+    format_retrieved_evidence_with_ids,
     get_included_sources,
     select_cited_sources,
 )
@@ -22,8 +25,14 @@ from hamilton_assistant.context_pipeline import ContextPipeline
 from hamilton_assistant.db.conversation_repository import (
     ConversationRepository,
 )
+from hamilton_assistant.db.interaction_repository import (
+    InteractionRepository,
+)
 from hamilton_assistant.db.quota_repository import (
     QuotaRepository,
+)
+from hamilton_assistant.db.retrieval_repository import (
+    RetrievalRepository,
 )
 from hamilton_assistant.providers import (
     ModelProvider,
@@ -34,6 +43,8 @@ from hamilton_assistant.retrieval.retrieval_service import RetrievalService
 
 DEFAULT_DAILY_TOKEN_LIMIT = 100_000
 DEFAULT_RETRIEVAL_LIMIT = 5
+
+logger = logging.getLogger(__name__)
 
 
 class ConversationNotFoundError(ValueError):
@@ -124,7 +135,7 @@ def get_daily_token_limit() -> int:
 
 
 class ChatService:
-    """Coordinates retrieval, conversations, generation, and quota accounting."""
+    """Coordinates retrieval, conversations, interactions, and quota accounting."""
 
     def __init__(
         self,
@@ -138,6 +149,8 @@ class ChatService:
         daily_token_limit: int = DEFAULT_DAILY_TOKEN_LIMIT,
         retrieval_service: RetrievalService | None = None,
         retrieval_limit: int = DEFAULT_RETRIEVAL_LIMIT,
+        interaction_repository: InteractionRepository | None = None,
+        retrieval_repository: RetrievalRepository | None = None,
     ):
         self.provider = provider
         self.context_pipeline = context_pipeline
@@ -149,6 +162,8 @@ class ChatService:
         self.daily_token_limit = daily_token_limit
         self.retrieval_service = retrieval_service
         self.retrieval_limit = retrieval_limit
+        self.interaction_repository = interaction_repository
+        self.retrieval_repository = retrieval_repository
 
         if daily_token_limit <= 0:
             raise ValueError("Daily token limit must be positive.")
@@ -167,11 +182,20 @@ class ChatService:
             return conversation_id or str(uuid4()), []
 
         if conversation_id is None:
-            conversation_id = self.repository.create_conversation()
-        elif not self.repository.conversation_exists(conversation_id):
+            conversation_id = self.repository.create_conversation(
+                user_id=self.user_id,
+                tenant_id=self.tenant_id,
+            )
+        elif not self.repository.conversation_exists(
+            conversation_id,
+            tenant_id=self.tenant_id,
+        ):
             raise ConversationNotFoundError("Conversation was not found.")
 
-        stored_history = self.repository.get_history(conversation_id)
+        stored_history = self.repository.get_history(
+            conversation_id,
+            tenant_id=self.tenant_id,
+        )
 
         history = [
             {
@@ -183,23 +207,174 @@ class ChatService:
 
         return conversation_id, history
 
+    def _create_interaction(self, conversation_id: str) -> str | None:
+        """Create an interaction when interaction tracking is configured."""
+
+        if self.interaction_repository is None or self.repository is None:
+            return None
+
+        return self.interaction_repository.create_interaction(
+            conversation_id=conversation_id,
+            tenant_id=self.tenant_id,
+        )
+
+    def _mark_interaction_streaming(
+        self,
+        interaction_id: str | None,
+    ) -> None:
+        """Move a pending interaction into streaming state."""
+
+        if interaction_id is None or self.interaction_repository is None:
+            return
+
+        marked = self.interaction_repository.mark_streaming(
+            interaction_id=interaction_id,
+            tenant_id=self.tenant_id,
+        )
+
+        if not marked:
+            raise RuntimeError("Interaction could not be moved to streaming.")
+
+    def _finalize_interaction(
+        self,
+        interaction_id: str | None,
+        status: str,
+        callback_state: dict | None = None,
+    ) -> None:
+        """Finalize an interaction using the usage captured for this request."""
+
+        if interaction_id is None or self.interaction_repository is None:
+            return
+
+        state = callback_state or {}
+
+        self.interaction_repository.finalize_interaction(
+            interaction_id=interaction_id,
+            status=status,
+            input_tokens=state.get("input_tokens", 0),
+            output_tokens=state.get("output_tokens", 0),
+            tenant_id=self.tenant_id,
+        )
+
+    def _save_turn(
+        self,
+        conversation_id: str,
+        user_message: str,
+        assistant_message: str,
+        interaction_id: str | None,
+    ) -> None:
+        """Persist a completed turn, linking its interaction when available."""
+
+        if self.repository is None:
+            return
+
+        kwargs = {
+            "conversation_id": conversation_id,
+            "user_message": user_message,
+            "assistant_message": assistant_message,
+            "tenant_id": self.tenant_id,
+        }
+
+        if interaction_id is not None:
+            kwargs["interaction_id"] = interaction_id
+
+        self.repository.save_turn(**kwargs)
+
+    def _save_message(
+        self,
+        conversation_id: str,
+        role: str,
+        content: str,
+        interaction_id: str | None,
+    ) -> None:
+        """Persist one message, linking its interaction when available."""
+
+        if self.repository is None:
+            return
+
+        kwargs = {
+            "conversation_id": conversation_id,
+            "role": role,
+            "content": content,
+            "tenant_id": self.tenant_id,
+        }
+
+        if interaction_id is not None:
+            kwargs["interaction_id"] = interaction_id
+
+        self.repository.save_message(**kwargs)
+
+    def _save_streamed_turn(
+        self,
+        conversation_id: str,
+        user_message: str,
+        assistant_message: str,
+        interaction_id: str | None,
+    ) -> None:
+        """Persist a streamed turn, including an interrupted response."""
+
+        if self.repository is None:
+            return
+
+        kwargs = {
+            "conversation_id": conversation_id,
+            "user_message": user_message,
+            "assistant_message": assistant_message,
+            "tenant_id": self.tenant_id,
+        }
+
+        if interaction_id is not None:
+            kwargs["interaction_id"] = interaction_id
+
+        self.repository.save_streamed_turn(**kwargs)
+
     def _prepare_context(
         self,
         message: str,
         history: list[dict],
+        interaction_id: str | None = None,
     ) -> tuple[object | None, list[dict[str, str]], bool]:
         """Retrieve evidence, assemble context, and prepare citations."""
 
-        retrieved_chunks = []
+        retrieved_chunks: list[str] = []
         evidence_sources: dict[str, dict[str, str]] = {}
+        retrieved_chunk_ids: list[int] = []
+        retrieval_outcome = None
 
         if self.retrieval_service is not None:
-            results = self.retrieval_service.retrieve(
-                message,
-                limit=self.retrieval_limit,
+            retrieve_detailed = getattr(
+                type(self.retrieval_service),
+                "retrieve_detailed",
+                None,
             )
 
-            retrieved_chunks, evidence_sources = format_retrieved_evidence(results)
+            if callable(retrieve_detailed):
+                retrieval_outcome = self.retrieval_service.retrieve_detailed(
+                    message,
+                    limit=self.retrieval_limit,
+                )
+
+                results = retrieval_outcome.fused_results
+
+                (
+                    retrieved_chunks,
+                    evidence_sources,
+                    retrieved_chunk_ids,
+                ) = format_retrieved_evidence_with_ids(results)
+
+            else:
+                results = self.retrieval_service.retrieve(
+                    message,
+                    limit=self.retrieval_limit,
+                )
+
+                retrieved_chunks, evidence_sources = (
+                    format_retrieved_evidence(results)
+                )
+
+                retrieved_chunk_ids = [
+                    result.chunk.chunk_id for result in results
+                ]
 
         try:
             context_result = self.context_pipeline.prepare(
@@ -207,18 +382,51 @@ class ChatService:
                 history=history,
                 retrieved_chunks=retrieved_chunks,
             )
+
+            assembly = context_result.assembly
+
+            included_chunk_ids = [
+                retrieved_chunk_ids[index]
+                for index in assembly.included_retrieved_indices
+            ]
+
+            dropped_chunk_ids = [
+                retrieved_chunk_ids[index]
+                for index in assembly.dropped_retrieved_indices
+            ]
+
         except ContextBudgetExceededError:
             return None, [], False
 
+        # Telemetry is best-effort. A persistence failure must not interrupt chat.
+        if (
+            retrieval_outcome is not None
+            and self.retrieval_repository is not None
+            and interaction_id is not None
+        ):
+            try:
+                self.retrieval_repository.record_retrieval_run(
+                    interaction_id=interaction_id,
+                    outcome=retrieval_outcome,
+                    included_chunk_ids=included_chunk_ids,
+                    dropped_chunk_ids=dropped_chunk_ids,
+                    tenant_id=self.tenant_id,
+                )
+            except Exception:
+                logger.exception(
+                    "Failed to persist retrieval telemetry for interaction %s",
+                    interaction_id,
+                )
+
         citations = get_included_sources(
-            context_result.assembly.included_retrieved,
+            assembly.included_retrieved,
             evidence_sources,
         )
 
         retrieval_enabled = self.retrieval_service is not None
 
         has_evidence = not retrieval_enabled or bool(
-            context_result.assembly.included_retrieved
+            assembly.included_retrieved
         )
 
         return context_result, citations, has_evidence
@@ -257,15 +465,31 @@ class ChatService:
         self,
         request_id: str | None,
         conversation_id: str,
+        interaction_id: str | None = None,
     ):
-        """Create an isolated usage callback for one request."""
+        """Capture the first model usage report and settle quota once."""
 
         state = {
             "attempted": False,
             "settled": False,
+            "usage_received": False,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "model": None,
+            "latency_ms": None,
         }
 
         def record_usage(usage: ModelUsage) -> None:
+            # Only the first provider usage report is authoritative.
+            if state["usage_received"]:
+                return
+
+            state["usage_received"] = True
+            state["input_tokens"] = usage.input_tokens
+            state["output_tokens"] = usage.output_tokens
+            state["model"] = usage.model
+            state["latency_ms"] = usage.latency_ms
+
             if request_id is None or self.quota_repository is None:
                 return
 
@@ -285,6 +509,8 @@ class ChatService:
                 tenant_id=self.tenant_id,
                 conversation_id=conversation_id,
                 status="success",
+                interaction_id=interaction_id,
+                latency_ms=usage.latency_ms,
             )
 
             state["settled"] = True
@@ -322,63 +548,91 @@ class ChatService:
             conversation_id,
         )
 
-        context_result, citations, has_evidence = self._prepare_context(
-            message,
-            history,
-        )
+        interaction_id = self._create_interaction(conversation_id)
+        callback_state = None
 
-        if not has_evidence:
-            answer = NO_EVIDENCE_RESPONSE
+        try:
+            context_result, citations, has_evidence = self._prepare_context(
+                message,
+                history,
+                interaction_id=interaction_id,
+            )
 
-            if self.repository is not None:
-                self.repository.save_turn(
+            if not has_evidence:
+                answer = NO_EVIDENCE_RESPONSE
+
+                self._save_turn(
                     conversation_id=conversation_id,
                     user_message=message,
                     assistant_message=answer,
+                    interaction_id=interaction_id,
                 )
 
-            return {
-                "conversation_id": conversation_id,
-                "answer": answer,
-                "sources": [],
-                "status": "completed",
-            }
+                self._finalize_interaction(
+                    interaction_id,
+                    "completed",
+                )
 
-        messages = context_result.assembly.messages
+                return {
+                    "conversation_id": conversation_id,
+                    "answer": answer,
+                    "sources": [],
+                    "status": "completed",
+                }
 
-        request_id = self._reserve_quota(messages)
+            messages = context_result.assembly.messages
 
-        usage_callback, callback_state = self._create_usage_callback(
-            request_id,
-            conversation_id,
-        )
+            request_id = self._reserve_quota(messages)
 
-        try:
+            usage_callback, callback_state = self._create_usage_callback(
+                request_id,
+                conversation_id,
+                interaction_id,
+            )
+
+            self._mark_interaction_streaming(interaction_id)
+
             answer = self.provider.generate(
                 messages,
                 context_trace_id=context_result.context_trace_id,
                 usage_callback=usage_callback,
             )
 
-        except Exception:
-            self._release_reservation(request_id, callback_state)
-            raise
+            citations = select_cited_sources(answer, citations)
 
-        citations = select_cited_sources(answer, citations)
-
-        if self.repository is not None:
-            self.repository.save_turn(
+            self._save_turn(
                 conversation_id=conversation_id,
                 user_message=message,
                 assistant_message=answer,
+                interaction_id=interaction_id,
             )
 
-        return {
-            "conversation_id": conversation_id,
-            "answer": answer,
-            "sources": citations,
-            "status": "completed",
-        }
+            self._finalize_interaction(
+                interaction_id,
+                "completed",
+                callback_state,
+            )
+
+            return {
+                "conversation_id": conversation_id,
+                "answer": answer,
+                "sources": citations,
+                "status": "completed",
+            }
+
+        except Exception:
+            if callback_state is not None:
+                self._release_reservation(
+                    request_id,
+                    callback_state,
+                )
+
+            self._finalize_interaction(
+                interaction_id,
+                "failed",
+                callback_state,
+            )
+            raise
 
     def stream_reply_with_sources(
         self,
@@ -392,33 +646,99 @@ class ChatService:
             conversation_id,
         )
 
-        context_result, citations, has_evidence = self._prepare_context(
-            message,
-            history,
-        )
+        interaction_id = self._create_interaction(conversation_id)
+        finalization_state = {"done": False}
+
+        def finalize_once(
+            status: str,
+            callback_state: dict | None = None,
+        ) -> None:
+            if finalization_state["done"]:
+                return
+
+            self._finalize_interaction(
+                interaction_id,
+                status,
+                callback_state,
+            )
+            finalization_state["done"] = True
+
+        try:
+            context_result, citations, has_evidence = self._prepare_context(
+                message,
+                history,
+                interaction_id=interaction_id,
+            )
+        except Exception:
+            finalize_once("failed")
+            raise
 
         if not has_evidence:
 
             def no_evidence_stream() -> Iterator[str]:
-                if self.repository is not None:
-                    self.repository.save_turn(
+                try:
+                    self._save_turn(
                         conversation_id=conversation_id,
                         user_message=message,
                         assistant_message=NO_EVIDENCE_RESPONSE,
+                        interaction_id=interaction_id,
                     )
 
-                yield NO_EVIDENCE_RESPONSE
+                    finalize_once("completed")
 
-            return conversation_id, no_evidence_stream(), []
+                    yield NO_EVIDENCE_RESPONSE
+
+                except GeneratorExit:
+                    finalize_once("interrupted")
+                    raise
+
+                except Exception:
+                    finalize_once("failed")
+                    raise
+
+            def cleanup_no_evidence() -> None:
+                finalize_once("interrupted")
+
+            return (
+                conversation_id,
+                ManagedStream(
+                    no_evidence_stream(),
+                    cleanup_no_evidence,
+                ),
+                [],
+            )
 
         messages = context_result.assembly.messages
 
-        request_id = self._reserve_quota(messages)
+        request_id = None
+        callback_state = None
 
-        usage_callback, callback_state = self._create_usage_callback(
-            request_id,
-            conversation_id,
-        )
+        try:
+            request_id = self._reserve_quota(messages)
+
+            usage_callback, callback_state = self._create_usage_callback(
+                request_id,
+                conversation_id,
+                interaction_id,
+            )
+
+            self._mark_interaction_streaming(interaction_id)
+
+            provider_stream = self.provider.stream(
+                messages,
+                context_trace_id=context_result.context_trace_id,
+                usage_callback=usage_callback,
+            )
+
+        except Exception:
+            if callback_state is not None:
+                self._release_reservation(
+                    request_id,
+                    callback_state,
+                )
+
+            finalize_once("failed", callback_state)
+            raise
 
         cleanup_state = {"completed": False}
 
@@ -433,19 +753,10 @@ class ChatService:
                 callback_state,
             )
 
-        try:
-            provider_stream = self.provider.stream(
-                messages,
-                context_trace_id=context_result.context_trace_id,
-                usage_callback=usage_callback,
-            )
-        except Exception:
-            cleanup_reservation()
-            raise
-
         def persisted_stream() -> Iterator[str]:
             chunks: list[str] = []
             completed = False
+            failed = False
 
             try:
                 for chunk in provider_stream:
@@ -453,6 +764,13 @@ class ChatService:
                     yield chunk
 
                 completed = True
+
+            except GeneratorExit:
+                raise
+
+            except Exception:
+                failed = True
+                raise
 
             finally:
                 try:
@@ -466,26 +784,41 @@ class ChatService:
                     else:
                         citations.clear()
 
-                    if self.repository is not None:
-                        if completed:
-                            if assistant_message:
-                                self.repository.save_turn(
+                    try:
+                        if self.repository is not None:
+                            if completed:
+                                if assistant_message:
+                                    self._save_turn(
+                                        conversation_id=conversation_id,
+                                        user_message=message,
+                                        assistant_message=assistant_message,
+                                        interaction_id=interaction_id,
+                                    )
+                                else:
+                                    self._save_message(
+                                        conversation_id=conversation_id,
+                                        role="user",
+                                        content=message,
+                                        interaction_id=interaction_id,
+                                    )
+                            else:
+                                self._save_streamed_turn(
                                     conversation_id=conversation_id,
                                     user_message=message,
                                     assistant_message=assistant_message,
+                                    interaction_id=interaction_id,
                                 )
-                            else:
-                                self.repository.save_message(
-                                    conversation_id=conversation_id,
-                                    role="user",
-                                    content=message,
-                                )
-                        else:
-                            self.repository.save_streamed_turn(
-                                conversation_id=conversation_id,
-                                user_message=message,
-                                assistant_message=assistant_message,
-                            )
+
+                    except Exception:
+                        finalize_once("failed", callback_state)
+                        raise
+
+                    if failed:
+                        finalize_once("failed", callback_state)
+                    elif completed:
+                        finalize_once("completed", callback_state)
+                    else:
+                        finalize_once("interrupted", callback_state)
 
                 finally:
                     try:
@@ -497,11 +830,17 @@ class ChatService:
                     finally:
                         cleanup_reservation()
 
+        def cleanup_stream() -> None:
+            try:
+                finalize_once("interrupted", callback_state)
+            finally:
+                cleanup_reservation()
+
         return (
             conversation_id,
             ManagedStream(
                 persisted_stream(),
-                cleanup_reservation,
+                cleanup_stream,
             ),
             citations,
         )
@@ -573,6 +912,8 @@ def create_chat_service() -> ChatService:
 
     repository = ConversationRepository()
     quota_repository = QuotaRepository()
+    interaction_repository = InteractionRepository()
+    retrieval_repository = RetrievalRepository()
 
     return ChatService(
         provider=provider,
@@ -582,4 +923,6 @@ def create_chat_service() -> ChatService:
         model_config=model_config,
         daily_token_limit=get_daily_token_limit(),
         retrieval_service=retrieval_service,
+        interaction_repository=interaction_repository,
+        retrieval_repository=retrieval_repository,
     )

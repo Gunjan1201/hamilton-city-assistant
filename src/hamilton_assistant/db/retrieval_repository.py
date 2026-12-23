@@ -1,0 +1,232 @@
+
+from collections.abc import Iterable
+from uuid import UUID
+
+from psycopg.types.json import Jsonb
+
+from hamilton_assistant.db.connection import get_connection
+from hamilton_assistant.retrieval.models import RetrievalOutcome
+
+
+class RetrievalRepository:
+    """Persists retrieval-stage telemetry for a single interaction."""
+
+    @staticmethod
+    def _parse_uuid(value: str, label: str) -> UUID:
+        try:
+            return UUID(str(value))
+        except (ValueError, TypeError, AttributeError):
+            raise ValueError(f"Invalid {label} ID.") from None
+
+    @staticmethod
+    def _filters_payload(outcome: RetrievalOutcome) -> dict:
+        filters = outcome.filters
+
+        if filters is None:
+            return {}
+
+        return {
+            "categories": list(filters.categories),
+            "source_urls": list(filters.source_urls),
+        }
+
+    @staticmethod
+    def _result_row(
+        *,
+        chunk_id: int,
+        stage: str,
+        rank: int,
+        score: float | None,
+        score_type: str,
+        source_url: str | None,
+        source_title: str | None,
+    ) -> tuple:
+        return (
+            chunk_id,
+            stage,
+            rank,
+            score,
+            score_type,
+            source_url,
+            source_title,
+        )
+
+    def record_retrieval_run(
+        self,
+        interaction_id: str,
+        outcome: RetrievalOutcome,
+        included_chunk_ids: Iterable[int] = (),
+        dropped_chunk_ids: Iterable[int] = (),
+        tenant_id: str = "hamilton-city",
+    ) -> str:
+        """Persist one retrieval run and its stage-level chunk rankings."""
+
+        parsed_interaction_id = self._parse_uuid(
+            interaction_id, "interaction"
+        )
+
+        included_chunk_ids = list(included_chunk_ids)
+        dropped_chunk_ids = list(dropped_chunk_ids)
+
+        semantic_results = outcome.semantic_results
+        keyword_results = outcome.keyword_results
+        fused_results = outcome.fused_results
+
+        result_rows: list[tuple] = []
+
+        for result in semantic_results:
+            chunk = result.chunk
+            result_rows.append(
+                self._result_row(
+                    chunk_id=chunk.chunk_id,
+                    stage="semantic",
+                    rank=result.rank,
+                    score=result.score,
+                    score_type="cosine_distance",
+                    source_url=chunk.source_url,
+                    source_title=chunk.title,
+                )
+            )
+
+        for result in keyword_results:
+            chunk = result.chunk
+            result_rows.append(
+                self._result_row(
+                    chunk_id=chunk.chunk_id,
+                    stage="keyword",
+                    rank=result.rank,
+                    score=result.score,
+                    score_type="ts_rank_cd",
+                    source_url=chunk.source_url,
+                    source_title=chunk.title,
+                )
+            )
+
+        for result in fused_results:
+            chunk = result.chunk
+            result_rows.append(
+                self._result_row(
+                    chunk_id=chunk.chunk_id,
+                    stage="fused",
+                    rank=result.rank,
+                    score=result.score,
+                    score_type="rrf",
+                    source_url=chunk.source_url,
+                    source_title=chunk.title,
+                )
+            )
+
+        # Final hybrid shortlist selected for context assembly.
+        for result in fused_results:
+            chunk = result.chunk
+            result_rows.append(
+                self._result_row(
+                    chunk_id=chunk.chunk_id,
+                    stage="selected",
+                    rank=result.rank,
+                    score=result.score,
+                    score_type="rrf",
+                    source_url=chunk.source_url,
+                    source_title=chunk.title,
+                )
+            )
+
+        chunks_by_id = {
+            result.chunk.chunk_id: result.chunk
+            for result in (
+                list(semantic_results)
+                + list(keyword_results)
+                + list(fused_results)
+            )
+        }
+
+        for stage, chunk_ids in (
+            ("context_included", included_chunk_ids),
+            ("context_dropped", dropped_chunk_ids),
+        ):
+            for rank, chunk_id in enumerate(chunk_ids, start=1):
+                chunk = chunks_by_id.get(chunk_id)
+
+                result_rows.append(
+                    self._result_row(
+                        chunk_id=chunk_id,
+                        stage=stage,
+                        rank=rank,
+                        score=None,
+                        score_type="none",
+                        source_url=chunk.source_url if chunk else None,
+                        source_title=chunk.title if chunk else None,
+                    )
+                )
+
+        insert_sql = """
+            INSERT INTO retrieval_results (
+                tenant_id,
+                retrieval_run_id,
+                chunk_id,
+                stage,
+                rank,
+                score,
+                score_type,
+                source_url,
+                source_title
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """
+
+        with get_connection(tenant_id) as connection:
+            run_row = connection.execute(
+                """
+                INSERT INTO retrieval_runs (
+                    tenant_id,
+                    interaction_id,
+                    retrieval_method,
+                    embedding_model,
+                    candidate_limit,
+                    final_limit,
+                    semantic_count,
+                    keyword_count,
+                    fused_count,
+                    selected_count,
+                    latency_ms,
+                    filters
+                )
+                VALUES (
+                    %s, %s, 'hybrid', %s, %s, %s,
+                    %s, %s, %s, %s, %s, %s
+                )
+                RETURNING id
+                """,
+                (
+                    tenant_id,
+                    parsed_interaction_id,
+                    outcome.embedding_model,
+                    outcome.candidate_limit,
+                    outcome.final_limit,
+                    len(semantic_results),
+                    len(keyword_results),
+                    len(fused_results),
+                    len(fused_results),
+                    outcome.latency_ms,
+                    Jsonb(self._filters_payload(outcome)),
+                ),
+            ).fetchone()
+
+            retrieval_run_id = run_row[0]
+
+            if result_rows:
+                rows = [
+                    (tenant_id, retrieval_run_id, *row)
+                    for row in result_rows
+                ]
+
+                # Psycopg 3 exposes executemany() on its cursor.
+                # The fallback supports the lightweight FakeConnection
+                # used by the repository unit tests.
+                if hasattr(connection, "cursor"):
+                    with connection.cursor() as cursor:
+                        cursor.executemany(insert_sql, rows)
+                else:
+                    connection.executemany(insert_sql, rows)
+
+        return str(retrieval_run_id)

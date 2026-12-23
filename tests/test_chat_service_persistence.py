@@ -16,15 +16,31 @@ class FakeRepository:
         self.saved_turns = []
         self.saved_messages = []
         self.saved_streamed_turns = []
+        self.created_conversations = []
+        self.checked_conversations = []
+        self.loaded_histories = []
 
-    def create_conversation(self):
+    def create_conversation(self, user_id="anonymous", tenant_id="hamilton-city"):
+        self.created_conversations.append(
+            {"user_id": user_id, "tenant_id": tenant_id}
+        )
         self.conversations.add(CONVERSATION_ID)
         return CONVERSATION_ID
 
-    def conversation_exists(self, conversation_id):
+    def conversation_exists(
+        self,
+        conversation_id,
+        tenant_id="hamilton-city",
+    ):
+        self.checked_conversations.append(
+            {"conversation_id": conversation_id, "tenant_id": tenant_id}
+        )
         return conversation_id in self.conversations
 
-    def get_history(self, conversation_id):
+    def get_history(self, conversation_id, tenant_id="hamilton-city"):
+        self.loaded_histories.append(
+            {"conversation_id": conversation_id, "tenant_id": tenant_id}
+        )
         return self.history.get(conversation_id, [])
 
     def save_turn(self, **kwargs):
@@ -35,6 +51,62 @@ class FakeRepository:
 
     def save_streamed_turn(self, **kwargs):
         self.saved_streamed_turns.append(kwargs)
+
+class FakeInteractionRepository:
+    """In-memory interaction repository for lifecycle tests."""
+
+    def __init__(self):
+        self.interactions = {}
+        self.finalizations = []
+
+    def create_interaction(self, *, conversation_id, tenant_id):
+        interaction_id = str(len(self.interactions) + 1)
+
+        self.interactions[interaction_id] = {
+            "conversation_id": conversation_id,
+            "tenant_id": tenant_id,
+            "status": "pending",
+            "input_tokens": 0,
+            "output_tokens": 0,
+        }
+
+        return interaction_id
+
+    def mark_streaming(self, *, interaction_id, tenant_id):
+        interaction = self.interactions[interaction_id]
+
+        if interaction["tenant_id"] != tenant_id:
+            return False
+
+        if interaction["status"] != "pending":
+            return False
+
+        interaction["status"] = "streaming"
+        return True
+
+    def finalize_interaction(
+        self,
+        *,
+        interaction_id,
+        status,
+        input_tokens,
+        output_tokens,
+        tenant_id,
+    ):
+        interaction = self.interactions[interaction_id]
+
+        if interaction["tenant_id"] != tenant_id:
+            return False
+
+        if interaction["status"] not in {"pending", "streaming"}:
+            return False
+
+        interaction["status"] = status
+        interaction["input_tokens"] = input_tokens
+        interaction["output_tokens"] = output_tokens
+
+        self.finalizations.append(interaction_id)
+        return True
 
 
 class FakeProvider:
@@ -92,13 +164,19 @@ class FakeProvider:
             )
 
 
-def create_service(repository, provider=None):
+
+def create_service(
+    repository,
+    provider=None,
+    interaction_repository=None,
+):
     provider = provider or FakeProvider()
 
     service = ChatService(
         provider=provider,
         context_pipeline=ContextPipeline(environment="development"),
         repository=repository,
+        interaction_repository=interaction_repository,
     )
 
     return service, provider
@@ -121,6 +199,12 @@ def test_reply_creates_conversation_and_saves_completed_turn():
     assert saved_turn["conversation_id"] == CONVERSATION_ID
     assert saved_turn["user_message"] == "When is garbage collection?"
     assert saved_turn["assistant_message"] == "Complete response."
+
+    assert repository.created_conversations == [
+        {"user_id": "anonymous", "tenant_id": "hamilton-city"}
+    ]
+
+    assert saved_turn["tenant_id"] == "hamilton-city"
 
 
 def test_reply_loads_previous_conversation_history():
@@ -149,6 +233,20 @@ def test_reply_loads_previous_conversation_history():
         "What did I ask about?",
         conversation_id=CONVERSATION_ID,
     )
+
+    assert repository.checked_conversations == [
+        {
+            "conversation_id": CONVERSATION_ID,
+            "tenant_id": "hamilton-city",
+        }
+    ]
+
+    assert repository.loaded_histories == [
+        {
+            "conversation_id": CONVERSATION_ID,
+            "tenant_id": "hamilton-city",
+        }
+    ]
 
     assert provider.messages is not None
 
@@ -239,3 +337,95 @@ def test_stream_reply_saves_partial_response_when_closed_early():
 
     assert saved_turn["user_message"] == "Hello"
     assert saved_turn["assistant_message"] == "First "
+
+
+
+def test_stream_reply_finalizes_completed_interaction():
+    repository = FakeRepository()
+    interactions = FakeInteractionRepository()
+
+    service, _ = create_service(
+        repository,
+        interaction_repository=interactions,
+    )
+
+    _, stream = service.stream_reply("Hello")
+    response = "".join(stream)
+
+    interaction = interactions.interactions["1"]
+
+    assert response == "Complete response."
+    assert interaction["status"] == "completed"
+    assert interaction["input_tokens"] == 10
+    assert interaction["output_tokens"] == 5
+    assert interactions.finalizations == ["1"]
+
+
+def test_stream_reply_finalizes_interrupted_interaction():
+    repository = FakeRepository()
+    interactions = FakeInteractionRepository()
+
+    provider = FakeProvider(chunks=["Partial ", "response."])
+    provider.raise_during_stream = True
+
+    service, _ = create_service(
+        repository,
+        provider,
+        interactions,
+    )
+
+    _, stream = service.stream_reply("Hello")
+
+    with pytest.raises(RuntimeError, match="Simulated stream interruption"):
+        list(stream)
+
+    interaction = interactions.interactions["1"]
+
+    assert interaction["status"] == "failed"
+    assert interactions.finalizations == ["1"]
+
+
+def test_stream_reply_finalizes_interaction_when_closed_before_first_token():
+    repository = FakeRepository()
+    interactions = FakeInteractionRepository()
+
+    service, _ = create_service(
+        repository,
+        interaction_repository=interactions,
+    )
+
+    _, stream = service.stream_reply("Hello")
+
+    stream.close()
+
+    interaction = interactions.interactions["1"]
+
+    assert interaction["status"] == "interrupted"
+    assert interactions.finalizations == ["1"]
+    assert repository.saved_turns == []
+    assert repository.saved_streamed_turns == []
+
+
+def test_stream_reply_finalizes_interaction_when_closed_after_partial_output():
+    repository = FakeRepository()
+    interactions = FakeInteractionRepository()
+
+    provider = FakeProvider(chunks=["First ", "second ", "third."])
+
+    service, _ = create_service(
+        repository,
+        provider,
+        interactions,
+    )
+
+    _, stream = service.stream_reply("Hello")
+
+    assert next(stream) == "First "
+    stream.close()
+
+    interaction = interactions.interactions["1"]
+
+    assert interaction["status"] == "interrupted"
+    assert interactions.finalizations == ["1"]
+    assert len(repository.saved_streamed_turns) == 1
+    assert repository.saved_streamed_turns[0]["assistant_message"] == "First "

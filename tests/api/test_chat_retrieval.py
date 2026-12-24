@@ -9,9 +9,10 @@ from hamilton_assistant.context import ContextBudget
 from hamilton_assistant.context_pipeline import ContextPipeline
 from hamilton_assistant.retrieval.models import (
     HybridRankedChunk,
-    RetrievedChunk,
     RetrievalOutcome,
+    RetrievedChunk,
 )
+
 
 class FakeProvider:
     def __init__(
@@ -247,6 +248,7 @@ def test_stream_reply_abstains_when_no_evidence_exists():
     assert sources == []
     assert provider.generate_calls == 0
 
+
 def test_detailed_retrieval_persists_included_and_dropped_chunk_ids():
     results = [
         create_result(
@@ -317,7 +319,6 @@ def test_detailed_retrieval_persists_included_and_dropped_chunk_ids():
         dropped_chunk_ids=[101],
         tenant_id="hamilton-city",
     )
-
 
 
 def test_telemetry_failure_does_not_interrupt_chat():
@@ -397,6 +398,7 @@ def test_legacy_retrieval_does_not_attempt_detailed_telemetry():
     retrieval_service.retrieve.assert_called_once()
     retrieval_repository.record_retrieval_run.assert_not_called()
 
+
 def create_streaming_telemetry_setup(provider=None, telemetry_error=None):
     results = [create_result(chunk_id=101)]
 
@@ -451,7 +453,7 @@ def test_stream_reply_persists_retrieval_telemetry():
         interaction_repository,
     ) = create_streaming_telemetry_setup()
 
-    conversation_id, stream, sources = service.stream_reply_with_sources(
+    conversation_id, stream, _sources = service.stream_reply_with_sources(
         "When is garbage collection?"
     )
 
@@ -483,7 +485,7 @@ def test_stream_telemetry_failure_does_not_interrupt_answer():
         telemetry_error=RuntimeError("Simulated telemetry failure")
     )
 
-    conversation_id, stream, sources = service.stream_reply_with_sources(
+    conversation_id, stream, _sources = service.stream_reply_with_sources(
         "When is garbage collection?"
     )
 
@@ -518,15 +520,13 @@ def test_interrupted_stream_finalizes_interaction_as_interrupted():
 
     (
         service,
-        outcome,
+        _outcome,
         retrieval_repository,
-        conversation_repository,
+        _conversation_repository,
         interaction_repository,
-    ) = create_streaming_telemetry_setup(
-        provider=MultiChunkProvider()
-    )
+    ) = create_streaming_telemetry_setup(provider=MultiChunkProvider())
 
-    conversation_id, stream, sources = service.stream_reply_with_sources(
+    conversation_id, stream, _sources = service.stream_reply_with_sources(
         "When is garbage collection?"
     )
 
@@ -542,6 +542,7 @@ def test_interrupted_stream_finalizes_interaction_as_interrupted():
 
     finalize_call = interaction_repository.finalize_interaction.call_args
     assert "interrupted" in str(finalize_call).lower()
+
 
 def create_preprocessing_test_service(preprocessor):
     results = [create_result()]
@@ -587,8 +588,8 @@ def test_preprocessing_rewrites_retrieval_query_but_preserves_original_question(
     preprocessing_result.rewritten_query = rewritten_query
     preprocessor.preprocess.return_value = preprocessing_result
 
-    service, retrieval_service, context_pipeline = (
-        create_preprocessing_test_service(preprocessor)
+    service, retrieval_service, context_pipeline = create_preprocessing_test_service(
+        preprocessor
     )
 
     service._prepare_context(
@@ -606,10 +607,7 @@ def test_preprocessing_rewrites_retrieval_query_but_preserves_original_question(
 
     preprocessor.preprocess.assert_called_once_with(original_query)
 
-    assert (
-        context_pipeline.prepare.call_args.kwargs["question"]
-        == original_query
-    )
+    assert context_pipeline.prepare.call_args.kwargs["question"] == original_query
 
 
 def test_preprocessing_failure_falls_back_to_original_query():
@@ -620,9 +618,7 @@ def test_preprocessing_failure_falls_back_to_original_query():
         "Simulated preprocessing failure"
     )
 
-    service, retrieval_service, _ = (
-        create_preprocessing_test_service(preprocessor)
-    )
+    service, retrieval_service, _ = create_preprocessing_test_service(preprocessor)
 
     service._prepare_context(
         message=original_query,
@@ -644,9 +640,7 @@ def test_simple_message_skips_preprocessing_and_uses_original_query():
     preprocessor = MagicMock()
     preprocessor.preprocess.return_value = None
 
-    service, retrieval_service, _ = (
-        create_preprocessing_test_service(preprocessor)
-    )
+    service, retrieval_service, _ = create_preprocessing_test_service(preprocessor)
 
     service._prepare_context(
         message=original_query,

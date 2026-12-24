@@ -1,9 +1,7 @@
-
 from dataclasses import dataclass
 from math import isfinite
 from time import perf_counter
 from typing import Any
-
 
 VOYAGE_RERANK_MODEL = "rerank-3"
 
@@ -60,18 +58,14 @@ class VoyageReranker:
             not isinstance(document, str) or not document.strip()
             for document in documents
         ):
-            raise ValueError(
-                "Every reranking document must be non-empty."
-            )
+            raise ValueError("Every reranking document must be non-empty.")
 
         if top_k is not None:
             if not isinstance(top_k, int) or isinstance(top_k, bool):
                 raise TypeError("top_k must be an integer or None.")
 
             if not 1 <= top_k <= len(documents):
-                raise ValueError(
-                    "top_k must be between 1 and document count."
-                )
+                raise ValueError("top_k must be between 1 and document count.")
 
         started_at = perf_counter()
 
@@ -99,30 +93,21 @@ class VoyageReranker:
             index = getattr(result, "index", None)
             score = getattr(result, "relevance_score", None)
 
-            if (
-                not isinstance(index, int)
-                or isinstance(index, bool)
-            ):
-                raise ValueError(
-                    "Voyage returned an invalid document index."
-                )
+            if not isinstance(index, int) or isinstance(index, bool):
+                raise TypeError("Voyage returned an invalid document index.")
 
             if index < 0 or index >= len(documents):
-                raise ValueError(
-                    "Voyage returned an invalid document index."
-                )
+                raise ValueError("Voyage returned an invalid document index.")
 
             try:
                 relevance_score = float(score)
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 raise ValueError(
                     "Voyage returned an invalid relevance score."
                 ) from None
 
             if not isfinite(relevance_score):
-                raise ValueError(
-                    "Voyage returned an invalid relevance score."
-                )
+                raise ValueError("Voyage returned an invalid relevance score.")
 
             results.append(
                 RerankResult(
@@ -134,14 +119,10 @@ class VoyageReranker:
         indexes = [result.index for result in results]
 
         if len(indexes) != len(set(indexes)):
-            raise ValueError(
-                "Voyage returned duplicate document indexes."
-            )
+            raise ValueError("Voyage returned duplicate document indexes.")
 
         if top_k is not None and len(results) > top_k:
-            raise ValueError(
-                "Voyage returned more results than requested."
-            )
+            raise ValueError("Voyage returned more results than requested.")
 
         total_tokens = getattr(response, "total_tokens", None)
 

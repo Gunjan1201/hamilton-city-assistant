@@ -1,4 +1,4 @@
-﻿from typing import ClassVar
+from typing import ClassVar
 from uuid import UUID, uuid4
 
 from hamilton_assistant.db.connection import get_connection
@@ -13,7 +13,7 @@ class InteractionRepository:
     def _parse_uuid(value: str, label: str) -> UUID:
         try:
             return UUID(str(value))
-        except (ValueError, TypeError, AttributeError):
+        except ValueError, TypeError, AttributeError:
             raise ValueError(f"Invalid {label} ID.") from None
 
     def create_interaction(
@@ -23,9 +23,7 @@ class InteractionRepository:
     ) -> str:
         """Create a pending interaction with a sequential conversation number."""
 
-        parsed_conversation_id = self._parse_uuid(
-            conversation_id, "conversation"
-        )
+        parsed_conversation_id = self._parse_uuid(conversation_id, "conversation")
 
         with get_connection(tenant_id) as connection:
             conversation = connection.execute(
@@ -113,9 +111,7 @@ class InteractionRepository:
         parsed_id = self._parse_uuid(interaction_id, "interaction")
 
         if status not in self.TERMINAL_STATUSES:
-            raise ValueError(
-                "Final status must be completed, failed, or interrupted."
-            )
+            raise ValueError("Final status must be completed, failed, or interrupted.")
 
         if (
             isinstance(input_tokens, bool)
@@ -171,9 +167,7 @@ class InteractionRepository:
             )
 
             if updated.rowcount != 1:
-                raise RuntimeError(
-                    "Conversation token totals could not be updated."
-                )
+                raise RuntimeError("Conversation token totals could not be updated.")
 
         return True
 
@@ -220,6 +214,3 @@ class InteractionRepository:
             "created_at": row[7],
             "completed_at": row[8],
         }
-
-
-

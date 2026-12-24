@@ -1,4 +1,4 @@
-﻿from types import SimpleNamespace
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -21,9 +21,7 @@ def create_result():
 
 def create_preprocessor():
     client = MagicMock()
-    client.responses.parse.return_value = SimpleNamespace(
-        output_parsed=create_result()
-    )
+    client.responses.parse.return_value = SimpleNamespace(output_parsed=create_result())
 
     return QueryPreprocessor(client=client, model="test-model"), client
 
@@ -49,13 +47,9 @@ def test_simple_messages_skip_preprocessing(query):
 def test_preprocess_returns_structured_result():
     preprocessor, client = create_preprocessor()
 
-    result = preprocessor.preprocess(
-        "How do I report garbage that was not collected?"
-    )
+    result = preprocessor.preprocess("How do I report garbage that was not collected?")
 
-    assert result.rewritten_query == (
-        "How do I report missed garbage collection?"
-    )
+    assert result.rewritten_query == ("How do I report missed garbage collection?")
     assert result.categories == ["waste_recycling"]
     assert len(result.alternative_queries) == 1
 
@@ -70,9 +64,7 @@ def test_preprocess_returns_structured_result():
 
 def test_preprocess_rejects_missing_parsed_result():
     preprocessor, client = create_preprocessor()
-    client.responses.parse.return_value = SimpleNamespace(
-        output_parsed=None
-    )
+    client.responses.parse.return_value = SimpleNamespace(output_parsed=None)
 
     with pytest.raises(ValueError, match="no parsed result"):
         preprocessor.preprocess("Where can I pay my property taxes?")

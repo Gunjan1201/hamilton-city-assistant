@@ -1,4 +1,3 @@
-
 import argparse
 import json
 import time
@@ -60,9 +59,7 @@ def load_url_allowlist(urls_file: Path) -> set[str]:
         url = validate_city_url(value)
 
         if url in requested_urls:
-            raise ValueError(
-                f"Duplicate URL in allowlist at line {line_number}: {url}"
-            )
+            raise ValueError(f"Duplicate URL in allowlist at line {line_number}: {url}")
 
         requested_urls.add(url)
 
@@ -79,29 +76,19 @@ def load_enabled_source_entries(
 ) -> list[InventorySource]:
     """Load enabled inventory sources, optionally filtered by category or URL."""
 
-    if category is not None and (
-        not isinstance(category, str) or not category.strip()
-    ):
+    if category is not None and (not isinstance(category, str) or not category.strip()):
         raise ValueError("Category must be a non-empty string.")
 
     if category is not None and urls_file is not None:
-        raise ValueError(
-            "Category and URL allowlist filters cannot be used together."
-        )
+        raise ValueError("Category and URL allowlist filters cannot be used together.")
 
-    requested_urls = (
-        load_url_allowlist(urls_file)
-        if urls_file is not None
-        else None
-    )
+    requested_urls = load_url_allowlist(urls_file) if urls_file is not None else None
 
     if not inventory_path.is_file():
         raise FileNotFoundError(f"Source inventory not found: {inventory_path}")
 
     try:
-        inventory: Any = json.loads(
-            inventory_path.read_text(encoding="utf-8-sig")
-        )
+        inventory: Any = json.loads(inventory_path.read_text(encoding="utf-8-sig"))
     except json.JSONDecodeError as exc:
         raise ValueError("Source inventory contains invalid JSON.") from exc
 
@@ -123,16 +110,12 @@ def load_enabled_source_entries(
 
     for index, source in enumerate(sources):
         if not isinstance(source, dict):
-            raise TypeError(
-                f"Source entry {index + 1} must be a JSON object."
-            )
+            raise TypeError(f"Source entry {index + 1} must be a JSON object.")
 
         url = source.get("url")
 
         if not isinstance(url, str):
-            raise TypeError(
-                f"Source entry {index + 1} must contain a string URL."
-            )
+            raise TypeError(f"Source entry {index + 1} must contain a string URL.")
 
         validated_url = validate_city_url(url)
 
@@ -151,32 +134,21 @@ def load_enabled_source_entries(
         source_category = source.get("category")
 
         if source_category is not None and (
-            not isinstance(source_category, str)
-            or not source_category.strip()
+            not isinstance(source_category, str) or not source_category.strip()
         ):
-            raise ValueError(
-                f"Source entry {index + 1} has an invalid category."
-            )
+            raise ValueError(f"Source entry {index + 1} has an invalid category.")
 
         title = source.get("title")
 
-        if title is not None and (
-            not isinstance(title, str) or not title.strip()
-        ):
-            raise ValueError(
-                f"Source entry {index + 1} has an invalid title."
-            )
+        if title is not None and (not isinstance(title, str) or not title.strip()):
+            raise ValueError(f"Source entry {index + 1} has an invalid title.")
 
         priority = source.get("priority")
 
         if priority is not None and (
-            isinstance(priority, bool)
-            or not isinstance(priority, int)
-            or priority < 1
+            isinstance(priority, bool) or not isinstance(priority, int) or priority < 1
         ):
-            raise ValueError(
-                f"Source entry {index + 1} has an invalid priority."
-            )
+            raise ValueError(f"Source entry {index + 1} has an invalid priority.")
 
         if enabled:
             enabled_urls.add(validated_url)
@@ -189,10 +161,7 @@ def load_enabled_source_entries(
         if category is not None and source_category != category:
             continue
 
-        if (
-            requested_urls is not None
-            and validated_url not in requested_urls
-        ):
+        if requested_urls is not None and validated_url not in requested_urls:
             continue
 
         metadata: dict[str, Any] = {}
@@ -216,9 +185,7 @@ def load_enabled_source_entries(
     if requested_urls is not None:
         unknown_urls = requested_urls - seen_urls
         disabled_requested_urls = requested_urls & disabled_urls
-        missing_enabled_urls = (
-            requested_urls - enabled_urls - unknown_urls
-        )
+        missing_enabled_urls = requested_urls - enabled_urls - unknown_urls
 
         if unknown_urls:
             raise ValueError(

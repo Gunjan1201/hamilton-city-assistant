@@ -1,4 +1,4 @@
-﻿from uuid import uuid4
+from uuid import uuid4
 
 import pytest
 
@@ -11,6 +11,7 @@ from hamilton_assistant.db.interaction_repository import (
 )
 
 pytestmark = pytest.mark.integration
+
 
 @pytest.fixture
 def identity():
@@ -86,13 +87,15 @@ def test_interaction_numbers_increase_per_conversation(
         context["conversation_id"], context["tenant_id"]
     )
 
-    assert repository.get_interaction(
-        first, context["tenant_id"]
-    )["interaction_number"] == 1
+    assert (
+        repository.get_interaction(first, context["tenant_id"])["interaction_number"]
+        == 1
+    )
 
-    assert repository.get_interaction(
-        second, context["tenant_id"]
-    )["interaction_number"] == 2
+    assert (
+        repository.get_interaction(second, context["tenant_id"])["interaction_number"]
+        == 2
+    )
 
 
 def test_mark_streaming(interaction_context):
@@ -103,17 +106,14 @@ def test_mark_streaming(interaction_context):
         context["conversation_id"], context["tenant_id"]
     )
 
-    assert repository.mark_streaming(
-        interaction_id, context["tenant_id"]
-    ) is True
+    assert repository.mark_streaming(interaction_id, context["tenant_id"]) is True
 
-    assert repository.get_interaction(
-        interaction_id, context["tenant_id"]
-    )["status"] == "streaming"
+    assert (
+        repository.get_interaction(interaction_id, context["tenant_id"])["status"]
+        == "streaming"
+    )
 
-    assert repository.mark_streaming(
-        interaction_id, context["tenant_id"]
-    ) is False
+    assert repository.mark_streaming(interaction_id, context["tenant_id"]) is False
 
 
 @pytest.mark.parametrize(
@@ -131,25 +131,29 @@ def test_finalize_interaction_updates_tokens_once(
         context["conversation_id"], context["tenant_id"]
     )
 
-    assert repository.finalize_interaction(
-        interaction_id,
-        status=status,
-        input_tokens=120,
-        output_tokens=30,
-        tenant_id=context["tenant_id"],
-    ) is True
-
-    assert repository.finalize_interaction(
-        interaction_id,
-        status=status,
-        input_tokens=120,
-        output_tokens=30,
-        tenant_id=context["tenant_id"],
-    ) is False
-
-    result = repository.get_interaction(
-        interaction_id, context["tenant_id"]
+    assert (
+        repository.finalize_interaction(
+            interaction_id,
+            status=status,
+            input_tokens=120,
+            output_tokens=30,
+            tenant_id=context["tenant_id"],
+        )
+        is True
     )
+
+    assert (
+        repository.finalize_interaction(
+            interaction_id,
+            status=status,
+            input_tokens=120,
+            output_tokens=30,
+            tenant_id=context["tenant_id"],
+        )
+        is False
+    )
+
+    result = repository.get_interaction(interaction_id, context["tenant_id"])
 
     assert result["status"] == status
     assert result["input_tokens"] == 120
@@ -226,10 +230,13 @@ def test_other_tenant_cannot_read_interaction(interaction_context):
         context["conversation_id"], context["tenant_id"]
     )
 
-    assert context["repository"].get_interaction(
-        interaction_id,
-        tenant_id=f"other-tenant-{uuid4()}",
-    ) is None
+    assert (
+        context["repository"].get_interaction(
+            interaction_id,
+            tenant_id=f"other-tenant-{uuid4()}",
+        )
+        is None
+    )
 
 
 def test_streaming_interaction_completes_with_token_totals(
@@ -242,33 +249,28 @@ def test_streaming_interaction_completes_with_token_totals(
         context["conversation_id"], context["tenant_id"]
     )
 
-    pending = repository.get_interaction(
-        interaction_id, context["tenant_id"]
-    )
+    pending = repository.get_interaction(interaction_id, context["tenant_id"])
     assert pending["status"] == "pending"
     assert pending["completed_at"] is None
 
-    assert repository.mark_streaming(
-        interaction_id, context["tenant_id"]
-    ) is True
+    assert repository.mark_streaming(interaction_id, context["tenant_id"]) is True
 
-    streaming = repository.get_interaction(
-        interaction_id, context["tenant_id"]
-    )
+    streaming = repository.get_interaction(interaction_id, context["tenant_id"])
     assert streaming["status"] == "streaming"
     assert streaming["completed_at"] is None
 
-    assert repository.finalize_interaction(
-        interaction_id,
-        status="completed",
-        input_tokens=250,
-        output_tokens=75,
-        tenant_id=context["tenant_id"],
-    ) is True
-
-    completed = repository.get_interaction(
-        interaction_id, context["tenant_id"]
+    assert (
+        repository.finalize_interaction(
+            interaction_id,
+            status="completed",
+            input_tokens=250,
+            output_tokens=75,
+            tenant_id=context["tenant_id"],
+        )
+        is True
     )
+
+    completed = repository.get_interaction(interaction_id, context["tenant_id"])
     assert completed["status"] == "completed"
     assert completed["input_tokens"] == 250
     assert completed["output_tokens"] == 75
@@ -289,21 +291,27 @@ def test_conversation_token_totals_accumulate_across_interactions(
         context["conversation_id"], context["tenant_id"]
     )
 
-    assert repository.finalize_interaction(
-        first_id,
-        status="completed",
-        input_tokens=100,
-        output_tokens=40,
-        tenant_id=context["tenant_id"],
-    ) is True
+    assert (
+        repository.finalize_interaction(
+            first_id,
+            status="completed",
+            input_tokens=100,
+            output_tokens=40,
+            tenant_id=context["tenant_id"],
+        )
+        is True
+    )
 
-    assert repository.finalize_interaction(
-        second_id,
-        status="interrupted",
-        input_tokens=60,
-        output_tokens=20,
-        tenant_id=context["tenant_id"],
-    ) is True
+    assert (
+        repository.finalize_interaction(
+            second_id,
+            status="interrupted",
+            input_tokens=60,
+            output_tokens=20,
+            tenant_id=context["tenant_id"],
+        )
+        is True
+    )
 
     with get_admin_connection() as connection:
         totals = connection.execute(
@@ -329,20 +337,19 @@ def test_terminal_interaction_cannot_return_to_streaming(
         context["conversation_id"], context["tenant_id"]
     )
 
-    assert repository.finalize_interaction(
-        interaction_id,
-        status="completed",
-        input_tokens=10,
-        output_tokens=5,
-        tenant_id=context["tenant_id"],
-    ) is True
-
-    assert repository.mark_streaming(
-        interaction_id, context["tenant_id"]
-    ) is False
-
-    result = repository.get_interaction(
-        interaction_id, context["tenant_id"]
+    assert (
+        repository.finalize_interaction(
+            interaction_id,
+            status="completed",
+            input_tokens=10,
+            output_tokens=5,
+            tenant_id=context["tenant_id"],
+        )
+        is True
     )
+
+    assert repository.mark_streaming(interaction_id, context["tenant_id"]) is False
+
+    result = repository.get_interaction(interaction_id, context["tenant_id"])
     assert result["status"] == "completed"
     assert result["total_tokens"] == 15

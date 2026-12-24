@@ -21,9 +21,7 @@ class FakeRepository:
         self.loaded_histories = []
 
     def create_conversation(self, user_id="anonymous", tenant_id="hamilton-city"):
-        self.created_conversations.append(
-            {"user_id": user_id, "tenant_id": tenant_id}
-        )
+        self.created_conversations.append({"user_id": user_id, "tenant_id": tenant_id})
         self.conversations.add(CONVERSATION_ID)
         return CONVERSATION_ID
 
@@ -51,6 +49,7 @@ class FakeRepository:
 
     def save_streamed_turn(self, **kwargs):
         self.saved_streamed_turns.append(kwargs)
+
 
 class FakeInteractionRepository:
     """In-memory interaction repository for lifecycle tests."""
@@ -162,7 +161,6 @@ class FakeProvider:
                     estimated_cost_usd=None,
                 )
             )
-
 
 
 def create_service(
@@ -337,7 +335,6 @@ def test_stream_reply_saves_partial_response_when_closed_early():
 
     assert saved_turn["user_message"] == "Hello"
     assert saved_turn["assistant_message"] == "First "
-
 
 
 def test_stream_reply_finalizes_completed_interaction():

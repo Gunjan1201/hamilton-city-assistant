@@ -1,13 +1,15 @@
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
 from hamilton_assistant.ingestion.chunk_repository import ChunkRepository
 from hamilton_assistant.ingestion.chunker import (
     DocumentChunk,
+    chunk_blocks,
     chunk_text,
 )
 from hamilton_assistant.ingestion.extractor import (
+    ContentBlock,
     ExtractedPage,
     extract_page,
 )
@@ -47,6 +49,9 @@ class DocumentIngestionService:
         repository: SourceDocumentRepository | None = None,
         chunk_repository: ChunkRepository | None = None,
         chunker: Callable[[str], list[DocumentChunk]] = chunk_text,
+        structured_chunker: Callable[
+            [Sequence[ContentBlock]], list[DocumentChunk]
+        ] = chunk_blocks,
     ) -> None:
         self.fetcher = fetcher or CityPageFetcher()
         self.extractor = extractor
@@ -54,19 +59,45 @@ class DocumentIngestionService:
         self.repository = repository or SourceDocumentRepository()
         self.chunk_repository = chunk_repository or ChunkRepository()
         self.chunker = chunker
+        self.structured_chunker = structured_chunker
+
+    def _chunk_page(
+        self,
+        page: ExtractedPage,
+        content: str,
+    ) -> list[DocumentChunk]:
+        """Use structured blocks when available, otherwise use flat text."""
+        if page.blocks:
+            return self.structured_chunker(page.blocks)
+
+        return self.chunker(content)
 
     def _backfill_chunks(
         self,
         document_id: int,
+        page: ExtractedPage,
         content: str,
     ) -> None:
-        """Create chunks only when a document does not have any yet."""
+        """Create missing chunks using freshly extracted page content."""
+        chunks = self._chunk_page(page, content)
 
-        if self.chunk_repository.count_chunks(document_id) > 0:
-            return
+        if not chunks:
+            raise ValueError(f"Document {document_id} has no usable content to chunk.")
 
-        chunks = self.chunker(content)
         self.chunk_repository.replace_chunks(document_id, chunks)
+
+    def _extract_stored_page(self, source_url: str) -> tuple[ExtractedPage, str]:
+        """Re-extract a page from its locally stored original HTML."""
+        raw_html = self.storage.read_raw_html(source_url)
+        page = self.extractor(raw_html)
+        content = normalize_content(page.content)
+
+        if not content:
+            raise ValueError(
+                f"No usable content was extracted from stored HTML: {source_url}"
+            )
+
+        return page, content
 
     def ingest(
         self,
@@ -102,13 +133,13 @@ class DocumentIngestionService:
                 last_modified=fetch_result.last_modified,
             )
 
-            if (
-                existing is not None
-                and existing.id is not None
-                and self.chunk_repository.count_chunks(existing.id) == 0
-            ):
-                stored_content = self.repository.get_content(existing.id)
-                self._backfill_chunks(existing.id, stored_content)
+        if (
+            existing is not None
+            and existing.id is not None
+            and self.chunk_repository.count_chunks(existing.id) == 0
+        ):
+            page, content = self._extract_stored_page(source_url)
+            self._backfill_chunks(existing.id, page, content)
 
             return IngestionResult(
                 source_url=source_url,
@@ -160,10 +191,11 @@ class DocumentIngestionService:
             outcome = "updated"
 
         if outcome in ("created", "updated"):
-            chunks = self.chunker(content)
+            chunks = self._chunk_page(page, content)
             self.chunk_repository.replace_chunks(document_id, chunks)
-        else:
-            self._backfill_chunks(document_id, content)
+
+        elif self.chunk_repository.count_chunks(document_id) == 0:
+            self._backfill_chunks(document_id, page, content)
 
         return IngestionResult(
             source_url=source_url,

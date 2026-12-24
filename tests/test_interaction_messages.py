@@ -1,4 +1,4 @@
-﻿from uuid import uuid4
+from uuid import uuid4
 
 import pytest
 from psycopg.errors import ForeignKeyViolation
@@ -8,6 +8,7 @@ from hamilton_assistant.db.conversation_repository import ConversationRepository
 from hamilton_assistant.db.interaction_repository import InteractionRepository
 
 pytestmark = pytest.mark.integration
+
 
 @pytest.fixture
 def context():

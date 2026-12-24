@@ -1,4 +1,3 @@
-
 import logging
 from dataclasses import replace
 from time import perf_counter
@@ -13,7 +12,6 @@ from hamilton_assistant.retrieval.models import (
 )
 from hamilton_assistant.retrieval.semantic_repository import SemanticSearchRepository
 from hamilton_assistant.retrieval.voyage_reranker import VoyageReranker
-
 
 logger = logging.getLogger(__name__)
 
@@ -199,9 +197,7 @@ class RetrievalService:
             try:
                 response = self.reranker.rerank(
                     query=query_text,
-                    documents=[
-                        result.chunk.content for result in fused_results
-                    ],
+                    documents=[result.chunk.content for result in fused_results],
                     top_k=limit,
                 )
 
@@ -220,9 +216,7 @@ class RetrievalService:
 
                     original = fused_results[item.index]
 
-                    reranked.append(
-                        replace(original, rank=new_rank)
-                    )
+                    reranked.append(replace(original, rank=new_rank))
 
                     reranking_scores.append(
                         {

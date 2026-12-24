@@ -181,8 +181,7 @@ def test_interrupted_stream_does_not_save_incomplete_assistant_message(
 
     assert all(message["complete"] for message in history)
     assert not any(
-        message["role"] == "assistant"
-        and message["content"] == "Partial response"
+        message["role"] == "assistant" and message["content"] == "Partial response"
         for message in history
     )
 

@@ -219,9 +219,7 @@ class QuotaRepository:
             raise ValueError("Invalid usage status.")
 
         if latency_ms is not None:
-            if isinstance(latency_ms, bool) or not isinstance(
-                latency_ms, (int, float)
-            ):
+            if isinstance(latency_ms, bool) or not isinstance(latency_ms, (int, float)):
                 raise ValueError("Latency must be a nonnegative number.")
 
             if latency_ms < 0:

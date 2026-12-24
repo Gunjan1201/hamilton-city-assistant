@@ -250,6 +250,7 @@ def test_select_cited_sources_returns_empty_when_answer_has_no_citations():
         == []
     )
 
+
 def test_format_retrieved_evidence_with_ids_preserves_chunk_identity():
     from hamilton_assistant.api.answer_generation import (
         format_retrieved_evidence_with_ids,
@@ -268,8 +269,8 @@ def test_format_retrieved_evidence_with_ids_preserves_chunk_identity():
         url="https://www.hamilton.ca/source",
     )
 
-    evidence, evidence_sources, chunk_ids = (
-        format_retrieved_evidence_with_ids([first, second])
+    evidence, evidence_sources, chunk_ids = format_retrieved_evidence_with_ids(
+        [first, second]
     )
 
     assert len(evidence) == 2

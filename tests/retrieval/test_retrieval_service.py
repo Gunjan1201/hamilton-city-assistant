@@ -1,7 +1,8 @@
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
-from types import SimpleNamespace
+
 from hamilton_assistant.embeddings import EmbeddingResult
 from hamilton_assistant.retrieval.models import (
     HybridRankedChunk,
@@ -321,13 +322,9 @@ def test_voyage_reranking_selects_results_in_provider_order(
         limit=2,
     )
 
-    assert [item.chunk.chunk_id for item in outcome.fused_results] == [
-        1, 2, 3
-    ]
+    assert [item.chunk.chunk_id for item in outcome.fused_results] == [1, 2, 3]
 
-    assert [item.chunk.chunk_id for item in outcome.selected_results] == [
-        3, 1
-    ]
+    assert [item.chunk.chunk_id for item in outcome.selected_results] == [3, 1]
 
     assert [item.rank for item in outcome.selected_results] == [1, 2]
 
@@ -351,9 +348,7 @@ def test_voyage_reranking_selects_results_in_provider_order(
 
     reranker.rerank.assert_called_once_with(
         query="Which City information is most relevant?",
-        documents=[
-            candidate.chunk.content for candidate in candidates
-        ],
+        documents=[candidate.chunk.content for candidate in candidates],
         top_k=2,
     )
 
@@ -368,9 +363,7 @@ def test_voyage_failure_falls_back_to_rrf_results(
 
     reranker = MagicMock()
     reranker.MODEL = "rerank-3"
-    reranker.rerank.side_effect = RuntimeError(
-        "Voyage service unavailable"
-    )
+    reranker.rerank.side_effect = RuntimeError("Voyage service unavailable")
     service.reranker = reranker
 
     outcome = service.retrieve_detailed(
@@ -417,9 +410,7 @@ def test_voyage_failure_does_not_change_fused_candidates(
 
     reranker = MagicMock()
     reranker.MODEL = "rerank-3"
-    reranker.rerank.side_effect = TimeoutError(
-        "Voyage request timed out"
-    )
+    reranker.rerank.side_effect = TimeoutError("Voyage request timed out")
     service.reranker = reranker
 
     outcome = service.retrieve_detailed(
@@ -432,9 +423,7 @@ def test_voyage_failure_does_not_change_fused_candidates(
 
     # The original RRF ranks and scores remain unchanged.
     assert [item.rank for item in outcome.fused_results] == [1, 2, 3]
-    assert [
-        item.score for item in outcome.fused_results
-    ] == [
+    assert [item.score for item in outcome.fused_results] == [
         candidate.score for candidate in candidates
     ]
 

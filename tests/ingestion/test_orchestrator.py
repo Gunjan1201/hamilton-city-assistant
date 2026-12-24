@@ -337,7 +337,7 @@ def test_ingest_backfills_chunks_after_not_modified_response():
         ),
     )
 
-    repository.get_content.return_value = "Previously stored City content."
+    storage.read_raw_html.return_value = "<html>Previously stored City content.</html>"
     chunk_repository.count_chunks.return_value = 0
 
     result = service.ingest(SOURCE_URL)
@@ -345,15 +345,16 @@ def test_ingest_backfills_chunks_after_not_modified_response():
     assert result.outcome == "not_modified"
     assert result.document_id is None
 
-    repository.get_content.assert_called_once_with(42)
+    storage.read_raw_html.assert_called_once_with(SOURCE_URL)
+    extractor.assert_called_once_with("<html>Previously stored City content.</html>")
     chunk_repository.replace_chunks.assert_called_once()
 
     document_id, chunks = chunk_repository.replace_chunks.call_args.args
 
     assert document_id == 42
-    assert chunks[0].content == "Previously stored City content."
+    assert chunks[0].content == "New city content"
 
-    extractor.assert_not_called()
+    repository.get_content.assert_not_called()
     storage.store.assert_not_called()
 
 

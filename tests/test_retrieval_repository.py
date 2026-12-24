@@ -1,11 +1,10 @@
-
 from contextlib import contextmanager
 from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
 
-import hamilton_assistant.db.retrieval_repository as retrieval_repository
+from hamilton_assistant.db import retrieval_repository
 
 
 def make_result(
@@ -109,12 +108,8 @@ def test_record_retrieval_run_persists_all_stages(monkeypatch):
     assert stages.count("context_included") == 1
     assert stages.count("context_dropped") == 1
 
-    included = next(
-        row for row in rows if row[3] == "context_included"
-    )
-    dropped = next(
-        row for row in rows if row[3] == "context_dropped"
-    )
+    included = next(row for row in rows if row[3] == "context_included")
+    dropped = next(row for row in rows if row[3] == "context_dropped")
 
     assert included[2] == 102
     assert included[4] == 1
@@ -159,10 +154,7 @@ def test_record_retrieval_run_supports_no_context_results(monkeypatch):
     assert len(rows) == 4
     assert all(row[3] in {"semantic", "keyword"} for row in rows)
     assert not any(row[3] in {"fused", "selected"} for row in rows)
-    assert not any(
-        row[3] in {"context_included", "context_dropped"}
-        for row in rows
-    )
+    assert not any(row[3] in {"context_included", "context_dropped"} for row in rows)
 
 
 def test_record_retrieval_run_rejects_invalid_interaction_id():
@@ -199,9 +191,7 @@ def test_record_retrieval_run_preserves_unknown_chunk_source():
         )
 
         rows = connection.executemany_calls[0][1]
-        included = next(
-            row for row in rows if row[3] == "context_included"
-        )
+        included = next(row for row in rows if row[3] == "context_included")
 
         assert included[2] == 999
         assert included[7] is None

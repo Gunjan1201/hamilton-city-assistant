@@ -1,4 +1,4 @@
-from unittest.mock import MagicMock
+﻿from unittest.mock import MagicMock
 
 from hamilton_assistant.api.answer_generation import (
     NO_EVIDENCE_RESPONSE,
@@ -247,7 +247,7 @@ def test_stream_reply_abstains_when_no_evidence_exists():
     assert sources == []
     assert provider.generate_calls == 0
 
-def test_detailed_retrieval_persists_included_and_dropped_chunk_ids():
+def test_detailed_retrieval_persists_compact_telemetry():
     results = [
         create_result(
             chunk_id=101,
@@ -313,8 +313,6 @@ def test_detailed_retrieval_persists_included_and_dropped_chunk_ids():
     retrieval_repository.record_retrieval_run.assert_called_once_with(
         interaction_id="interaction-123",
         outcome=outcome,
-        included_chunk_ids=[202],
-        dropped_chunk_ids=[101],
         tenant_id="hamilton-city",
     )
 
@@ -365,8 +363,6 @@ def test_telemetry_failure_does_not_interrupt_chat():
     retrieval_repository.record_retrieval_run.assert_called_once_with(
         interaction_id="interaction-123",
         outcome=outcome,
-        included_chunk_ids=[1],
-        dropped_chunk_ids=[],
         tenant_id="hamilton-city",
     )
 
@@ -463,8 +459,6 @@ def test_stream_reply_persists_retrieval_telemetry():
     retrieval_repository.record_retrieval_run.assert_called_once_with(
         interaction_id="interaction-123",
         outcome=outcome,
-        included_chunk_ids=[101],
-        dropped_chunk_ids=[],
         tenant_id="hamilton-city",
     )
 
@@ -495,8 +489,6 @@ def test_stream_telemetry_failure_does_not_interrupt_answer():
     retrieval_repository.record_retrieval_run.assert_called_once_with(
         interaction_id="interaction-123",
         outcome=outcome,
-        included_chunk_ids=[101],
-        dropped_chunk_ids=[],
         tenant_id="hamilton-city",
     )
 

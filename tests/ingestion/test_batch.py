@@ -370,3 +370,180 @@ def test_run_batch_rejects_negative_delay(
             inventory_path=inventory_path,
             delay_seconds=-1,
         )
+
+
+def test_load_enabled_sources_filters_by_exact_url_allowlist(
+    tmp_path: Path,
+) -> None:
+    first_url = "https://www.hamilton.ca/page-one"
+    second_url = "https://www.hamilton.ca/page-two"
+    third_url = "https://www.hamilton.ca/page-three"
+
+    inventory_path = write_inventory(
+        tmp_path / "sources.json",
+        [
+            make_source(first_url),
+            make_source(second_url),
+            make_source(third_url),
+        ],
+    )
+
+    urls_file = tmp_path / "urls.txt"
+    urls_file.write_text(
+        f"{third_url}\n{first_url}\n",
+        encoding="utf-8",
+    )
+
+    urls = load_enabled_sources(
+        inventory_path,
+        urls_file=urls_file,
+    )
+
+    assert urls == [first_url, third_url]
+
+
+def test_load_enabled_sources_rejects_unknown_allowlist_url(
+    tmp_path: Path,
+) -> None:
+    inventory_path = write_inventory(
+        tmp_path / "sources.json",
+        [make_source("https://www.hamilton.ca/page-one")],
+    )
+
+    urls_file = tmp_path / "urls.txt"
+    urls_file.write_text(
+        "https://www.hamilton.ca/not-in-inventory\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="missing from the inventory"):
+        load_enabled_sources(
+            inventory_path,
+            urls_file=urls_file,
+        )
+
+
+def test_load_enabled_sources_rejects_disabled_allowlist_url(
+    tmp_path: Path,
+) -> None:
+    disabled_url = "https://www.hamilton.ca/page-one"
+
+    inventory_path = write_inventory(
+        tmp_path / "sources.json",
+        [make_source(disabled_url, enabled=False)],
+    )
+
+    urls_file = tmp_path / "urls.txt"
+    urls_file.write_text(disabled_url, encoding="utf-8")
+
+    with pytest.raises(ValueError, match="disabled inventory URLs"):
+        load_enabled_sources(
+            inventory_path,
+            urls_file=urls_file,
+        )
+
+
+def test_load_enabled_sources_rejects_duplicate_allowlist_urls(
+    tmp_path: Path,
+) -> None:
+    url = "https://www.hamilton.ca/page-one"
+
+    inventory_path = write_inventory(
+        tmp_path / "sources.json",
+        [make_source(url)],
+    )
+
+    urls_file = tmp_path / "urls.txt"
+    urls_file.write_text(f"{url}\n{url}\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Duplicate URL in allowlist"):
+        load_enabled_sources(
+            inventory_path,
+            urls_file=urls_file,
+        )
+
+
+def test_load_enabled_sources_normalizes_trailing_slash(
+    tmp_path: Path,
+) -> None:
+    inventory_url = "https://www.hamilton.ca/"
+    inventory_path = write_inventory(
+        tmp_path / "sources.json",
+        [make_source(inventory_url)],
+    )
+
+    urls_file = tmp_path / "urls.txt"
+    urls_file.write_text(
+        "https://www.hamilton.ca\n",
+        encoding="utf-8",
+    )
+
+    assert load_enabled_sources(
+        inventory_path,
+        urls_file=urls_file,
+    ) == [inventory_url]
+
+
+def test_run_batch_uses_exact_url_allowlist_and_metadata(
+    tmp_path: Path,
+) -> None:
+    selected_url = "https://www.hamilton.ca/selected"
+    other_url = "https://www.hamilton.ca/other"
+
+    inventory_path = write_inventory(
+        tmp_path / "sources.json",
+        [
+            make_source(
+                selected_url,
+                category="city_government",
+                title="Selected Page",
+                priority=2,
+            ),
+            make_source(other_url),
+        ],
+    )
+
+    urls_file = tmp_path / "urls.txt"
+    urls_file.write_text(selected_url, encoding="utf-8")
+
+    service = FakeIngestionService()
+
+    summary = run_batch(
+        inventory_path=inventory_path,
+        service=service,
+        delay_seconds=0,
+        urls_file=urls_file,
+    )
+
+    assert service.calls == [selected_url]
+    assert summary.successful_count == 1
+    assert summary.failed_count == 0
+    assert service.metadata_calls == [
+        {
+            "category": "city_government",
+            "priority": 2,
+            "inventory_title": "Selected Page",
+        }
+    ]
+
+
+def test_load_enabled_sources_rejects_combined_filters(
+    tmp_path: Path,
+) -> None:
+    inventory_path = write_inventory(
+        tmp_path / "sources.json",
+        [make_source("https://www.hamilton.ca/page-one")],
+    )
+
+    urls_file = tmp_path / "urls.txt"
+    urls_file.write_text(
+        "https://www.hamilton.ca/page-one",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="cannot be used together"):
+        load_enabled_sources(
+            inventory_path,
+            category="city_government",
+            urls_file=urls_file,
+        )

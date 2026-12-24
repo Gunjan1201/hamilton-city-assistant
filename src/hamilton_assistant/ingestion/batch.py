@@ -1,3 +1,4 @@
+
 import argparse
 import json
 import time
@@ -39,20 +40,68 @@ class BatchSummary:
         return len(self.failures)
 
 
+def load_url_allowlist(urls_file: Path) -> set[str]:
+    """Load, validate, and normalize URLs from a plain-text allowlist."""
+
+    if not urls_file.is_file():
+        raise FileNotFoundError(f"URL allowlist not found: {urls_file}")
+
+    requested_urls: set[str] = set()
+
+    for line_number, line in enumerate(
+        urls_file.read_text(encoding="utf-8-sig").splitlines(),
+        start=1,
+    ):
+        value = line.strip()
+
+        if not value or value.startswith("#"):
+            continue
+
+        url = validate_city_url(value)
+
+        if url in requested_urls:
+            raise ValueError(
+                f"Duplicate URL in allowlist at line {line_number}: {url}"
+            )
+
+        requested_urls.add(url)
+
+    if not requested_urls:
+        raise ValueError("URL allowlist contains no URLs.")
+
+    return requested_urls
+
+
 def load_enabled_source_entries(
     inventory_path: Path,
     category: str | None = None,
+    urls_file: Path | None = None,
 ) -> list[InventorySource]:
-    """Load enabled sources and their validated inventory metadata."""
+    """Load enabled inventory sources, optionally filtered by category or URL."""
 
-    if category is not None and (not isinstance(category, str) or not category.strip()):
+    if category is not None and (
+        not isinstance(category, str) or not category.strip()
+    ):
         raise ValueError("Category must be a non-empty string.")
+
+    if category is not None and urls_file is not None:
+        raise ValueError(
+            "Category and URL allowlist filters cannot be used together."
+        )
+
+    requested_urls = (
+        load_url_allowlist(urls_file)
+        if urls_file is not None
+        else None
+    )
 
     if not inventory_path.is_file():
         raise FileNotFoundError(f"Source inventory not found: {inventory_path}")
 
     try:
-        inventory: Any = json.loads(inventory_path.read_text(encoding="utf-8"))
+        inventory: Any = json.loads(
+            inventory_path.read_text(encoding="utf-8-sig")
+        )
     except json.JSONDecodeError as exc:
         raise ValueError("Source inventory contains invalid JSON.") from exc
 
@@ -69,15 +118,21 @@ def load_enabled_source_entries(
 
     enabled_sources: list[InventorySource] = []
     seen_urls: set[str] = set()
+    enabled_urls: set[str] = set()
+    disabled_urls: set[str] = set()
 
     for index, source in enumerate(sources):
         if not isinstance(source, dict):
-            raise TypeError(f"Source entry {index + 1} must be a JSON object.")
+            raise TypeError(
+                f"Source entry {index + 1} must be a JSON object."
+            )
 
         url = source.get("url")
 
         if not isinstance(url, str):
-            raise TypeError(f"Source entry {index + 1} must contain a string URL.")
+            raise TypeError(
+                f"Source entry {index + 1} must contain a string URL."
+            )
 
         validated_url = validate_city_url(url)
 
@@ -96,26 +151,48 @@ def load_enabled_source_entries(
         source_category = source.get("category")
 
         if source_category is not None and (
-            not isinstance(source_category, str) or not source_category.strip()
+            not isinstance(source_category, str)
+            or not source_category.strip()
         ):
-            raise ValueError(f"Source entry {index + 1} has an invalid category.")
+            raise ValueError(
+                f"Source entry {index + 1} has an invalid category."
+            )
 
         title = source.get("title")
 
-        if title is not None and (not isinstance(title, str) or not title.strip()):
-            raise ValueError(f"Source entry {index + 1} has an invalid title.")
+        if title is not None and (
+            not isinstance(title, str) or not title.strip()
+        ):
+            raise ValueError(
+                f"Source entry {index + 1} has an invalid title."
+            )
 
         priority = source.get("priority")
 
         if priority is not None and (
-            isinstance(priority, bool) or not isinstance(priority, int) or priority < 1
+            isinstance(priority, bool)
+            or not isinstance(priority, int)
+            or priority < 1
         ):
-            raise ValueError(f"Source entry {index + 1} has an invalid priority.")
+            raise ValueError(
+                f"Source entry {index + 1} has an invalid priority."
+            )
+
+        if enabled:
+            enabled_urls.add(validated_url)
+        else:
+            disabled_urls.add(validated_url)
 
         if not enabled:
             continue
 
         if category is not None and source_category != category:
+            continue
+
+        if (
+            requested_urls is not None
+            and validated_url not in requested_urls
+        ):
             continue
 
         metadata: dict[str, Any] = {}
@@ -136,20 +213,52 @@ def load_enabled_source_entries(
             )
         )
 
+    if requested_urls is not None:
+        unknown_urls = requested_urls - seen_urls
+        disabled_requested_urls = requested_urls & disabled_urls
+        missing_enabled_urls = (
+            requested_urls - enabled_urls - unknown_urls
+        )
+
+        if unknown_urls:
+            raise ValueError(
+                "Allowlist contains URLs missing from the inventory: "
+                + ", ".join(sorted(unknown_urls))
+            )
+
+        if disabled_requested_urls:
+            raise ValueError(
+                "Allowlist contains disabled inventory URLs: "
+                + ", ".join(sorted(disabled_requested_urls))
+            )
+
+        if missing_enabled_urls:
+            raise ValueError(
+                "Allowlist URLs were not selected: "
+                + ", ".join(sorted(missing_enabled_urls))
+            )
+
+        if len(enabled_sources) != len(requested_urls):
+            raise ValueError(
+                "Allowlist selection count does not match the requested URL count."
+            )
+
     return enabled_sources
 
 
 def load_enabled_sources(
     inventory_path: Path,
     category: str | None = None,
+    urls_file: Path | None = None,
 ) -> list[str]:
-    """Load enabled URLs, optionally filtering by category."""
+    """Load enabled URLs, optionally filtering by category or URL."""
 
     return [
         source.url
         for source in load_enabled_source_entries(
             inventory_path,
             category=category,
+            urls_file=urls_file,
         )
     ]
 
@@ -161,6 +270,7 @@ def run_batch(
     delay_seconds: float = 1.0,
     sleeper: Callable[[float], None] = time.sleep,
     category: str | None = None,
+    urls_file: Path | None = None,
 ) -> BatchSummary:
     """Ingest enabled inventory sources with their metadata."""
 
@@ -170,6 +280,7 @@ def run_batch(
     sources = load_enabled_source_entries(
         inventory_path,
         category=category,
+        urls_file=urls_file,
     )
 
     ingestion_service = service or DocumentIngestionService()
@@ -205,10 +316,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="Ingest approved City of Hamilton website sources."
     )
-    parser.add_argument(
+    filters = parser.add_mutually_exclusive_group()
+
+    filters.add_argument(
         "--category",
         help="Only ingest enabled sources belonging to this category.",
     )
+    filters.add_argument(
+        "--urls-file",
+        type=Path,
+        help="Only ingest enabled URLs listed in this UTF-8 text file.",
+    )
+
     args = parser.parse_args()
 
     project_root = Path(__file__).resolve().parents[3]
@@ -216,12 +335,18 @@ def main() -> None:
 
     print("Hamilton City Assistant - Batch Ingestion")
     print(f"Inventory: {inventory_path}")
-    print(f"Category: {args.category or 'ALL ENABLED SOURCES'}")
+
+    if args.urls_file:
+        print(f"URL allowlist: {args.urls_file}")
+    else:
+        print(f"Category: {args.category or 'ALL ENABLED SOURCES'}")
+
     print("Starting ingestion...\n")
 
     summary = run_batch(
         inventory_path=inventory_path,
         category=args.category,
+        urls_file=args.urls_file,
     )
 
     print("\nIngestion Results")

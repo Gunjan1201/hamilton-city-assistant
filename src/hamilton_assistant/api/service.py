@@ -5,6 +5,7 @@ from collections.abc import Callable, Iterator
 from decimal import Decimal
 from typing import cast
 from uuid import uuid4
+from hamilton_assistant.query_preprocessing import QueryPreprocessor
 
 from dotenv import load_dotenv
 
@@ -146,6 +147,23 @@ def get_retrieval_enabled() -> bool:
 
     return value == "true"
 
+def get_query_preprocessing_enabled() -> bool:
+    """Check whether query preprocessing has explicitly been enabled."""
+
+    load_dotenv()
+
+    value = os.getenv(
+        "QUERY_PREPROCESSING_ENABLED",
+        "false",
+    ).strip().lower()
+
+    if value not in {"true", "false"}:
+        raise ValueError(
+            "QUERY_PREPROCESSING_ENABLED must be either true or false."
+        )
+
+    return value == "true"
+
 
 def get_reranking_enabled() -> bool:
     """Check whether Voyage reranking has explicitly been enabled."""
@@ -182,6 +200,7 @@ class ChatService:
         retrieval_limit: int = DEFAULT_RETRIEVAL_LIMIT,
         interaction_repository: InteractionRepository | None = None,
         retrieval_repository: RetrievalRepository | None = None,
+        query_preprocessor: QueryPreprocessor | None = None,
     ):
         self.provider = provider
         self.context_pipeline = context_pipeline
@@ -195,6 +214,7 @@ class ChatService:
         self.retrieval_limit = retrieval_limit
         self.interaction_repository = interaction_repository
         self.retrieval_repository = retrieval_repository
+        self.query_preprocessor = query_preprocessor
 
         if daily_token_limit <= 0:
             raise ValueError("Daily token limit must be positive.")
@@ -371,6 +391,27 @@ class ChatService:
         evidence_sources: dict[str, dict[str, str]] = {}
         retrieved_chunk_ids: list[int] = []
         retrieval_outcome = None
+        retrieval_query = message
+
+        if self.query_preprocessor is not None:
+            try:
+                preprocessing_result = self.query_preprocessor.preprocess(
+                    message
+                )
+
+                if preprocessing_result is not None:
+                    rewritten_query = (
+                        preprocessing_result.rewritten_query.strip()
+                    )
+
+                    if rewritten_query:
+                        retrieval_query = rewritten_query
+
+            except Exception:
+                logger.exception(
+                    "Query preprocessing failed. Using original query."
+                )
+
 
         if self.retrieval_service is not None:
             retrieve_detailed = getattr(
@@ -381,7 +422,7 @@ class ChatService:
 
             if callable(retrieve_detailed):
                 retrieval_outcome = self.retrieval_service.retrieve_detailed(
-                    message,
+                    retrieval_query,
                     limit=self.retrieval_limit,
                 )
 
@@ -399,7 +440,7 @@ class ChatService:
 
             else:
                 results = self.retrieval_service.retrieve(
-                    message,
+                    retrieval_query,
                     limit=self.retrieval_limit,
                 )
 
@@ -902,6 +943,7 @@ def create_chat_service() -> ChatService:
     model_config = get_model_config(provider_name)
 
     retrieval_service = None
+    query_preprocessor = None
     openai_client = None
 
     if get_retrieval_enabled():
@@ -934,6 +976,15 @@ def create_chat_service() -> ChatService:
             tenant_id="hamilton-city",
             reranker=reranker,
         )
+
+        if (
+            provider_name in {"openai", "cheap"}
+            and get_query_preprocessing_enabled()
+        ):
+            query_preprocessor = QueryPreprocessor(
+                client=openai_client,
+                model=model_config.model,
+            )
 
     if openai_client is not None and provider_name in {"openai", "cheap"}:
         provider = create_provider(model_config, client=openai_client)
@@ -969,4 +1020,5 @@ def create_chat_service() -> ChatService:
         retrieval_service=retrieval_service,
         interaction_repository=interaction_repository,
         retrieval_repository=retrieval_repository,
+        query_preprocessor=query_preprocessor,
     )

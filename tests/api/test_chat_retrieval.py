@@ -542,3 +542,123 @@ def test_interrupted_stream_finalizes_interaction_as_interrupted():
 
     finalize_call = interaction_repository.finalize_interaction.call_args
     assert "interrupted" in str(finalize_call).lower()
+
+def create_preprocessing_test_service(preprocessor):
+    results = [create_result()]
+
+    outcome = RetrievalOutcome(
+        semantic_results=[],
+        keyword_results=[],
+        fused_results=results,
+        embedding_model="text-embedding-3-small",
+        candidate_limit=20,
+        final_limit=5,
+        filters=None,
+        latency_ms=25,
+    )
+
+    retrieval_service = DetailedRetrievalService(outcome)
+
+    evidence, _, _ = format_retrieved_evidence_with_ids(results)
+
+    context_pipeline = MagicMock()
+    context_result = MagicMock()
+    context_result.assembly.included_retrieved_indices = [0]
+    context_result.assembly.dropped_retrieved_indices = []
+    context_result.assembly.included_retrieved = [evidence[0]]
+    context_pipeline.prepare.return_value = context_result
+
+    service = ChatService(
+        provider=FakeProvider(),
+        context_pipeline=context_pipeline,
+        retrieval_service=retrieval_service,
+        query_preprocessor=preprocessor,
+    )
+
+    return service, retrieval_service, context_pipeline
+
+
+def test_preprocessing_rewrites_retrieval_query_but_preserves_original_question():
+    original_query = "How do I report garbage that was not collected?"
+    rewritten_query = "How do I report missed garbage collection?"
+
+    preprocessor = MagicMock()
+    preprocessing_result = MagicMock()
+    preprocessing_result.rewritten_query = rewritten_query
+    preprocessor.preprocess.return_value = preprocessing_result
+
+    service, retrieval_service, context_pipeline = (
+        create_preprocessing_test_service(preprocessor)
+    )
+
+    service._prepare_context(
+        message=original_query,
+        history=[],
+        interaction_id="interaction-123",
+    )
+
+    assert retrieval_service.retrieve_detailed_calls == [
+        {
+            "query": rewritten_query,
+            "limit": 5,
+        }
+    ]
+
+    preprocessor.preprocess.assert_called_once_with(original_query)
+
+    assert (
+        context_pipeline.prepare.call_args.kwargs["question"]
+        == original_query
+    )
+
+
+def test_preprocessing_failure_falls_back_to_original_query():
+    original_query = "Where can I find my garbage collection schedule?"
+
+    preprocessor = MagicMock()
+    preprocessor.preprocess.side_effect = RuntimeError(
+        "Simulated preprocessing failure"
+    )
+
+    service, retrieval_service, _ = (
+        create_preprocessing_test_service(preprocessor)
+    )
+
+    service._prepare_context(
+        message=original_query,
+        history=[],
+        interaction_id="interaction-123",
+    )
+
+    assert retrieval_service.retrieve_detailed_calls == [
+        {
+            "query": original_query,
+            "limit": 5,
+        }
+    ]
+
+
+def test_simple_message_skips_preprocessing_and_uses_original_query():
+    original_query = "Hello"
+
+    preprocessor = MagicMock()
+    preprocessor.preprocess.return_value = None
+
+    service, retrieval_service, _ = (
+        create_preprocessing_test_service(preprocessor)
+    )
+
+    service._prepare_context(
+        message=original_query,
+        history=[],
+        interaction_id="interaction-123",
+    )
+
+    preprocessor.preprocess.assert_called_once_with(original_query)
+
+    assert retrieval_service.retrieve_detailed_calls == [
+        {
+            "query": original_query,
+            "limit": 5,
+        }
+    ]

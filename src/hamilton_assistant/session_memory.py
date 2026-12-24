@@ -1,3 +1,4 @@
+
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -26,7 +27,7 @@ class MemorySummarizer(Protocol):
 class SessionMemoryManager:
     """Separates recent messages and compresses older conversation history."""
 
-    def __init__(self, max_recent_messages: int = 6):
+    def __init__(self, max_recent_messages: int = 4):
         if max_recent_messages <= 0:
             raise ValueError("Maximum recent messages must be positive.")
 

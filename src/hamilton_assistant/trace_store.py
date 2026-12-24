@@ -1,6 +1,7 @@
 import json
 import sqlite3
 from pathlib import Path
+from dataclasses import asdict
 
 from hamilton_assistant.tracing import ContextTrace, ModelTrace
 
@@ -138,12 +139,14 @@ class TraceStore:
                         ensure_ascii=False,
                     ),
                     json.dumps(
-                        trace.included_retrieved,
+                        [asdict(item) for item in trace.included_retrieved],
                         ensure_ascii=False,
+                        default=str,
                     ),
                     json.dumps(
-                        trace.dropped_retrieved,
+                        [asdict(item) for item in trace.dropped_retrieved],
                         ensure_ascii=False,
+                        default=str,
                     ),
                     trace.included_memory_summary,
                     trace.estimated_input_tokens,

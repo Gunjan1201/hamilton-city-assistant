@@ -1,4 +1,7 @@
+
 from dataclasses import dataclass, field
+
+from hamilton_assistant.retrieval.models import HybridRankedChunk
 
 
 class ContextBudgetExceededError(ValueError):
@@ -7,10 +10,17 @@ class ContextBudgetExceededError(ValueError):
 
 @dataclass(frozen=True)
 class ContextBudget:
-    """Defines the token budget available for one model request."""
+    """Defines the total input budget and advisory component targets."""
 
-    max_context_tokens: int = 4500
+    max_context_tokens: int = 4800
     reserved_output_tokens: int = 800
+
+    # Advisory targets only. These do not independently reject content.
+    max_system_prompt_tokens: int = 500
+    max_question_tokens: int = 150
+    max_evidence_tokens: int = 2500
+    max_history_tokens: int = 600
+    max_memory_summary_tokens: int = 250
 
     @property
     def available_input_tokens(self) -> int:
@@ -28,6 +38,18 @@ class ContextBudget:
                 "Reserved output tokens must be less than maximum context tokens."
             )
 
+        component_limits = {
+            "System prompt": self.max_system_prompt_tokens,
+            "Question": self.max_question_tokens,
+            "Evidence": self.max_evidence_tokens,
+            "History": self.max_history_tokens,
+            "Memory summary": self.max_memory_summary_tokens,
+        }
+
+        for name, limit in component_limits.items():
+            if limit < 0:
+                raise ValueError(f"{name} token target cannot be negative.")
+
 
 def estimate_tokens(text: str) -> int:
     """Estimate token usage using whitespace-separated words."""
@@ -44,16 +66,17 @@ class ContextAssembly:
     messages: list[dict]
     included_history: list[dict]
     dropped_history: list[dict]
-    included_retrieved: list[str]
-    dropped_retrieved: list[str]
+    included_retrieved: list[HybridRankedChunk]
+    dropped_retrieved: list[HybridRankedChunk]
     included_memory_summary: str | None
     estimated_input_tokens: int
     included_retrieved_indices: list[int] = field(default_factory=list)
     dropped_retrieved_indices: list[int] = field(default_factory=list)
+    source_labels: dict[str, str] = field(default_factory=dict)
 
 
 class ContextAssembler:
-    """Builds an ordered context within a configured token budget."""
+    """Builds ordered model context within a configured input budget."""
 
     def __init__(self, budget: ContextBudget):
         budget.validate()
@@ -63,40 +86,87 @@ class ContextAssembler:
     def _build_messages(
         system_prompt: str,
         history: list[dict],
-        retrieved_chunks: list[str],
+        retrieved_chunks: list[HybridRankedChunk],
         question: str,
         memory_summary: str | None,
+        source_labels: dict[str, str],
     ) -> list[dict]:
-        user_content_parts = []
+        """Build distinct messages for memory, history, evidence, and question."""
+
+        messages = [{"role": "system", "content": system_prompt}]
 
         if memory_summary:
-            user_content_parts.append("Conversation memory:\n" + memory_summary)
-
-        if retrieved_chunks:
-            user_content_parts.append(
-                "Relevant City information:\n" + "\n\n".join(retrieved_chunks)
+            messages.append(
+                {
+                    "role": "user",
+                    "content": "Conversation memory:\n" + memory_summary,
+                }
             )
 
-        user_content_parts.append(f"Resident question:\n{question}")
+        messages.extend(history)
 
-        return [
-            {"role": "system", "content": system_prompt},
-            *history,
+        if retrieved_chunks:
+            evidence_parts = []
+
+            for result in retrieved_chunks:
+                chunk = result.chunk
+                label = source_labels[chunk.source_url]
+
+                evidence_parts.append(
+                    f"[{label}]\n"
+                    f"Title: {chunk.title}\n"
+                    f"Category: {chunk.category}\n"
+                    f"Official URL: {chunk.source_url}\n"
+                    f"Content:\n{chunk.content}"
+                )
+
+            messages.append(
+                {
+                    "role": "user",
+                    "content": (
+                        "Relevant City information:\n"
+                        + "\n\n".join(evidence_parts)
+                    ),
+                }
+            )
+
+        messages.append(
             {
                 "role": "user",
-                "content": "\n\n".join(user_content_parts),
-            },
-        ]
+                "content": f"Resident question:\n{question}",
+            }
+        )
+
+        return messages
 
     @staticmethod
     def _estimate_messages(messages: list[dict]) -> int:
-        return sum(estimate_tokens(message["content"]) for message in messages)
+        return sum(
+            estimate_tokens(message["content"])
+            for message in messages
+        )
+
+    @staticmethod
+    def _build_source_labels(
+        retrieved_chunks: list[HybridRankedChunk],
+    ) -> dict[str, str]:
+        """Assign stable source labels using original retrieval order."""
+
+        source_labels: dict[str, str] = {}
+
+        for result in retrieved_chunks:
+            source_url = result.chunk.source_url
+
+            if source_url not in source_labels:
+                source_labels[source_url] = f"S{len(source_labels) + 1}"
+
+        return source_labels
 
     def assemble(
         self,
         system_prompt: str,
         history: list[dict],
-        retrieved_chunks: list[str],
+        retrieved_chunks: list[HybridRankedChunk],
         question: str,
         memory_summary: str = "",
     ) -> ContextAssembly:
@@ -126,41 +196,42 @@ class ContextAssembler:
                 )
 
         if not isinstance(retrieved_chunks, list) or not all(
-            isinstance(chunk, str) for chunk in retrieved_chunks
+            isinstance(chunk, HybridRankedChunk)
+            for chunk in retrieved_chunks
         ):
-            raise TypeError("Retrieved chunks must all be strings.")
+            raise TypeError(
+                "Retrieved evidence must contain HybridRankedChunk objects."
+            )
 
         budget = self.budget.available_input_tokens
+        source_labels = self._build_source_labels(retrieved_chunks)
 
-        # Mandatory content must fit before optional context is considered.
+        # Mandatory content: preserve the complete system prompt and question.
         mandatory_messages = self._build_messages(
-            system_prompt,
-            [],
-            [],
-            question,
-            None,
+            system_prompt=system_prompt,
+            history=[],
+            retrieved_chunks=[],
+            question=question,
+            memory_summary=None,
+            source_labels=source_labels,
         )
 
-        mandatory_tokens = self._estimate_messages(mandatory_messages)
-
-        if mandatory_tokens > budget:
+        if self._estimate_messages(mandatory_messages) > budget:
             raise ContextBudgetExceededError(
                 "System prompt and question exceed the available input token budget."
             )
 
-        included_retrieved = []
-        dropped_retrieved = []
-        included_retrieved_indices = []
-        dropped_retrieved_indices = []
+        included_retrieved: list[HybridRankedChunk] = []
+        dropped_retrieved: list[HybridRankedChunk] = []
+        included_retrieved_indices: list[int] = []
+        dropped_retrieved_indices: list[int] = []
 
-        included_history = []
-        dropped_history = []
-
+        included_history: list[dict] = []
+        dropped_history: list[dict] = []
         included_memory_summary = None
 
-        # Priority 1: Most relevant retrieved information.
-        # Input is ordered least-to-most relevant.
-        # Keep original indices so duplicate chunk text remains distinguishable.
+        # Priority 1: retrieved City evidence.
+        # Preserve complete chunks and original retrieval order.
         for index in range(len(retrieved_chunks) - 1, -1, -1):
             chunk = retrieved_chunks[index]
 
@@ -168,11 +239,12 @@ class ContextAssembler:
             candidate_indices = [index, *included_retrieved_indices]
 
             candidate_messages = self._build_messages(
-                system_prompt,
-                [],
-                list(reversed(candidate_chunks)),
-                question,
-                None,
+                system_prompt=system_prompt,
+                history=[],
+                retrieved_chunks=candidate_chunks,
+                question=question,
+                memory_summary=None,
+                source_labels=source_labels,
             )
 
             if self._estimate_messages(candidate_messages) <= budget:
@@ -182,53 +254,58 @@ class ContextAssembler:
                 dropped_retrieved.append(chunk)
                 dropped_retrieved_indices.append(index)
 
-        included_retrieved.reverse()
-        included_retrieved_indices.reverse()
-
+        # Restore original retrieval order for dropped evidence reporting.
         dropped_retrieved.reverse()
         dropped_retrieved_indices.reverse()
 
-        # Priority 2: Session memory.
-        if memory_summary.strip():
-            candidate_messages = self._build_messages(
-                system_prompt,
-                [],
-                included_retrieved,
-                question,
-                memory_summary.strip(),
-            )
-
-            if self._estimate_messages(candidate_messages) <= budget:
-                included_memory_summary = memory_summary.strip()
-
-        # Priority 3: Recent conversation history.
-        # Stop at the first message that does not fit.
+        # Priority 2: newest contiguous conversation history.
+        # Preserve complete messages and chronological order.
         for index in range(len(history) - 1, -1, -1):
             candidate_history = [
                 *reversed(included_history),
                 history[index],
             ]
+            candidate_history.reverse()
 
             candidate_messages = self._build_messages(
-                system_prompt,
-                candidate_history,
-                included_retrieved,
-                question,
-                included_memory_summary,
+                system_prompt=system_prompt,
+                history=candidate_history,
+                retrieved_chunks=included_retrieved,
+                question=question,
+                memory_summary=None,
+                source_labels=source_labels,
             )
 
             if self._estimate_messages(candidate_messages) <= budget:
-                included_history = list(reversed(candidate_history))
+                included_history = candidate_history
             else:
                 dropped_history = history[: index + 1]
                 break
 
+        # Priority 3: optional memory summary.
+        # Include the complete summary if it fits within the remaining budget.
+        summary = memory_summary.strip()
+
+        if summary:
+            candidate_messages = self._build_messages(
+                system_prompt=system_prompt,
+                history=included_history,
+                retrieved_chunks=included_retrieved,
+                question=question,
+                memory_summary=summary,
+                source_labels=source_labels,
+            )
+
+            if self._estimate_messages(candidate_messages) <= budget:
+                included_memory_summary = summary
+
         messages = self._build_messages(
-            system_prompt,
-            included_history,
-            included_retrieved,
-            question,
-            included_memory_summary,
+            system_prompt=system_prompt,
+            history=included_history,
+            retrieved_chunks=included_retrieved,
+            question=question,
+            memory_summary=included_memory_summary,
+            source_labels=source_labels,
         )
 
         estimated_input_tokens = self._estimate_messages(messages)
@@ -243,4 +320,5 @@ class ContextAssembler:
             estimated_input_tokens=estimated_input_tokens,
             included_retrieved_indices=included_retrieved_indices,
             dropped_retrieved_indices=dropped_retrieved_indices,
+            source_labels=source_labels,
         )

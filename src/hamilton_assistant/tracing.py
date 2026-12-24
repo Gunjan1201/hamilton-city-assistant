@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import uuid4
+from hamilton_assistant.retrieval.models import HybridRankedChunk
 
 
 @dataclass(frozen=True)
@@ -47,8 +48,8 @@ class ContextTrace:
     messages: list[dict]
     included_history: list[dict]
     dropped_history: list[dict]
-    included_retrieved: list[str]
-    dropped_retrieved: list[str]
+    included_retrieved: list[HybridRankedChunk]
+    dropped_retrieved: list[HybridRankedChunk]
     included_memory_summary: str | None
     estimated_input_tokens: int
     created_at: datetime

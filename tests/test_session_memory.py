@@ -8,7 +8,7 @@ from hamilton_assistant.session_memory import (
 def test_default_recent_message_limit():
     manager = SessionMemoryManager()
 
-    assert manager.max_recent_messages == 6
+    assert manager.max_recent_messages == 4
 
 
 def test_reject_zero_recent_message_limit():

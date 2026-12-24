@@ -1,4 +1,4 @@
-import logging
+﻿import logging
 import os
 from collections.abc import Callable, Iterator
 from decimal import Decimal
@@ -13,6 +13,7 @@ from hamilton_assistant.api.answer_generation import (
     format_retrieved_evidence_with_ids,
     get_included_sources,
     select_cited_sources,
+    get_included_sources_for_chunks,
 )
 from hamilton_assistant.config import (
     ModelConfig,
@@ -383,30 +384,26 @@ class ChatService:
 
         self.repository.save_streamed_turn(**kwargs)
 
+
     def _prepare_context(
         self,
         message: str,
         history: list[dict],
         interaction_id: str | None = None,
     ) -> tuple[object | None, list[dict[str, str]], bool]:
-        """Retrieve evidence, assemble context, and prepare citations."""
+        """Retrieve structured evidence, assemble context, and prepare citations."""
 
-        retrieved_chunks: list[str] = []
-        evidence_sources: dict[str, dict[str, str]] = {}
-        retrieved_chunk_ids: list[int] = []
+        retrieved_chunks = []
         retrieval_outcome = None
         retrieval_query = message
 
         if self.query_preprocessor is not None:
             try:
                 preprocessing_result = self.query_preprocessor.preprocess(message)
-
                 if preprocessing_result is not None:
                     rewritten_query = preprocessing_result.rewritten_query.strip()
-
                     if rewritten_query:
                         retrieval_query = rewritten_query
-
             except Exception:
                 logger.exception("Query preprocessing failed. Using original query.")
 
@@ -423,27 +420,17 @@ class ChatService:
                     limit=self.retrieval_limit,
                 )
 
-                # Use Voyage-ranked results when available.
-                # Otherwise, preserve the existing RRF results when reranking is disabled.
-                results = (
+                # Prefer Voyage-ranked results when available.
+                # Otherwise, preserve the existing fused retrieval order.
+                retrieved_chunks = (
                     retrieval_outcome.selected_results
                     or retrieval_outcome.fused_results
                 )
-                (
-                    retrieved_chunks,
-                    evidence_sources,
-                    retrieved_chunk_ids,
-                ) = format_retrieved_evidence_with_ids(results)
-
             else:
-                results = self.retrieval_service.retrieve(
+                retrieved_chunks = self.retrieval_service.retrieve(
                     retrieval_query,
                     limit=self.retrieval_limit,
                 )
-
-                retrieved_chunks, evidence_sources = format_retrieved_evidence(results)
-
-                retrieved_chunk_ids = [result.chunk.chunk_id for result in results]
 
         try:
             context_result = self.context_pipeline.prepare(
@@ -455,13 +442,13 @@ class ChatService:
             assembly = context_result.assembly
 
             included_chunk_ids = [
-                retrieved_chunk_ids[index]
-                for index in assembly.included_retrieved_indices
+                result.chunk.chunk_id
+                for result in assembly.included_retrieved
             ]
 
             dropped_chunk_ids = [
-                retrieved_chunk_ids[index]
-                for index in assembly.dropped_retrieved_indices
+                result.chunk.chunk_id
+                for result in assembly.dropped_retrieved
             ]
 
         except ContextBudgetExceededError:
@@ -487,16 +474,16 @@ class ChatService:
                     interaction_id,
                 )
 
-        citations = get_included_sources(
+        citations = get_included_sources_for_chunks(
             assembly.included_retrieved,
-            evidence_sources,
+            assembly.source_labels,
         )
 
         retrieval_enabled = self.retrieval_service is not None
-
         has_evidence = not retrieval_enabled or bool(assembly.included_retrieved)
 
         return context_result, citations, has_evidence
+
 
     def _reserve_quota(
         self,

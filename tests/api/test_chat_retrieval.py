@@ -278,13 +278,16 @@ def test_detailed_retrieval_persists_included_and_dropped_chunk_ids():
     retrieval_service = DetailedRetrievalService(outcome)
     retrieval_repository = MagicMock()
 
-    evidence, _, _ = format_retrieved_evidence_with_ids(results)
-
     context_pipeline = MagicMock()
     context_result = MagicMock()
     context_result.assembly.included_retrieved_indices = [1]
     context_result.assembly.dropped_retrieved_indices = [0]
-    context_result.assembly.included_retrieved = [evidence[1]]
+    context_result.assembly.included_retrieved = [results[1]]
+    context_result.assembly.dropped_retrieved = [results[0]]
+    context_result.assembly.source_labels = {
+        results[0].chunk.source_url: "S1",
+        results[1].chunk.source_url: "S2",
+    }
     context_pipeline.prepare.return_value = context_result
 
     provider = FakeProvider()
@@ -560,13 +563,15 @@ def create_preprocessing_test_service(preprocessor):
 
     retrieval_service = DetailedRetrievalService(outcome)
 
-    evidence, _, _ = format_retrieved_evidence_with_ids(results)
-
     context_pipeline = MagicMock()
     context_result = MagicMock()
     context_result.assembly.included_retrieved_indices = [0]
     context_result.assembly.dropped_retrieved_indices = []
-    context_result.assembly.included_retrieved = [evidence[0]]
+    context_result.assembly.included_retrieved = [results[0]]
+    context_result.assembly.dropped_retrieved = []
+    context_result.assembly.source_labels = {
+        results[0].chunk.source_url: "S1",
+    }
     context_pipeline.prepare.return_value = context_result
 
     service = ChatService(

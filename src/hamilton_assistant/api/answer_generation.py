@@ -107,6 +107,37 @@ def get_included_sources(
     return citations
 
 
+def get_included_sources_for_chunks(
+    included_chunks: Sequence[HybridRankedChunk],
+    source_labels: dict[str, str],
+) -> list[dict[str, str]]:
+    """Return unique citations for structured evidence retained by the budget."""
+
+    citations: list[dict[str, str]] = []
+    included_urls: set[str] = set()
+
+    for result in included_chunks:
+        chunk = result.chunk
+        url = chunk.source_url
+
+        if url in included_urls:
+            continue
+
+        included_urls.add(url)
+
+        citations.append(
+            {
+                "label": source_labels[url],
+                "title": chunk.title,
+                "url": url,
+                "category": chunk.category,
+            }
+        )
+
+    return citations
+
+
+
 def select_cited_sources(
     answer: str,
     available_sources: Sequence[dict[str, str]],

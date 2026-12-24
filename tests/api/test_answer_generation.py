@@ -8,6 +8,13 @@ from hamilton_assistant.retrieval.models import (
     RetrievedChunk,
 )
 
+from hamilton_assistant.api.answer_generation import (
+    format_retrieved_evidence,
+    get_included_sources,
+    get_included_sources_for_chunks,
+    select_cited_sources,
+)
+
 
 def create_result(
     chunk_id: int,
@@ -277,3 +284,68 @@ def test_format_retrieved_evidence_with_ids_preserves_chunk_identity():
     assert chunk_ids == [101, 102]
     assert evidence[0] == evidence[1]
     assert evidence_sources[evidence[0]]["url"] == first.chunk.source_url
+
+
+def test_get_included_sources_for_chunks_uses_structured_evidence():
+    results = [
+        create_result(
+            1,
+            "Garbage Collection",
+            "https://www.hamilton.ca/garbage",
+            "Garbage information.",
+        ),
+        create_result(
+            2,
+            "Recycling",
+            "https://www.hamilton.ca/recycling",
+            "Recycling information.",
+        ),
+    ]
+
+    source_labels = {
+        "https://www.hamilton.ca/garbage": "S1",
+        "https://www.hamilton.ca/recycling": "S2",
+    }
+
+    citations = get_included_sources_for_chunks(
+        [results[1]],
+        source_labels,
+    )
+
+    assert citations == [
+        {
+            "label": "S2",
+            "title": "Recycling",
+            "url": "https://www.hamilton.ca/recycling",
+            "category": "waste_recycling",
+        }
+    ]
+
+
+def test_get_included_sources_for_chunks_deduplicates_same_source():
+    url = "https://www.hamilton.ca/garbage"
+
+    results = [
+        create_result(1, "Garbage Collection", url, "First chunk."),
+        create_result(2, "Garbage Collection", url, "Second chunk."),
+    ]
+
+    citations = get_included_sources_for_chunks(
+        results,
+        {url: "S1"},
+    )
+
+    assert citations == [
+        {
+            "label": "S1",
+            "title": "Garbage Collection",
+            "url": url,
+            "category": "waste_recycling",
+        }
+    ]
+
+
+def test_get_included_sources_for_chunks_returns_empty_for_no_chunks():
+    citations = get_included_sources_for_chunks([], {})
+
+    assert citations == []

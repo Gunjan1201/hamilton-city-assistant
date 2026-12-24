@@ -1,6 +1,4 @@
-
-from collections.abc import Iterable
-from uuid import UUID
+﻿from uuid import UUID
 
 from psycopg.types.json import Jsonb
 
@@ -9,7 +7,7 @@ from hamilton_assistant.retrieval.models import RetrievalOutcome
 
 
 class RetrievalRepository:
-    """Persists retrieval-stage telemetry for a single interaction."""
+    """Persists one compact telemetry record per retrieval run."""
 
     @staticmethod
     def _parse_uuid(value: str, label: str) -> UUID:
@@ -36,174 +34,31 @@ class RetrievalRepository:
             "status": getattr(outcome, "reranking_status", "disabled"),
             "latency_ms": getattr(outcome, "reranking_latency_ms", 0),
             "total_tokens": getattr(outcome, "reranking_tokens", 0),
-            "scores": getattr(outcome, "reranking_scores", []),
         }
 
         return payload
-
-    @staticmethod
-    def _result_row(
-        *,
-        chunk_id: int,
-        stage: str,
-        rank: int,
-        score: float | None,
-        score_type: str,
-        source_url: str | None,
-        source_title: str | None,
-    ) -> tuple:
-        return (
-            chunk_id,
-            stage,
-            rank,
-            score,
-            score_type,
-            source_url,
-            source_title,
-        )
 
     def record_retrieval_run(
         self,
         interaction_id: str,
         outcome: RetrievalOutcome,
-        included_chunk_ids: Iterable[int] = (),
-        dropped_chunk_ids: Iterable[int] = (),
         tenant_id: str = "hamilton-city",
     ) -> str:
-        """Persist one retrieval run and its stage-level chunk rankings."""
+        """Persist one retrieval run with ordered semantic and keyword IDs."""
 
         parsed_interaction_id = self._parse_uuid(
             interaction_id, "interaction"
         )
 
-        included_chunk_ids = list(included_chunk_ids)
-        dropped_chunk_ids = list(dropped_chunk_ids)
+        semantic_chunk_ids = [
+            int(result.chunk.chunk_id)
+            for result in outcome.semantic_results
+        ]
 
-        semantic_results = outcome.semantic_results
-        keyword_results = outcome.keyword_results
-        fused_results = outcome.fused_results
-
-        reranking_status = getattr(
-            outcome, "reranking_status", "disabled"
-        )
-
-        selected_results = getattr(outcome, "selected_results", None)
-
-        # Preserve compatibility with outcomes created before reranking.
-        # When reranking is disabled or falls back, RRF remains authoritative.
-        if not selected_results and reranking_status != "success":
-            selected_results = fused_results[: outcome.final_limit]
-        elif selected_results is None:
-            selected_results = fused_results[: outcome.final_limit]
-
-        result_rows: list[tuple] = []
-
-        for result in semantic_results:
-            chunk = result.chunk
-            result_rows.append(
-                self._result_row(
-                    chunk_id=chunk.chunk_id,
-                    stage="semantic",
-                    rank=result.rank,
-                    score=result.score,
-                    score_type="cosine_distance",
-                    source_url=chunk.source_url,
-                    source_title=chunk.title,
-                )
-            )
-
-        for result in keyword_results:
-            chunk = result.chunk
-            result_rows.append(
-                self._result_row(
-                    chunk_id=chunk.chunk_id,
-                    stage="keyword",
-                    rank=result.rank,
-                    score=result.score,
-                    score_type="ts_rank_cd",
-                    source_url=chunk.source_url,
-                    source_title=chunk.title,
-                )
-            )
-
-        # Keep the complete RRF candidate list for comparison.
-        for result in fused_results:
-            chunk = result.chunk
-            result_rows.append(
-                self._result_row(
-                    chunk_id=chunk.chunk_id,
-                    stage="fused",
-                    rank=result.rank,
-                    score=result.score,
-                    score_type="rrf",
-                    source_url=chunk.source_url,
-                    source_title=chunk.title,
-                )
-            )
-
-        # Selected ranks represent the actual final order used by the LLM.
-        # Migration 008 does not support a Voyage score_type, so Voyage
-        # relevance scores are preserved in the reranking JSONB metadata.
-        reranked_successfully = reranking_status == "success"
-
-        for rank, result in enumerate(selected_results, start=1):
-            chunk = result.chunk
-
-            result_rows.append(
-                self._result_row(
-                    chunk_id=chunk.chunk_id,
-                    stage="selected",
-                    rank=rank,
-                    score=None if reranked_successfully else result.score,
-                    score_type="none" if reranked_successfully else "rrf",
-                    source_url=chunk.source_url,
-                    source_title=chunk.title,
-                )
-            )
-
-        chunks_by_id = {
-            result.chunk.chunk_id: result.chunk
-            for result in (
-                list(semantic_results)
-                + list(keyword_results)
-                + list(fused_results)
-                + list(selected_results)
-            )
-        }
-
-        for stage, chunk_ids in (
-            ("context_included", included_chunk_ids),
-            ("context_dropped", dropped_chunk_ids),
-        ):
-            for rank, chunk_id in enumerate(chunk_ids, start=1):
-                chunk = chunks_by_id.get(chunk_id)
-
-                result_rows.append(
-                    self._result_row(
-                        chunk_id=chunk_id,
-                        stage=stage,
-                        rank=rank,
-                        score=None,
-                        score_type="none",
-                        source_url=chunk.source_url if chunk else None,
-                        source_title=chunk.title if chunk else None,
-                    )
-                )
-
-        insert_sql = """
-            INSERT INTO retrieval_results (
-                tenant_id,
-                retrieval_run_id,
-                chunk_id,
-                stage,
-                rank,
-                score,
-                score_type,
-                source_url,
-                source_title
-            )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-        """
+        keyword_chunk_ids = [
+            int(result.chunk.chunk_id)
+            for result in outcome.keyword_results
+        ]
 
         with get_connection(tenant_id) as connection:
             run_row = connection.execute(
@@ -215,16 +70,14 @@ class RetrievalRepository:
                     embedding_model,
                     candidate_limit,
                     final_limit,
-                    semantic_count,
-                    keyword_count,
-                    fused_count,
-                    selected_count,
+                    semantic_chunk_ids,
+                    keyword_chunk_ids,
                     latency_ms,
                     filters
                 )
                 VALUES (
                     %s, %s, 'hybrid', %s, %s, %s,
-                    %s, %s, %s, %s, %s, %s
+                    %s, %s, %s, %s
                 )
                 RETURNING id
                 """,
@@ -234,27 +87,11 @@ class RetrievalRepository:
                     outcome.embedding_model,
                     outcome.candidate_limit,
                     outcome.final_limit,
-                    len(semantic_results),
-                    len(keyword_results),
-                    len(fused_results),
-                    len(selected_results),
+                    semantic_chunk_ids,
+                    keyword_chunk_ids,
                     outcome.latency_ms,
                     Jsonb(self._filters_payload(outcome)),
                 ),
             ).fetchone()
 
-            retrieval_run_id = run_row[0]
-
-            if result_rows:
-                rows = [
-                    (tenant_id, retrieval_run_id, *row)
-                    for row in result_rows
-                ]
-
-                if hasattr(connection, "cursor"):
-                    with connection.cursor() as cursor:
-                        cursor.executemany(insert_sql, rows)
-                else:
-                    connection.executemany(insert_sql, rows)
-
-        return str(retrieval_run_id)
+        return str(run_row[0])

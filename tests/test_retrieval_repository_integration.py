@@ -1,12 +1,9 @@
-
+﻿from dataclasses import replace
 from uuid import uuid4
 
 import pytest
 
-from hamilton_assistant.db.connection import (
-    get_admin_connection,
-    get_connection,
-)
+from hamilton_assistant.db.connection import get_connection
 from hamilton_assistant.db.conversation_repository import (
     ConversationRepository,
 )
@@ -53,7 +50,7 @@ def retrieval_context():
         "repository": retrieval,
     }
 
-    with get_admin_connection() as connection:
+    with get_connection(tenant_id) as connection:
         connection.execute(
             """
             DELETE FROM conversations
@@ -143,21 +140,26 @@ def make_outcome():
             source_urls=(source_url,),
         ),
         latency_ms=125,
+        selected_results=fused_results,
+        reranking_model="voyage-rerank",
+        reranking_status="success",
+        reranking_latency_ms=45,
+        reranking_tokens=120,
     )
 
 
-def test_record_retrieval_run_persists_all_stages(retrieval_context):
+def test_record_retrieval_run_persists_compact_telemetry(
+    retrieval_context,
+):
     context = retrieval_context
 
     run_id = context["repository"].record_retrieval_run(
         interaction_id=context["interaction_id"],
         outcome=make_outcome(),
-        included_chunk_ids=[102],
-        dropped_chunk_ids=[101],
         tenant_id=context["tenant_id"],
     )
 
-    with get_admin_connection() as connection:
+    with get_connection(context["tenant_id"]) as connection:
         run = connection.execute(
             """
             SELECT
@@ -165,10 +167,8 @@ def test_record_retrieval_run_persists_all_stages(retrieval_context):
                 embedding_model,
                 candidate_limit,
                 final_limit,
-                semantic_count,
-                keyword_count,
-                fused_count,
-                selected_count,
+                semantic_chunk_ids,
+                keyword_chunk_ids,
                 latency_ms,
                 filters,
                 interaction_id
@@ -179,114 +179,42 @@ def test_record_retrieval_run_persists_all_stages(retrieval_context):
             (context["tenant_id"], run_id),
         ).fetchone()
 
-        results = connection.execute(
-            """
-            SELECT
-                chunk_id,
-                stage,
-                rank,
-                score,
-                score_type,
-                source_url,
-                source_title
-            FROM retrieval_results
-            WHERE tenant_id = %s
-              AND retrieval_run_id = %s
-            ORDER BY stage, rank
-            """,
-            (context["tenant_id"], run_id),
-        ).fetchall()
-
     assert run is not None
-    assert run[:9] == (
+
+    assert run[:4] == (
         "hybrid",
         "text-embedding-3-small",
         20,
         5,
-        2,
-        2,
-        2,
-        2,
-        125,
     )
 
-    assert run[9] == {
+    assert run[4] == [101, 102]
+    assert run[5] == [102, 103]
+    assert run[6] == 125
+
+    assert run[7] == {
         "categories": ["waste"],
         "source_urls": ["https://www.hamilton.ca/garbage"],
+        "reranking": {
+            "model": "voyage-rerank",
+            "status": "success",
+            "latency_ms": 45,
+            "total_tokens": 120,
+        },
     }
 
-    assert str(run[10]) == context["interaction_id"]
-
-    stages = [row[1] for row in results]
-
-    assert stages.count("semantic") == 2
-    assert stages.count("keyword") == 2
-    assert stages.count("fused") == 2
-    assert stages.count("selected") == 2
-    assert stages.count("context_included") == 1
-    assert stages.count("context_dropped") == 1
-
-    expected_results = {
-        "semantic": [
-            (101, 1, 0.12, "cosine_distance"),
-            (102, 2, 0.18, "cosine_distance"),
-        ],
-        "keyword": [
-            (102, 1, 0.85, "ts_rank_cd"),
-            (103, 2, 0.62, "ts_rank_cd"),
-        ],
-        "fused": [
-            (102, 1, 0.032, "rrf"),
-            (101, 2, 0.016, "rrf"),
-        ],
-        "selected": [
-            (102, 1, 0.032, "rrf"),
-            (101, 2, 0.016, "rrf"),
-        ],
-        "context_included": [
-            (102, 1, None, "none"),
-        ],
-        "context_dropped": [
-            (101, 1, None, "none"),
-        ],
-    }
-
-    for stage, expected_rows in expected_results.items():
-        actual_rows = [
-            (
-                row[0],
-                row[2],
-                row[3],
-                row[4],
-            )
-            for row in results
-            if row[1] == stage
-        ]
-
-        assert actual_rows == expected_rows, (
-            f"Unexpected persisted records for stage: {stage}"
-        )
-
-    for row in results:
-        assert row[5] == "https://www.hamilton.ca/garbage"
-        assert row[6] == "Garbage and Recycling"
+    assert str(run[8]) == context["interaction_id"]
 
 
-def test_record_retrieval_run_with_empty_fused_results(
-    retrieval_context,
-):
+def test_record_retrieval_run_with_empty_results(retrieval_context):
     context = retrieval_context
-    outcome = make_outcome()
 
-    outcome = RetrievalOutcome(
-        semantic_results=outcome.semantic_results,
-        keyword_results=outcome.keyword_results,
+    outcome = replace(
+        make_outcome(),
+        semantic_results=[],
+        keyword_results=[],
         fused_results=[],
-        embedding_model=outcome.embedding_model,
-        candidate_limit=outcome.candidate_limit,
-        final_limit=outcome.final_limit,
-        filters=outcome.filters,
-        latency_ms=outcome.latency_ms,
+        selected_results=[],
     )
 
     run_id = context["repository"].record_retrieval_run(
@@ -295,10 +223,10 @@ def test_record_retrieval_run_with_empty_fused_results(
         tenant_id=context["tenant_id"],
     )
 
-    with get_admin_connection() as connection:
+    with get_connection(context["tenant_id"]) as connection:
         run = connection.execute(
             """
-            SELECT fused_count, selected_count
+            SELECT semantic_chunk_ids, keyword_chunk_ids
             FROM retrieval_runs
             WHERE tenant_id = %s
               AND id = %s
@@ -306,18 +234,7 @@ def test_record_retrieval_run_with_empty_fused_results(
             (context["tenant_id"], run_id),
         ).fetchone()
 
-        stages = connection.execute(
-            """
-            SELECT DISTINCT stage
-            FROM retrieval_results
-            WHERE tenant_id = %s
-              AND retrieval_run_id = %s
-            """,
-            (context["tenant_id"], run_id),
-        ).fetchall()
-
-    assert run == (0, 0)
-    assert {row[0] for row in stages} == {"semantic", "keyword"}
+    assert run == ([], [])
 
 
 def test_other_tenant_cannot_read_retrieval_run(
@@ -343,14 +260,4 @@ def test_other_tenant_cannot_read_retrieval_run(
             (run_id,),
         ).fetchone()
 
-        results = connection.execute(
-            """
-            SELECT id
-            FROM retrieval_results
-            WHERE retrieval_run_id = %s
-            """,
-            (run_id,),
-        ).fetchall()
-
     assert run is None
-    assert results == []

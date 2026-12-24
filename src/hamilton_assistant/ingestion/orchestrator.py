@@ -1,3 +1,4 @@
+
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -82,11 +83,16 @@ class DocumentIngestionService:
         chunks = self._chunk_page(page, content)
 
         if not chunks:
-            raise ValueError(f"Document {document_id} has no usable content to chunk.")
+            raise ValueError(
+                f"Document {document_id} has no usable content to chunk."
+            )
 
         self.chunk_repository.replace_chunks(document_id, chunks)
 
-    def _extract_stored_page(self, source_url: str) -> tuple[ExtractedPage, str]:
+    def _extract_stored_page(
+        self,
+        source_url: str,
+    ) -> tuple[ExtractedPage, str]:
         """Re-extract a page from its locally stored original HTML."""
         raw_html = self.storage.read_raw_html(source_url)
         page = self.extractor(raw_html)
@@ -120,6 +126,7 @@ class DocumentIngestionService:
             last_modified=existing.last_modified if existing else None,
         )
 
+        # Handle HTTP 304 independently. A not-modified response has no HTML.
         if fetch_result.not_modified:
             if inventory_metadata:
                 self.repository.update_source_metadata(
@@ -133,13 +140,11 @@ class DocumentIngestionService:
                 last_modified=fetch_result.last_modified,
             )
 
-        if (
-            existing is not None
-            and existing.id is not None
-            and self.chunk_repository.count_chunks(existing.id) == 0
-        ):
-            page, content = self._extract_stored_page(source_url)
-            self._backfill_chunks(existing.id, page, content)
+            # Backfill missing chunks from previously stored HTML if needed.
+            if existing is not None and existing.id is not None:
+                if self.chunk_repository.count_chunks(existing.id) == 0:
+                    page, content = self._extract_stored_page(source_url)
+                    self._backfill_chunks(existing.id, page, content)
 
             return IngestionResult(
                 source_url=source_url,
@@ -148,6 +153,7 @@ class DocumentIngestionService:
                 document_id=None,
             )
 
+        # A successful non-304 response must contain HTML.
         if fetch_result.html is None:
             raise ValueError(
                 "The fetcher returned a successful response without HTML content."

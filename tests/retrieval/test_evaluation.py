@@ -169,6 +169,7 @@ def test_summarize_calculates_average_metrics():
         precision_at_k=0.5,
         recall_at_k=0.5,
         reciprocal_rank=1.0,
+        ndcg_at_k=0.8,
         relevant_count=2,
         retrieved_relevant_count=1,
     )
@@ -178,6 +179,7 @@ def test_summarize_calculates_average_metrics():
         precision_at_k=0.0,
         recall_at_k=0.0,
         reciprocal_rank=0.0,
+        ndcg_at_k=0.2,
         relevant_count=2,
         retrieved_relevant_count=0,
     )
@@ -189,6 +191,7 @@ def test_summarize_calculates_average_metrics():
     assert summary.precision_at_k == 0.25
     assert summary.recall_at_k == 0.25
     assert summary.mean_reciprocal_rank == 0.5
+    assert summary.ndcg_at_k == 0.5
 
 
 def test_summarize_rejects_empty_evaluations():

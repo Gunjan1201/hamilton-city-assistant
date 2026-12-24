@@ -1,4 +1,6 @@
 import logging
+from dataclasses import dataclass
+from decimal import Decimal
 from time import perf_counter
 from typing import ClassVar, Literal
 
@@ -27,7 +29,6 @@ QueryCategory = Literal[
     "arts_culture",
     "waste_recycling",
     "cityhousing",
-    "animals_pets",
     "construction_permits",
     "property_taxes",
     "community_services",
@@ -64,6 +65,17 @@ class QueryPreprocessingResult(BaseModel):
             "of Hamilton category taxonomy."
         ),
     )
+
+
+@dataclass(frozen=True, slots=True)
+class QueryPreprocessingRun:
+    """Preprocessing output and API usage telemetry."""
+
+    result: QueryPreprocessingResult
+    latency_ms: float
+    input_tokens: int | None
+    output_tokens: int | None
+    estimated_cost_usd: Decimal | float | int | None
 
 
 class QueryPreprocessor:
@@ -113,8 +125,11 @@ Rules:
 
         return bool(normalized) and normalized not in self.SIMPLE_MESSAGES
 
-    def preprocess(self, query: str) -> QueryPreprocessingResult | None:
-        """Return structured query analysis, or None for simple messages."""
+    def preprocess_with_metrics(
+        self,
+        query: str,
+    ) -> QueryPreprocessingRun | None:
+        """Preprocess a query and return its result with usage telemetry."""
 
         if not self.should_preprocess(query):
             return None
@@ -138,7 +153,6 @@ Rules:
             raise ValueError("Query preprocessing returned no parsed result.")
 
         usage = getattr(response, "usage", None)
-
         input_tokens = getattr(usage, "input_tokens", None)
         output_tokens = getattr(usage, "output_tokens", None)
 
@@ -165,7 +179,24 @@ Rules:
             len(result.categories),
             input_tokens,
             output_tokens,
-            (f"{estimated_cost:.8f}" if estimated_cost is not None else "unavailable"),
+            (
+                f"{estimated_cost:.8f}"
+                if estimated_cost is not None
+                else "unavailable"
+            ),
         )
 
-        return result
+        return QueryPreprocessingRun(
+            result=result,
+            latency_ms=latency_ms,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            estimated_cost_usd=estimated_cost,
+        )
+
+    def preprocess(self, query: str) -> QueryPreprocessingResult | None:
+        """Return structured query analysis, or None for simple messages."""
+
+        run = self.preprocess_with_metrics(query)
+
+        return run.result if run is not None else None

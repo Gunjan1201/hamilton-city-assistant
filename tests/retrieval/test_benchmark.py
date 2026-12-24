@@ -1,3 +1,4 @@
+
 import json
 from pathlib import Path
 from unittest.mock import Mock
@@ -10,14 +11,82 @@ from hamilton_assistant.retrieval.evaluation import (
     RetrievalEvaluator,
     RetrievalMetrics,
 )
-from hamilton_assistant.retrieval.models import RetrievalFilters
+from hamilton_assistant.retrieval.models import (
+    HybridRankedChunk,
+    RankedChunk,
+    RetrievedChunk,
+    RetrievalFilters,
+)
 from hamilton_assistant.retrieval.retrieval_benchmark import (
     CATEGORY_FILTERS,
     BenchmarkCase,
+    BenchmarkTrace,
     load_cases,
+    print_benchmark_traces,
     run_benchmark,
     run_comparison,
+    run_traced_benchmark,
 )
+
+
+def make_ranked_chunk(
+    chunk_id: int,
+    rank: int = 1,
+    score: float = 0.9,
+) -> RankedChunk:
+    """Create a valid ranked retrieval result for benchmark tests."""
+    return RankedChunk(
+        chunk=RetrievedChunk(
+            chunk_id=chunk_id,
+            source_document_id=1,
+            chunk_index=chunk_id - 1,
+            content=f"Test content for chunk {chunk_id}",
+            source_url="https://www.hamilton.ca/test",
+            title="Test document",
+            category="general",
+        ),
+        rank=rank,
+        score=score,
+    )
+
+
+def make_traced_outcome(result: RankedChunk):
+    """Create a minimal detailed retrieval outcome."""
+    return type(
+        "RetrievalOutcomeMock",
+        (),
+        {
+            "selected_results": [result],
+            "fused_results": [result],
+            "semantic_results": [result],
+            "keyword_results": [result],
+            "reranking_status": "disabled",
+            "reranking_model": None,
+            "reranking_latency_ms": 0,
+            "reranking_tokens": 0,
+        },
+    )()
+
+
+def make_context_pipeline():
+    """Create a context pipeline mock with one included result."""
+    context_pipeline = Mock()
+    context_pipeline.prepare.return_value = type(
+        "ContextResultMock",
+        (),
+        {
+            "assembly": type(
+                "AssemblyMock",
+                (),
+                {
+                    "included_retrieved_indices": [0],
+                    "dropped_retrieved_indices": [],
+                    "estimated_input_tokens": 100,
+                },
+            )()
+        },
+    )()
+    return context_pipeline
 
 
 def test_load_cases_reads_valid_dataset(tmp_path: Path) -> None:
@@ -119,10 +188,7 @@ def test_run_benchmark_evaluates_all_cases() -> None:
         k=5,
     )
 
-    assert [case_id for case_id, _ in evaluations] == [
-        "first",
-        "second",
-    ]
+    assert [case_id for case_id, _ in evaluations] == ["first", "second"]
     assert summary.query_count == 2
     assert summary.hit_rate == 0.0
     assert summary.recall_at_k == 0.0
@@ -231,6 +297,7 @@ def test_run_comparison_reuses_one_embedding_for_both_searches() -> None:
         reciprocal_rank=1.0,
         relevant_count=2,
         retrieved_relevant_count=1,
+        ndcg_at_k=0.4,
     )
     filtered_metrics = RetrievalMetrics(
         precision_at_k=0.4,
@@ -239,6 +306,7 @@ def test_run_comparison_reuses_one_embedding_for_both_searches() -> None:
         reciprocal_rank=1.0,
         relevant_count=2,
         retrieved_relevant_count=2,
+        ndcg_at_k=0.8,
     )
 
     evaluator = Mock()
@@ -253,6 +321,7 @@ def test_run_comparison_reuses_one_embedding_for_both_searches() -> None:
             hit_rate=1.0,
             recall_at_k=0.5,
             mean_reciprocal_rank=1.0,
+            ndcg_at_k=0.4,
         ),
         RetrievalEvaluationSummary(
             precision_at_k=0.4,
@@ -260,6 +329,7 @@ def test_run_comparison_reuses_one_embedding_for_both_searches() -> None:
             hit_rate=1.0,
             recall_at_k=1.0,
             mean_reciprocal_rank=1.0,
+            ndcg_at_k=0.8,
         ),
     ]
 
@@ -280,17 +350,22 @@ def test_run_comparison_reuses_one_embedding_for_both_searches() -> None:
 
     assert baseline_call.kwargs["embedding"] is embedding
     assert filtered_call.kwargs["embedding"] is embedding
-
     assert baseline_call.kwargs.get("filters") is None
     assert filtered_call.kwargs["filters"] == RetrievalFilters(
         categories=("waste_recycling",)
     )
 
-    assert comparison.baseline_evaluations == [("garbage_collection", baseline_metrics)]
-    assert comparison.filtered_evaluations == [("garbage_collection", filtered_metrics)]
+    assert comparison.baseline_evaluations == [
+        ("garbage_collection", baseline_metrics)
+    ]
+    assert comparison.filtered_evaluations == [
+        ("garbage_collection", filtered_metrics)
+    ]
 
     assert comparison.baseline_summary.recall_at_k == 0.5
     assert comparison.filtered_summary.recall_at_k == 1.0
+    assert comparison.baseline_summary.ndcg_at_k == 0.4
+    assert comparison.filtered_summary.ndcg_at_k == 0.8
 
 
 def test_run_comparison_supports_multiple_category_filters() -> None:
@@ -321,6 +396,7 @@ def test_run_comparison_supports_multiple_category_filters() -> None:
         reciprocal_rank=0.0,
         relevant_count=2,
         retrieved_relevant_count=0,
+        ndcg_at_k=0.0,
     )
     evaluator.summarize.return_value = RetrievalEvaluationSummary(
         precision_at_k=0.0,
@@ -328,6 +404,7 @@ def test_run_comparison_supports_multiple_category_filters() -> None:
         hit_rate=0.0,
         recall_at_k=0.0,
         mean_reciprocal_rank=0.0,
+        ndcg_at_k=0.0,
     )
 
     run_comparison(
@@ -427,3 +504,202 @@ def test_run_comparison_rejects_non_embedding_result() -> None:
             embedding_provider=provider,
             evaluator=Mock(),
         )
+
+
+def test_run_traced_benchmark_rejects_empty_cases() -> None:
+    with pytest.raises(ValueError, match="At least one"):
+        run_traced_benchmark(
+            cases=[],
+            retrieval_service=Mock(),
+            evaluator=RetrievalEvaluator(),
+            context_pipeline=Mock(),
+        )
+
+
+def test_run_traced_benchmark_rejects_invalid_k() -> None:
+    case = BenchmarkCase(
+        case_id="first",
+        query="Question",
+        relevant_chunk_ids=frozenset({1}),
+    )
+
+    with pytest.raises(ValueError, match="positive integer"):
+        run_traced_benchmark(
+            cases=[case],
+            retrieval_service=Mock(),
+            evaluator=RetrievalEvaluator(),
+            context_pipeline=Mock(),
+            k=0,
+        )
+
+
+def test_print_benchmark_traces(capsys) -> None:
+    metrics = RetrievalMetrics(
+        hit_rate=1.0,
+        precision_at_k=0.2,
+        recall_at_k=0.5,
+        reciprocal_rank=1.0,
+        retrieved_relevant_count=1,
+        relevant_count=2,
+        ndcg_at_k=0.8,
+    )
+
+    trace = BenchmarkTrace(
+        case_id="garbage_collection",
+        query="When is garbage collected?",
+        metrics=metrics,
+        semantic_chunk_ids=[1, 2],
+        keyword_chunk_ids=[2, 3],
+        fused_chunk_ids=[2, 1, 3],
+        selected_chunk_ids=[2, 1],
+        included_chunk_ids=[2],
+        dropped_chunk_ids=[1],
+        estimated_input_tokens=1200,
+        reranking_status="disabled",
+        reranking_model=None,
+        reranking_latency_ms=0,
+        reranking_tokens=0,
+    )
+
+    print_benchmark_traces([trace], k=5)
+
+    output = capsys.readouterr().out
+
+    assert "Semantic candidates" in output
+    assert "Keyword candidates" in output
+    assert "RRF fused candidates" in output
+    assert "Post-reranking selected candidates" in output
+    assert "Chunks included in model context" in output
+    assert "Chunks dropped by context budget" in output
+    assert "Estimated model input tokens: 1200" in output
+    assert "nDCG@5" in output
+
+
+def test_traced_benchmark_uses_rewritten_query_but_original_context():
+    case = BenchmarkCase(
+        case_id="garbage",
+        query="How do I report garbage that was not collected?",
+        relevant_chunk_ids=frozenset({1}),
+    )
+
+    result = make_ranked_chunk(chunk_id=1)
+    outcome = make_traced_outcome(result)
+
+    retrieval_service = Mock()
+    retrieval_service.retrieve_detailed.return_value = outcome
+
+    context_pipeline = make_context_pipeline()
+
+    preprocessing_result = type(
+        "PreprocessingRunMock",
+        (),
+        {
+            "result": type(
+                "PreprocessingResultMock",
+                (),
+                {
+                    "rewritten_query": (
+                        "How to report missed garbage collection?"
+                    )
+                },
+            )(),
+            "latency_ms": 125.0,
+            "input_tokens": 50,
+            "output_tokens": 20,
+            "estimated_cost_usd": 0.0001,
+        },
+    )()
+
+    query_preprocessor = Mock()
+    query_preprocessor.preprocess_with_metrics.return_value = preprocessing_result
+
+    traces, _ = run_traced_benchmark(
+        cases=[case],
+        retrieval_service=retrieval_service,
+        evaluator=RetrievalEvaluator(),
+        context_pipeline=context_pipeline,
+        query_preprocessor=query_preprocessor,
+    )
+
+    retrieval_service.retrieve_detailed.assert_called_once_with(
+        query_text="How to report missed garbage collection?",
+        limit=5,
+    )
+
+    context_pipeline.prepare.assert_called_once()
+    assert context_pipeline.prepare.call_args.kwargs["question"] == case.query
+
+    assert traces[0].query == case.query
+    assert traces[0].rewritten_query == (
+        "How to report missed garbage collection?"
+    )
+    assert traces[0].preprocessing_status == "success"
+    assert traces[0].preprocessing_input_tokens == 50
+    assert traces[0].preprocessing_output_tokens == 20
+    assert traces[0].preprocessing_cost_usd == 0.0001
+
+
+def test_traced_benchmark_falls_back_when_preprocessing_fails():
+    case = BenchmarkCase(
+        case_id="garbage",
+        query="How do I report missed collection?",
+        relevant_chunk_ids=frozenset({1}),
+    )
+
+    result = make_ranked_chunk(chunk_id=1)
+    outcome = make_traced_outcome(result)
+
+    retrieval_service = Mock()
+    retrieval_service.retrieve_detailed.return_value = outcome
+
+    context_pipeline = make_context_pipeline()
+
+    query_preprocessor = Mock()
+    query_preprocessor.preprocess_with_metrics.side_effect = RuntimeError(
+        "Temporary API error"
+    )
+
+    traces, _ = run_traced_benchmark(
+        cases=[case],
+        retrieval_service=retrieval_service,
+        evaluator=RetrievalEvaluator(),
+        context_pipeline=context_pipeline,
+        query_preprocessor=query_preprocessor,
+    )
+
+    retrieval_service.retrieve_detailed.assert_called_once_with(
+        query_text=case.query,
+        limit=5,
+    )
+
+    assert traces[0].preprocessing_status == "failed"
+    assert "Temporary API error" in traces[0].preprocessing_error
+
+
+def test_traced_benchmark_without_preprocessing_keeps_original_query():
+    case = BenchmarkCase(
+        case_id="garbage",
+        query="When is garbage collected?",
+        relevant_chunk_ids=frozenset({1}),
+    )
+
+    result = make_ranked_chunk(chunk_id=1)
+    outcome = make_traced_outcome(result)
+
+    retrieval_service = Mock()
+    retrieval_service.retrieve_detailed.return_value = outcome
+
+    context_pipeline = make_context_pipeline()
+
+    traces, _ = run_traced_benchmark(
+        cases=[case],
+        retrieval_service=retrieval_service,
+        evaluator=RetrievalEvaluator(),
+        context_pipeline=context_pipeline,
+    )
+
+    retrieval_service.retrieve_detailed.assert_called_once_with(
+        query_text=case.query,
+        limit=5,
+    )
+    assert traces[0].preprocessing_status == "disabled"

@@ -42,12 +42,14 @@ def create_metrics(
     hit_rate: float = 1.0,
     recall: float = 0.5,
     reciprocal_rank: float = 1.0,
+    ndcg: float = 0.7,
 ) -> RetrievalMetrics:
     return RetrievalMetrics(
         precision_at_k=precision,
         hit_rate=hit_rate,
         recall_at_k=recall,
         reciprocal_rank=reciprocal_rank,
+        ndcg_at_k=ndcg,
         relevant_count=2,
         retrieved_relevant_count=1,
     )
@@ -58,6 +60,7 @@ def create_summary(
     hit_rate: float = 1.0,
     recall: float = 0.5,
     reciprocal_rank: float = 1.0,
+    ndcg: float = 0.7,
 ) -> RetrievalEvaluationSummary:
     return RetrievalEvaluationSummary(
         precision_at_k=precision,
@@ -65,8 +68,8 @@ def create_summary(
         hit_rate=hit_rate,
         recall_at_k=recall,
         mean_reciprocal_rank=reciprocal_rank,
+        ndcg_at_k=ndcg,
     )
-
 
 def create_test_dependencies():
     embedding = create_embedding()

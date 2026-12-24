@@ -1,5 +1,7 @@
+
 from collections.abc import Sequence
 from dataclasses import dataclass
+from math import log2
 
 from hamilton_assistant.retrieval.models import HybridRankedChunk, RankedChunk
 
@@ -14,6 +16,7 @@ class RetrievalMetrics:
     precision_at_k: float
     recall_at_k: float
     reciprocal_rank: float
+    ndcg_at_k: float
     relevant_count: int
     retrieved_relevant_count: int
 
@@ -23,6 +26,7 @@ class RetrievalMetrics:
             ("precision_at_k", self.precision_at_k),
             ("recall_at_k", self.recall_at_k),
             ("reciprocal_rank", self.reciprocal_rank),
+            ("ndcg_at_k", self.ndcg_at_k),
         ):
             if not 0.0 <= value <= 1.0:
                 raise ValueError(f"{name} must be between 0 and 1.")
@@ -45,6 +49,7 @@ class RetrievalEvaluationSummary:
     precision_at_k: float
     recall_at_k: float
     mean_reciprocal_rank: float
+    ndcg_at_k: float
 
     def __post_init__(self) -> None:
         if self.query_count <= 0:
@@ -55,6 +60,7 @@ class RetrievalEvaluationSummary:
             ("precision_at_k", self.precision_at_k),
             ("recall_at_k", self.recall_at_k),
             ("mean_reciprocal_rank", self.mean_reciprocal_rank),
+            ("ndcg_at_k", self.ndcg_at_k),
         ):
             if not 0.0 <= value <= 1.0:
                 raise ValueError(f"{name} must be between 0 and 1.")
@@ -115,6 +121,20 @@ class RetrievalEvaluator:
             None,
         )
 
+        dcg = sum(
+            1.0 / log2(position + 1)
+            for position, item in enumerate(top_results, start=1)
+            if item.chunk.chunk_id in relevant_chunk_ids
+        )
+
+        ideal_relevant_count = min(len(relevant_chunk_ids), k)
+        ideal_dcg = sum(
+            1.0 / log2(position + 1)
+            for position in range(1, ideal_relevant_count + 1)
+        )
+
+        ndcg_at_k = dcg / ideal_dcg if ideal_dcg > 0 else 0.0
+
         return RetrievalMetrics(
             hit_rate=float(retrieved_relevant_count > 0),
             precision_at_k=retrieved_relevant_count / k,
@@ -122,6 +142,7 @@ class RetrievalEvaluator:
             reciprocal_rank=(
                 1.0 / first_relevant_rank if first_relevant_rank is not None else 0.0
             ),
+            ndcg_at_k=ndcg_at_k,
             relevant_count=len(relevant_chunk_ids),
             retrieved_relevant_count=retrieved_relevant_count,
         )
@@ -146,4 +167,5 @@ class RetrievalEvaluator:
             mean_reciprocal_rank=(
                 sum(item.reciprocal_rank for item in evaluations) / count
             ),
+            ndcg_at_k=sum(item.ndcg_at_k for item in evaluations) / count,
         )

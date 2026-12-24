@@ -8,7 +8,7 @@ from hamilton_assistant.ingestion.url_policy import validate_city_url
 
 
 class StorageError(RuntimeError):
-    """Raised when ingestion files cannot be stored safely."""
+    """Raised when ingestion files cannot be stored or read safely."""
 
 
 @dataclass(frozen=True)
@@ -20,11 +20,10 @@ class StoredFiles:
 
 
 class DocumentFileStorage:
-    """Store raw HTML and processed text for City webpages."""
+    """Store and retrieve raw HTML and processed text for City webpages."""
 
     def __init__(self, base_dir: Path | str = ".") -> None:
         self.base_dir = Path(base_dir)
-
         self.raw_dir = self.base_dir / "data" / "raw"
         self.processed_dir = self.base_dir / "data" / "processed"
 
@@ -32,14 +31,12 @@ class DocumentFileStorage:
     def _source_id(source_url: str) -> str:
         """Generate a deterministic identifier from a validated URL."""
         normalized_url = validate_city_url(source_url)
-
         return hashlib.sha256(normalized_url.encode("utf-8")).hexdigest()
 
     @staticmethod
     def _write_atomic(path: Path, content: str) -> None:
         """Write UTF-8 text atomically within the destination directory."""
         path.parent.mkdir(parents=True, exist_ok=True)
-
         temporary_path: Path | None = None
 
         try:
@@ -65,17 +62,32 @@ class DocumentFileStorage:
 
             raise StorageError(f"Could not write ingestion file: {path}") from exc
 
+    def read_raw_html(self, source_url: str) -> str:
+        """Read previously stored raw HTML for an approved City URL."""
+        source_id = self._source_id(source_url)
+        raw_path = self.raw_dir / f"{source_id}.html"
+
+        try:
+            content = raw_path.read_text(encoding="utf-8")
+        except FileNotFoundError as exc:
+            raise StorageError(
+                f"Raw HTML file does not exist for source: {source_url}"
+            ) from exc
+        except OSError as exc:
+            raise StorageError(f"Could not read raw HTML file: {raw_path}") from exc
+
+        if not content.strip():
+            raise StorageError(f"Raw HTML file is empty for source: {source_url}")
+
+        return content
+
     def store(
         self,
         source_url: str,
         raw_html: str,
         processed_content: str,
     ) -> StoredFiles:
-        """
-        Store the original HTML and processed webpage text.
-
-        Both files use the same deterministic source identifier.
-        """
+        """Store the original HTML and processed webpage text."""
         if not isinstance(raw_html, str) or not raw_html.strip():
             raise StorageError("Raw HTML must not be empty.")
 

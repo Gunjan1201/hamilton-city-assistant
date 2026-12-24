@@ -1,4 +1,3 @@
-
 import pytest
 
 from hamilton_assistant.api import service
@@ -132,6 +131,7 @@ def test_create_chat_service_rejects_invalid_prompt_environment(monkeypatch):
     ):
         service.create_chat_service()
 
+
 @pytest.mark.parametrize(
     ("configured_value", "expected"),
     [
@@ -172,6 +172,7 @@ def test_query_preprocessing_flag_rejects_invalid_value(monkeypatch):
     ):
         service.get_query_preprocessing_enabled()
 
+
 def test_create_chat_service_disables_query_preprocessing_by_default(
     monkeypatch,
 ):
@@ -189,13 +190,15 @@ def test_create_chat_service_disables_query_preprocessing_by_default(
 
     assert chat_service.query_preprocessor is None
 
+
 def test_create_chat_service_reuses_openai_client_for_preprocessing(
     monkeypatch,
 ):
     from types import SimpleNamespace
 
     import openai
-    import hamilton_assistant.embeddings as embeddings
+
+    from hamilton_assistant import embeddings
 
     client = SimpleNamespace(
         responses=SimpleNamespace(parse=lambda **kwargs: None),
@@ -248,7 +251,4 @@ def test_create_chat_service_reuses_openai_client_for_preprocessing(
     assert chat_service.query_preprocessor.client is client
     assert captured["embedding_client"] is client
     assert captured["answer_client"] is client
-    assert (
-        captured["retrieval_embedding_provider"].client
-        is client
-    )
+    assert captured["retrieval_embedding_provider"].client is client

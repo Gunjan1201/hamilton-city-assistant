@@ -427,10 +427,7 @@ def test_context_assembly_preserves_identity_of_duplicate_chunks():
         question="Explain the available information.",
     )
 
-    all_indices = (
-        result.included_retrieved_indices
-        + result.dropped_retrieved_indices
-    )
+    all_indices = result.included_retrieved_indices + result.dropped_retrieved_indices
 
     assert sorted(all_indices) == [0, 1, 2]
     assert len(set(all_indices)) == 3

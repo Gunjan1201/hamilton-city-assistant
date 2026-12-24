@@ -31,12 +31,7 @@ class ChunkRepository:
         document_id: int,
         chunks: list[DocumentChunk],
     ) -> int:
-        """
-        Replace all chunks for a source document in one transaction.
-
-        Source metadata is copied into each chunk's metadata so that
-        category and source information remain available during retrieval.
-        """
+        """Replace all chunks for a source document in one transaction."""
 
         if not isinstance(document_id, int) or isinstance(document_id, bool):
             raise TypeError("Document ID must be an integer.")
@@ -94,6 +89,7 @@ class ChunkRepository:
 
             for chunk in chunks:
                 chunk_metadata = {
+                    **chunk.metadata,
                     "source_document_id": document_id,
                     "source_url": source_url,
                     "title": title,

@@ -1,4 +1,3 @@
-
 import uuid
 
 import psycopg
@@ -143,9 +142,9 @@ def test_missing_tenant_context_cannot_read_data():
             "SELECT COUNT(*) FROM conversations"
         ).fetchone()[0]
 
-        message_count = connection.execute(
-            "SELECT COUNT(*) FROM messages"
-        ).fetchone()[0]
+        message_count = connection.execute("SELECT COUNT(*) FROM messages").fetchone()[
+            0
+        ]
 
     assert conversation_count == 0
     assert message_count == 0

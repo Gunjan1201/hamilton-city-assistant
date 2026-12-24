@@ -131,8 +131,7 @@ def test_metadata_filters_against_synthetic_database_data(
     )
 
     assert any(
-        result.chunk.chunk_id == data["chunk_id"]
-        for result in unfiltered_semantic
+        result.chunk.chunk_id == data["chunk_id"] for result in unfiltered_semantic
     )
 
     # 2. Category-filtered semantic search.
@@ -149,8 +148,7 @@ def test_metadata_filters_against_synthetic_database_data(
 
     assert category_semantic
     assert all(
-        result.chunk.category == data["category"]
-        for result in category_semantic
+        result.chunk.category == data["category"] for result in category_semantic
     )
 
     # 3. Exact source URL filter.
@@ -167,8 +165,7 @@ def test_metadata_filters_against_synthetic_database_data(
 
     assert source_semantic
     assert all(
-        result.chunk.source_url == data["source_url"]
-        for result in source_semantic
+        result.chunk.source_url == data["source_url"] for result in source_semantic
     )
 
     # 4. Combined category and source URL filters.
@@ -213,8 +210,6 @@ def test_metadata_filters_against_synthetic_database_data(
         filters=RetrievalFilters(),
     )
 
-    assert [
-        result.chunk.chunk_id for result in empty_filter_results
-    ] == [
+    assert [result.chunk.chunk_id for result in empty_filter_results] == [
         result.chunk.chunk_id for result in unfiltered_semantic
     ]

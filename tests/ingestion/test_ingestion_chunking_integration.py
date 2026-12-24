@@ -71,6 +71,12 @@ def test_ingestion_and_chunking_database_lifecycle(monkeypatch):
         make_fetch_result(not_modified=True, html=None, etag='"version-3"'),
     ]
 
+    updated_page = ExtractedPage(
+        title="Updated Integration Test",
+        content="Updated City information about waste collection.",
+        metadata={"description": "Updated content"},
+    )
+
     extractor = Mock(
         side_effect=[
             ExtractedPage(
@@ -78,16 +84,9 @@ def test_ingestion_and_chunking_database_lifecycle(monkeypatch):
                 content="Original City information.",
                 metadata={"description": "Original content"},
             ),
-            ExtractedPage(
-                title="Updated Integration Test",
-                content="Updated City information about waste collection.",
-                metadata={"description": "Updated content"},
-            ),
-            ExtractedPage(
-                title="Updated Integration Test",
-                content="Updated City information about waste collection.",
-                metadata={"description": "Updated content"},
-            ),
+            updated_page,
+            updated_page,
+            updated_page,
         ]
     )
 
@@ -95,6 +94,9 @@ def test_ingestion_and_chunking_database_lifecycle(monkeypatch):
     storage.store.return_value = SimpleNamespace(
         raw_file_path=Path("data/raw/integration-test.html"),
         processed_file_path=Path("data/processed/integration-test.txt"),
+    )
+    storage.read_raw_html.return_value = (
+        "<html>Updated City information about waste collection.</html>"
     )
 
     service = DocumentIngestionService(
@@ -164,8 +166,8 @@ def test_ingestion_and_chunking_database_lifecycle(monkeypatch):
         assert unchanged_chunks[0].id == updated_chunks[0].id
         assert unchanged_chunks[0].content == updated_chunks[0].content
 
-        # 4. Simulate a document that has not been chunked yet.
-        # Delete its chunks directly, then simulate an HTTP 304 response.
+        # 4. Delete the chunks and simulate an HTTP 304 response.
+        # Recovery must re-extract the locally stored raw HTML.
         connection.execute(
             """
             DELETE FROM document_chunks
@@ -184,7 +186,8 @@ def test_ingestion_and_chunking_database_lifecycle(monkeypatch):
         assert not_modified.outcome == "not_modified"
         assert not_modified.document_id is None
 
-        # The orchestrator should backfill chunks using stored DB content.
+        storage.read_raw_html.assert_called_once_with(source_url)
+
         backfilled_chunks = chunk_repository.get_chunks(document_id)
 
         assert len(backfilled_chunks) == 1
@@ -211,12 +214,12 @@ def test_ingestion_and_chunking_database_lifecycle(monkeypatch):
         )
         assert stored_document[2]["category"] == "waste_recycling"
 
-        # 6. Verify that the 304 response did not trigger extraction or storage.
+        # 6. Verify 304 recovery re-extracted raw HTML without storing
+        # another copy or updating the source document.
         assert fetcher.fetch.call_count == 4
-        assert extractor.call_count == 3
+        assert extractor.call_count == 4
         assert storage.store.call_count == 3
 
     finally:
-        # Roll back the source document and all its chunks.
         connection.rollback()
         connection.close()

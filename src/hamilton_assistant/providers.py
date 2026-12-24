@@ -1,4 +1,3 @@
-
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from decimal import Decimal
@@ -106,8 +105,7 @@ class SimulatedLocalProvider:
 
         latency_ms = (perf_counter() - start_time) * 1000
         input_tokens = sum(
-            len(str(message.get("content", "")).split())
-            for message in messages
+            len(str(message.get("content", "")).split()) for message in messages
         )
         output_tokens = len(response.split())
 
@@ -147,8 +145,7 @@ class SimulatedLocalProvider:
 
         latency_ms = (perf_counter() - start_time) * 1000
         input_tokens = sum(
-            len(str(message.get("content", "")).split())
-            for message in messages
+            len(str(message.get("content", "")).split()) for message in messages
         )
         output_tokens = len(response.split())
 

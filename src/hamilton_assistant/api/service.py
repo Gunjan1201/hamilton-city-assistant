@@ -1,11 +1,9 @@
-
 import logging
 import os
 from collections.abc import Callable, Iterator
 from decimal import Decimal
 from typing import cast
 from uuid import uuid4
-from hamilton_assistant.query_preprocessing import QueryPreprocessor
 
 from dotenv import load_dotenv
 
@@ -40,6 +38,7 @@ from hamilton_assistant.providers import (
     ModelUsage,
     create_provider,
 )
+from hamilton_assistant.query_preprocessing import QueryPreprocessor
 from hamilton_assistant.retrieval.retrieval_service import RetrievalService
 
 DEFAULT_DAILY_TOKEN_LIMIT = 100_000
@@ -147,20 +146,23 @@ def get_retrieval_enabled() -> bool:
 
     return value == "true"
 
+
 def get_query_preprocessing_enabled() -> bool:
     """Check whether query preprocessing has explicitly been enabled."""
 
     load_dotenv()
 
-    value = os.getenv(
-        "QUERY_PREPROCESSING_ENABLED",
-        "false",
-    ).strip().lower()
+    value = (
+        os.getenv(
+            "QUERY_PREPROCESSING_ENABLED",
+            "false",
+        )
+        .strip()
+        .lower()
+    )
 
     if value not in {"true", "false"}:
-        raise ValueError(
-            "QUERY_PREPROCESSING_ENABLED must be either true or false."
-        )
+        raise ValueError("QUERY_PREPROCESSING_ENABLED must be either true or false.")
 
     return value == "true"
 
@@ -170,15 +172,17 @@ def get_reranking_enabled() -> bool:
 
     load_dotenv()
 
-    value = os.getenv(
-        "HAMILTON_RERANKING_ENABLED",
-        "false",
-    ).strip().lower()
+    value = (
+        os.getenv(
+            "HAMILTON_RERANKING_ENABLED",
+            "false",
+        )
+        .strip()
+        .lower()
+    )
 
     if value not in {"true", "false"}:
-        raise ValueError(
-            "HAMILTON_RERANKING_ENABLED must be either true or false."
-        )
+        raise ValueError("HAMILTON_RERANKING_ENABLED must be either true or false.")
 
     return value == "true"
 
@@ -395,23 +399,16 @@ class ChatService:
 
         if self.query_preprocessor is not None:
             try:
-                preprocessing_result = self.query_preprocessor.preprocess(
-                    message
-                )
+                preprocessing_result = self.query_preprocessor.preprocess(message)
 
                 if preprocessing_result is not None:
-                    rewritten_query = (
-                        preprocessing_result.rewritten_query.strip()
-                    )
+                    rewritten_query = preprocessing_result.rewritten_query.strip()
 
                     if rewritten_query:
                         retrieval_query = rewritten_query
 
             except Exception:
-                logger.exception(
-                    "Query preprocessing failed. Using original query."
-                )
-
+                logger.exception("Query preprocessing failed. Using original query.")
 
         if self.retrieval_service is not None:
             retrieve_detailed = getattr(
@@ -426,7 +423,7 @@ class ChatService:
                     limit=self.retrieval_limit,
                 )
 
-               # Use Voyage-ranked results when available.
+                # Use Voyage-ranked results when available.
                 # Otherwise, preserve the existing RRF results when reranking is disabled.
                 results = (
                     retrieval_outcome.selected_results
@@ -444,13 +441,9 @@ class ChatService:
                     limit=self.retrieval_limit,
                 )
 
-                retrieved_chunks, evidence_sources = (
-                    format_retrieved_evidence(results)
-                )
+                retrieved_chunks, evidence_sources = format_retrieved_evidence(results)
 
-                retrieved_chunk_ids = [
-                    result.chunk.chunk_id for result in results
-                ]
+                retrieved_chunk_ids = [result.chunk.chunk_id for result in results]
 
         try:
             context_result = self.context_pipeline.prepare(
@@ -501,9 +494,7 @@ class ChatService:
 
         retrieval_enabled = self.retrieval_service is not None
 
-        has_evidence = not retrieval_enabled or bool(
-            assembly.included_retrieved
-        )
+        has_evidence = not retrieval_enabled or bool(assembly.included_retrieved)
 
         return context_result, citations, has_evidence
 
@@ -977,10 +968,7 @@ def create_chat_service() -> ChatService:
             reranker=reranker,
         )
 
-        if (
-            provider_name in {"openai", "cheap"}
-            and get_query_preprocessing_enabled()
-        ):
+        if provider_name in {"openai", "cheap"} and get_query_preprocessing_enabled():
             query_preprocessor = QueryPreprocessor(
                 client=openai_client,
                 model=model_config.model,
@@ -991,15 +979,17 @@ def create_chat_service() -> ChatService:
     else:
         provider = create_provider(model_config)
 
-    prompt_environment = os.getenv(
-        "PROMPT_ENVIRONMENT",
-        "development",
-    ).strip().lower()
+    prompt_environment = (
+        os.getenv(
+            "PROMPT_ENVIRONMENT",
+            "development",
+        )
+        .strip()
+        .lower()
+    )
 
     if prompt_environment not in {"development", "production"}:
-        raise ValueError(
-            "PROMPT_ENVIRONMENT must be 'development' or 'production'."
-        )
+        raise ValueError("PROMPT_ENVIRONMENT must be 'development' or 'production'.")
 
     context_pipeline = ContextPipeline(
         environment=prompt_environment,

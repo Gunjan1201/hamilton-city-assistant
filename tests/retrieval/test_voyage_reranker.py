@@ -1,4 +1,3 @@
-
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -89,9 +88,7 @@ def test_rerank_preserves_partial_result_order(client):
         top_k=1,
     )
 
-    assert response.results == [
-        RerankResult(index=2, relevance_score=0.88)
-    ]
+    assert response.results == [RerankResult(index=2, relevance_score=0.88)]
 
 
 @pytest.mark.parametrize(

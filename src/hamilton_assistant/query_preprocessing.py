@@ -1,12 +1,10 @@
-﻿
 import logging
 from time import perf_counter
-from typing import Literal
+from typing import ClassVar, Literal
 
 from pydantic import BaseModel, Field
 
 from hamilton_assistant.pricing import calculate_cost
-
 
 logger = logging.getLogger(__name__)
 
@@ -71,7 +69,7 @@ class QueryPreprocessingResult(BaseModel):
 class QueryPreprocessor:
     """Rewrite and classify queries using the existing OpenAI client."""
 
-    SIMPLE_MESSAGES = {
+    SIMPLE_MESSAGES: ClassVar[set[str]] = {
         "hi",
         "hello",
         "hey",
@@ -102,9 +100,7 @@ Rules:
     def __init__(self, client, model: str) -> None:
         responses = getattr(client, "responses", None)
 
-        if responses is None or not callable(
-            getattr(responses, "parse", None)
-        ):
+        if responses is None or not callable(getattr(responses, "parse", None)):
             raise TypeError("OpenAI client must support responses.parse().")
 
         self.client = client
@@ -169,11 +165,7 @@ Rules:
             len(result.categories),
             input_tokens,
             output_tokens,
-            (
-                f"{estimated_cost:.8f}"
-                if estimated_cost is not None
-                else "unavailable"
-            ),
+            (f"{estimated_cost:.8f}" if estimated_cost is not None else "unavailable"),
         )
 
         return result

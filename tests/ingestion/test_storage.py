@@ -99,3 +99,33 @@ def test_stores_unicode_content(tmp_path: Path):
     result = storage.store(SOURCE_URL, "<html>City</html>", content)
 
     assert result.processed_file_path.read_text(encoding="utf-8") == content
+
+
+def test_reads_previously_stored_raw_html(tmp_path: Path):
+    storage = DocumentFileStorage(tmp_path)
+    raw_html = "<html><body><h1>Waste Services</h1></body></html>"
+
+    storage.store(SOURCE_URL, raw_html, "Waste Services")
+
+    assert storage.read_raw_html(SOURCE_URL) == raw_html
+
+
+def test_read_raw_html_rejects_missing_file(tmp_path: Path):
+    storage = DocumentFileStorage(tmp_path)
+
+    with pytest.raises(StorageError, match="does not exist"):
+        storage.read_raw_html(SOURCE_URL)
+
+
+def test_read_raw_html_rejects_empty_file(tmp_path: Path):
+    storage = DocumentFileStorage(tmp_path)
+    storage.raw_dir.mkdir(parents=True)
+
+    source_id = storage._source_id(SOURCE_URL)
+    (storage.raw_dir / f"{source_id}.html").write_text(
+        "  ",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(StorageError, match="empty"):
+        storage.read_raw_html(SOURCE_URL)

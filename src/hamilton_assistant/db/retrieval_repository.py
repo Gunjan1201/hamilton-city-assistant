@@ -1,4 +1,3 @@
-
 from collections.abc import Iterable
 from uuid import UUID
 
@@ -15,7 +14,7 @@ class RetrievalRepository:
     def _parse_uuid(value: str, label: str) -> UUID:
         try:
             return UUID(str(value))
-        except (ValueError, TypeError, AttributeError):
+        except ValueError, TypeError, AttributeError:
             raise ValueError(f"Invalid {label} ID.") from None
 
     @staticmethod
@@ -72,9 +71,7 @@ class RetrievalRepository:
     ) -> str:
         """Persist one retrieval run and its stage-level chunk rankings."""
 
-        parsed_interaction_id = self._parse_uuid(
-            interaction_id, "interaction"
-        )
+        parsed_interaction_id = self._parse_uuid(interaction_id, "interaction")
 
         included_chunk_ids = list(included_chunk_ids)
         dropped_chunk_ids = list(dropped_chunk_ids)
@@ -83,17 +80,17 @@ class RetrievalRepository:
         keyword_results = outcome.keyword_results
         fused_results = outcome.fused_results
 
-        reranking_status = getattr(
-            outcome, "reranking_status", "disabled"
-        )
+        reranking_status = getattr(outcome, "reranking_status", "disabled")
 
         selected_results = getattr(outcome, "selected_results", None)
 
         # Preserve compatibility with outcomes created before reranking.
         # When reranking is disabled or falls back, RRF remains authoritative.
-        if not selected_results and reranking_status != "success":
-            selected_results = fused_results[: outcome.final_limit]
-        elif selected_results is None:
+        if (
+            not selected_results
+            and reranking_status != "success"
+            or selected_results is None
+        ):
             selected_results = fused_results[: outcome.final_limit]
 
         result_rows: list[tuple] = []
@@ -246,10 +243,7 @@ class RetrievalRepository:
             retrieval_run_id = run_row[0]
 
             if result_rows:
-                rows = [
-                    (tenant_id, retrieval_run_id, *row)
-                    for row in result_rows
-                ]
+                rows = [(tenant_id, retrieval_run_id, *row) for row in result_rows]
 
                 if hasattr(connection, "cursor"):
                     with connection.cursor() as cursor:

@@ -1,10 +1,10 @@
-﻿from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from decimal import Decimal
 from uuid import uuid4
-from psycopg.errors import ForeignKeyViolation
 
 import pytest
+from psycopg.errors import ForeignKeyViolation
 
 from hamilton_assistant.db.connection import get_admin_connection, get_connection
 from hamilton_assistant.db.conversation_repository import ConversationRepository
@@ -15,6 +15,7 @@ from hamilton_assistant.db.quota_repository import (
 )
 
 pytestmark = pytest.mark.integration
+
 
 @pytest.fixture
 def quota_identity():
@@ -478,7 +479,6 @@ def test_failed_first_reservation_rolls_back_daily_usage(
     assert usage is None
 
 
-
 def test_settlement_records_interaction_and_latency(
     repository,
     quota_identity,
@@ -629,4 +629,3 @@ def test_settlement_rejects_interaction_from_another_tenant(
                 """,
                 (other_tenant_id, other_conversation_id),
             )
-

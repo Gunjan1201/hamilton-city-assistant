@@ -1,9 +1,21 @@
 import argparse
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from hamilton_assistant.db.connection import get_ingestion_connection
 from hamilton_assistant.ingestion.chunk_repository import ChunkRepository
-from hamilton_assistant.ingestion.chunker import chunk_text
+from hamilton_assistant.ingestion.chunker import (
+    DocumentChunk,
+    chunk_blocks,
+    chunk_text,
+)
+from hamilton_assistant.ingestion.extractor import (
+    ContentBlock,
+    ExtractedPage,
+    extract_page,
+)
+from hamilton_assistant.ingestion.hashing import normalize_content
+from hamilton_assistant.ingestion.storage import DocumentFileStorage
 
 
 @dataclass(frozen=True)
@@ -20,22 +32,20 @@ class BackfillSummary:
     skipped: tuple[int, ...]
 
 
-def load_documents_missing_chunks() -> list[tuple[int, str, str]]:
-    """Load source documents that do not currently have any chunks."""
+def load_documents_missing_chunks() -> list[tuple[int, str]]:
+    """Load active source documents that currently have no chunks."""
 
     query = """
         SELECT
             documents.id,
-            documents.source_url,
-            documents.content
+            documents.source_url
         FROM source_documents AS documents
         LEFT JOIN document_chunks AS chunks
             ON chunks.source_document_id = documents.id
         WHERE documents.is_active = TRUE
         GROUP BY
             documents.id,
-            documents.source_url,
-            documents.content
+            documents.source_url
         HAVING COUNT(chunks.id) = 0
         ORDER BY documents.id
     """
@@ -48,22 +58,39 @@ def backfill_missing_chunks(
     *,
     apply: bool = False,
     repository: ChunkRepository | None = None,
+    storage: DocumentFileStorage | None = None,
+    extractor: Callable[[str], ExtractedPage] = extract_page,
+    chunker: Callable[[str], list[DocumentChunk]] = chunk_text,
+    structured_chunker: Callable[
+        [Sequence[ContentBlock]], list[DocumentChunk]
+    ] = chunk_blocks,
 ) -> BackfillSummary:
     """
-    Generate chunks for active source documents that have none.
+    Generate chunks from original raw HTML for active documents without chunks.
 
-    Dry-run mode calculates the chunks but does not write to the database.
+    Dry-run mode calculates chunks but does not write to the database.
     Apply mode persists chunks through ChunkRepository.
     """
 
     documents = load_documents_missing_chunks()
     chunk_repository = repository or ChunkRepository()
+    file_storage = storage or DocumentFileStorage()
 
     processed: list[BackfillResult] = []
     skipped: list[int] = []
 
-    for document_id, source_url, content in documents:
-        chunks = chunk_text(content)
+    for document_id, source_url in documents:
+        raw_html = file_storage.read_raw_html(source_url)
+        page = extractor(raw_html)
+        content = normalize_content(page.content)
+
+        if not content:
+            raise ValueError(f"Document {document_id} has no usable extracted content.")
+
+        if page.blocks:
+            chunks = structured_chunker(page.blocks)
+        else:
+            chunks = chunker(content)
 
         if not chunks:
             raise ValueError(f"Document {document_id} has no usable content to chunk.")
@@ -94,7 +121,7 @@ def backfill_missing_chunks(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Backfill missing chunks from stored City documents."
+        description="Backfill missing chunks from stored City webpage HTML."
     )
 
     parser.add_argument(
@@ -104,12 +131,11 @@ def main() -> None:
     )
 
     args = parser.parse_args()
-
     mode = "APPLY" if args.apply else "DRY RUN"
 
     print("Hamilton City Assistant - Chunk Backfill")
     print(f"Mode: {mode}")
-    print("Source: Existing database content only")
+    print("Source: Original locally stored HTML")
     print("External website requests: None\n")
 
     summary = backfill_missing_chunks(apply=args.apply)

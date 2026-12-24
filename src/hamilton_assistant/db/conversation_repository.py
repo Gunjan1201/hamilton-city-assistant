@@ -1,4 +1,4 @@
-﻿from uuid import UUID, uuid4
+from uuid import UUID, uuid4
 
 from hamilton_assistant.db.connection import get_connection
 
@@ -10,7 +10,7 @@ class ConversationRepository:
     def _parse_uuid(value: str, label: str) -> UUID:
         try:
             return UUID(str(value))
-        except (ValueError, TypeError, AttributeError):
+        except ValueError, TypeError, AttributeError:
             raise ValueError(f"Invalid {label} ID.") from None
 
     def create_conversation(
@@ -129,8 +129,13 @@ class ConversationRepository:
                 RETURNING id
                 """,
                 (
-                    tenant_id, parsed_id, parsed_interaction_id, user_message,
-                    tenant_id, parsed_id, parsed_interaction_id,
+                    tenant_id,
+                    parsed_id,
+                    parsed_interaction_id,
+                    user_message,
+                    tenant_id,
+                    parsed_id,
+                    parsed_interaction_id,
                     assistant_message,
                 ),
             ).fetchall()
@@ -170,8 +175,13 @@ class ConversationRepository:
                 RETURNING id
                 """,
                 (
-                    tenant_id, parsed_id, parsed_interaction_id, user_message,
-                    tenant_id, parsed_id, parsed_interaction_id,
+                    tenant_id,
+                    parsed_id,
+                    parsed_interaction_id,
+                    user_message,
+                    tenant_id,
+                    parsed_id,
+                    parsed_interaction_id,
                     assistant_message,
                 ),
             ).fetchall()

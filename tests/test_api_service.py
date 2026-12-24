@@ -1,3 +1,4 @@
+
 import pytest
 
 from hamilton_assistant.api import service
@@ -57,6 +58,7 @@ def test_create_chat_service_uses_configured_provider(monkeypatch):
 
     monkeypatch.setenv("HAMILTON_MODEL_PROVIDER", "openai")
     monkeypatch.setenv("HAMILTON_RETRIEVAL_ENABLED", "false")
+    monkeypatch.setenv("PROMPT_ENVIRONMENT", "production")
     monkeypatch.setattr(service, "load_dotenv", lambda: None)
     monkeypatch.setattr(service, "create_provider", fake_create_provider)
 
@@ -64,3 +66,68 @@ def test_create_chat_service_uses_configured_provider(monkeypatch):
 
     assert isinstance(chat_service, service.ChatService)
     assert captured["provider"] == "openai"
+    assert chat_service.context_pipeline.environment == "production"
+
+
+@pytest.mark.parametrize(
+    ("configured_environment", "expected_environment"),
+    [
+        ("development", "development"),
+        ("production", "production"),
+        ("PRODUCTION", "production"),
+    ],
+)
+def test_create_chat_service_uses_configured_prompt_environment(
+    monkeypatch,
+    configured_environment,
+    expected_environment,
+):
+    monkeypatch.setenv("HAMILTON_MODEL_PROVIDER", "local")
+    monkeypatch.setenv("HAMILTON_RETRIEVAL_ENABLED", "false")
+    monkeypatch.setenv("PROMPT_ENVIRONMENT", configured_environment)
+    monkeypatch.setattr(service, "load_dotenv", lambda: None)
+    monkeypatch.setattr(
+        service,
+        "create_provider",
+        lambda config: FakeProvider(),
+    )
+
+    chat_service = service.create_chat_service()
+
+    assert chat_service.context_pipeline.environment == expected_environment
+
+
+def test_create_chat_service_defaults_prompt_environment_to_development(
+    monkeypatch,
+):
+    monkeypatch.setenv("HAMILTON_MODEL_PROVIDER", "local")
+    monkeypatch.setenv("HAMILTON_RETRIEVAL_ENABLED", "false")
+    monkeypatch.delenv("PROMPT_ENVIRONMENT", raising=False)
+    monkeypatch.setattr(service, "load_dotenv", lambda: None)
+    monkeypatch.setattr(
+        service,
+        "create_provider",
+        lambda config: FakeProvider(),
+    )
+
+    chat_service = service.create_chat_service()
+
+    assert chat_service.context_pipeline.environment == "development"
+
+
+def test_create_chat_service_rejects_invalid_prompt_environment(monkeypatch):
+    monkeypatch.setenv("HAMILTON_MODEL_PROVIDER", "local")
+    monkeypatch.setenv("HAMILTON_RETRIEVAL_ENABLED", "false")
+    monkeypatch.setenv("PROMPT_ENVIRONMENT", "staging")
+    monkeypatch.setattr(service, "load_dotenv", lambda: None)
+    monkeypatch.setattr(
+        service,
+        "create_provider",
+        lambda config: FakeProvider(),
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="PROMPT_ENVIRONMENT must be",
+    ):
+        service.create_chat_service()

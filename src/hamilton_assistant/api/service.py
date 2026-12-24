@@ -940,8 +940,18 @@ def create_chat_service() -> ChatService:
     else:
         provider = create_provider(model_config)
 
+    prompt_environment = os.getenv(
+        "PROMPT_ENVIRONMENT",
+        "development",
+    ).strip().lower()
+
+    if prompt_environment not in {"development", "production"}:
+        raise ValueError(
+            "PROMPT_ENVIRONMENT must be 'development' or 'production'."
+        )
+
     context_pipeline = ContextPipeline(
-        environment="development",
+        environment=prompt_environment,
     )
 
     repository = ConversationRepository()

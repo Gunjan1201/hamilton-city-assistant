@@ -1,3 +1,4 @@
+
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -71,12 +72,12 @@ def test_retrieve_calls_both_search_repositories(
     semantic.search.assert_called_once_with(
         query_vector=embedding_result.vector,
         model=embedding_result.model,
-        limit=20,
+        limit=30,
         filters=None,
     )
     keyword.search.assert_called_once_with(
         query_text="When is garbage collection?",
-        limit=20,
+        limit=30,
         filters=None,
     )
 
@@ -89,7 +90,9 @@ def test_retrieve_passes_identical_metadata_filters_to_both_repositories(
 
     filters = RetrievalFilters(
         categories=("waste_recycling", "transportation"),
-        source_urls=("https://www.hamilton.ca/home-neighbourhood/garbage-recycling",),
+        source_urls=(
+            "https://www.hamilton.ca/home-neighbourhood/garbage-recycling",
+        ),
     )
 
     service.retrieve(
@@ -150,9 +153,18 @@ def test_retrieve_returns_hybrid_results(service, repositories):
             score=1 / 61,
             semantic_rank=1,
             keyword_rank=None,
+            final_selection_rank=1,
         )
     ]
-    ranker.fuse.return_value = expected
+    ranker.fuse.return_value = [
+        HybridRankedChunk(
+            chunk=chunk,
+            rank=1,
+            score=1 / 61,
+            semantic_rank=1,
+            keyword_rank=None,
+        )
+    ]
 
     result = service.retrieve("Waste collection")
 
@@ -163,7 +175,7 @@ def test_retrieve_uses_configured_candidate_limit(
     embedding_result,
     repositories,
 ):
-    semantic, keyword, _ = repositories
+    semantic, keyword, ranker = repositories
     semantic.search.return_value = []
     keyword.search.return_value = []
 
@@ -175,12 +187,15 @@ def test_retrieve_uses_configured_candidate_limit(
         candidate_limit=30,
         semantic_repository=semantic,
         keyword_repository=keyword,
+        ranker=ranker,
     )
 
     service.retrieve("Property tax", limit=10)
 
     assert semantic.search.call_args.kwargs["limit"] == 30
     assert keyword.search.call_args.kwargs["limit"] == 30
+    assert ranker.fuse.call_args.kwargs["limit"] == 30
+    assert service.candidate_limit == 30
 
 
 def test_retrieve_rejects_empty_query(service):
@@ -298,6 +313,18 @@ def make_reranking_candidates():
     return candidates
 
 
+def selected_result_identity(results):
+    """Return stable identity and selection rank for selected chunks."""
+    return [
+        (
+            item.chunk.chunk_id,
+            item.rank,
+            item.final_selection_rank,
+        )
+        for item in results
+    ]
+
+
 def test_voyage_reranking_selects_results_in_provider_order(
     service,
     repositories,
@@ -312,6 +339,7 @@ def test_voyage_reranking_selects_results_in_provider_order(
         results=[
             SimpleNamespace(index=2, relevance_score=0.98),
             SimpleNamespace(index=0, relevance_score=0.85),
+            SimpleNamespace(index=1, relevance_score=0.40),
         ],
         total_tokens=150,
     )
@@ -323,10 +351,9 @@ def test_voyage_reranking_selects_results_in_provider_order(
     )
 
     assert [item.chunk.chunk_id for item in outcome.fused_results] == [1, 2, 3]
-
     assert [item.chunk.chunk_id for item in outcome.selected_results] == [3, 1]
-
     assert [item.rank for item in outcome.selected_results] == [1, 2]
+    assert [item.final_selection_rank for item in outcome.selected_results] == [1, 2]
 
     assert outcome.reranking_model == "rerank-3"
     assert outcome.reranking_status == "success"
@@ -338,18 +365,29 @@ def test_voyage_reranking_selects_results_in_provider_order(
             "chunk_id": 3,
             "rank": 1,
             "relevance_score": 0.98,
+            "cross_encoder_score": 0.98,
+            "final_selection_rank": 1,
         },
         {
             "chunk_id": 1,
             "rank": 2,
             "relevance_score": 0.85,
+            "cross_encoder_score": 0.85,
+            "final_selection_rank": 2,
+        },
+        {
+            "chunk_id": 2,
+            "rank": 3,
+            "relevance_score": 0.40,
+            "cross_encoder_score": 0.40,
+            "final_selection_rank": None,
         },
     ]
 
     reranker.rerank.assert_called_once_with(
         query="Which City information is most relevant?",
         documents=[candidate.chunk.content for candidate in candidates],
-        top_k=2,
+        top_k=3,
     )
 
 
@@ -371,11 +409,49 @@ def test_voyage_failure_falls_back_to_rrf_results(
         limit=2,
     )
 
-    assert outcome.selected_results == candidates[:2]
+    assert selected_result_identity(outcome.selected_results) == [
+        (1, 1, 1),
+        (2, 2, 2),
+    ]
     assert outcome.reranking_model == "rerank-3"
     assert outcome.reranking_status == "fallback"
     assert outcome.reranking_latency_ms >= 0
     assert outcome.reranking_tokens == 0
+    assert outcome.reranking_scores == []
+
+
+def test_incomplete_voyage_response_falls_back_to_all_rrf_candidates(
+    service,
+    repositories,
+):
+    _, _, ranker = repositories
+    candidates = make_reranking_candidates()
+    ranker.fuse.return_value = candidates
+
+    reranker = MagicMock()
+    reranker.MODEL = "rerank-3"
+    reranker.rerank.return_value = SimpleNamespace(
+        results=[
+            SimpleNamespace(index=2, relevance_score=0.98),
+            SimpleNamespace(index=0, relevance_score=0.85),
+        ],
+        total_tokens=150,
+    )
+    service.reranker = reranker
+
+    outcome = service.retrieve_detailed(
+        "City information",
+        limit=2,
+    )
+
+    assert outcome.fused_results == candidates
+    assert selected_result_identity(outcome.selected_results) == [
+        (1, 1, 1),
+        (2, 2, 2),
+    ]
+
+    assert outcome.reranking_status == "fallback"
+    assert outcome.reranking_tokens == 150
     assert outcome.reranking_scores == []
 
 
@@ -392,7 +468,10 @@ def test_reranking_disabled_preserves_rrf_results(
         limit=2,
     )
 
-    assert outcome.selected_results == candidates[:2]
+    assert selected_result_identity(outcome.selected_results) == [
+        (1, 1, 1),
+        (2, 2, 2),
+    ]
     assert outcome.reranking_status == "disabled"
     assert outcome.reranking_model is None
     assert outcome.reranking_latency_ms == 0
@@ -419,7 +498,10 @@ def test_voyage_failure_does_not_change_fused_candidates(
     )
 
     assert outcome.fused_results == candidates
-    assert outcome.selected_results == candidates[:2]
+    assert selected_result_identity(outcome.selected_results) == [
+        (1, 1, 1),
+        (2, 2, 2),
+    ]
 
     # The original RRF ranks and scores remain unchanged.
     assert [item.rank for item in outcome.fused_results] == [1, 2, 3]

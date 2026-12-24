@@ -212,6 +212,12 @@ def test_record_retrieval_run_persists_all_stages(retrieval_context):
     assert run[9] == {
         "categories": ["waste"],
         "source_urls": ["https://www.hamilton.ca/garbage"],
+        "candidate_limits": {
+            "semantic": 30,
+            "keyword": 30,
+            "fusion": 20,
+            "final": 5,
+        },
         "reranking": {
             "model": None,
             "status": "disabled",
@@ -219,8 +225,11 @@ def test_record_retrieval_run_persists_all_stages(retrieval_context):
             "total_tokens": 0,
             "scores": [],
         },
+        "evidence_selection": {
+            "token_budget": 2500,
+            "estimated_tokens_used": 0,
+        },
     }
-
     assert str(run[10]) == context["interaction_id"]
 
     stages = [row[1] for row in results]

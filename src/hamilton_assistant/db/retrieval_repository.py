@@ -30,6 +30,13 @@ class RetrievalRepository:
             else {}
         )
 
+        payload["candidate_limits"] = {
+            "semantic": outcome.semantic_candidate_limit,
+            "keyword": outcome.keyword_candidate_limit,
+            "fusion": outcome.candidate_limit,
+            "final": outcome.final_limit,
+        }
+
         payload["reranking"] = {
             "model": getattr(outcome, "reranking_model", None),
             "status": getattr(outcome, "reranking_status", "disabled"),
@@ -38,8 +45,14 @@ class RetrievalRepository:
             "scores": getattr(outcome, "reranking_scores", []),
         }
 
-        return payload
+        payload["evidence_selection"] = {
+            "token_budget": outcome.evidence_token_budget,
+            "estimated_tokens_used": outcome.evidence_tokens_used,
+            **outcome.evidence_selection,
+        }
 
+        return payload
+    
     @staticmethod
     def _result_row(
         *,

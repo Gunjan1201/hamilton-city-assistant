@@ -44,22 +44,16 @@ class RetrievedChunk:
     def __post_init__(self) -> None:
         if self.chunk_id <= 0:
             raise ValueError("chunk_id must be positive.")
-
         if self.source_document_id <= 0:
             raise ValueError("Source document ID must be positive.")
-
         if self.chunk_index < 0:
             raise ValueError("Chunk index cannot be negative.")
-
         if not self.content.strip():
             raise ValueError("Chunk content cannot be empty.")
-
         if not self.source_url.strip():
             raise ValueError("Source URL cannot be empty.")
-
         if not self.title.strip():
             raise ValueError("Document title cannot be empty.")
-
         if not self.category.strip():
             raise ValueError("Category cannot be empty.")
 
@@ -75,7 +69,6 @@ class RankedChunk:
     def __post_init__(self) -> None:
         if self.rank <= 0:
             raise ValueError("rank must be positive.")
-
         if not math.isfinite(self.score) or self.score < 0:
             raise ValueError("score must be finite and non-negative.")
 
@@ -91,6 +84,8 @@ class HybridRankedChunk:
     keyword_rank: int | None = None
     semantic_score: float | None = None
     keyword_score: float | None = None
+    cross_encoder_score: float | None = None
+    final_selection_rank: int | None = None
 
     def __post_init__(self) -> None:
         if self.rank <= 0:
@@ -102,6 +97,7 @@ class HybridRankedChunk:
         for name, value in (
             ("Semantic rank", self.semantic_rank),
             ("Keyword rank", self.keyword_rank),
+            ("Final selection rank", self.final_selection_rank),
         ):
             if value is not None and value <= 0:
                 raise ValueError(f"{name} must be positive.")
@@ -109,8 +105,11 @@ class HybridRankedChunk:
         for name, value in (
             ("Semantic score", self.semantic_score),
             ("Keyword score", self.keyword_score),
+            ("Cross-encoder score", self.cross_encoder_score),
         ):
-            if value is not None and (not math.isfinite(value) or value < 0):
+            if value is not None and (
+                not math.isfinite(value) or value < 0
+            ):
                 raise ValueError(f"{name} must be finite and non-negative.")
 
 
@@ -127,12 +126,21 @@ class RetrievalOutcome:
     filters: RetrievalFilters | None
     latency_ms: int
 
-    # Final ordered list passed to answer generation.
+    # Exact ordered evidence passed to answer generation.
     selected_results: list[HybridRankedChunk] = field(default_factory=list)
 
-    # Voyage telemetry. Scores are stored separately from RRF scores.
+    # Voyage telemetry. These scores are separate from RRF scores.
     reranking_model: str | None = None
     reranking_status: str = "disabled"
     reranking_latency_ms: int = 0
     reranking_tokens: int = 0
     reranking_scores: list[dict[str, Any]] = field(default_factory=list)
+
+    # Retrieval-stage limits.
+    semantic_candidate_limit: int = 30
+    keyword_candidate_limit: int = 30
+
+    # Evidence-selection telemetry.
+    evidence_token_budget: int = 2500
+    evidence_tokens_used: int = 0
+    evidence_selection: dict[str, Any] = field(default_factory=dict)

@@ -1,8 +1,10 @@
+
 import logging
 from dataclasses import replace
 from time import perf_counter
 
 from hamilton_assistant.embeddings import EmbeddingProvider, EmbeddingResult
+from hamilton_assistant.retrieval.evidence_selector import EvidenceSelector
 from hamilton_assistant.retrieval.hybrid_ranker import ReciprocalRankFusion
 from hamilton_assistant.retrieval.keyword_repository import KeywordSearchRepository
 from hamilton_assistant.retrieval.models import (
@@ -17,10 +19,17 @@ logger = logging.getLogger(__name__)
 
 
 class RetrievalService:
-    """Coordinate hybrid retrieval and optional Voyage reranking."""
+    """Coordinate hybrid retrieval, reranking, and evidence selection."""
 
     DEFAULT_TENANT_ID = "hamilton-city"
+
     DEFAULT_CANDIDATE_LIMIT = 20
+    DEFAULT_SEMANTIC_CANDIDATE_LIMIT = 30
+    DEFAULT_KEYWORD_CANDIDATE_LIMIT = 30
+
+    DEFAULT_FINAL_LIMIT = 5
+    DEFAULT_EVIDENCE_TOKEN_BUDGET = 2500
+
     MAX_LIMIT = 100
 
     def __init__(
@@ -28,26 +37,38 @@ class RetrievalService:
         embedding_provider: EmbeddingProvider,
         tenant_id: str = DEFAULT_TENANT_ID,
         candidate_limit: int = DEFAULT_CANDIDATE_LIMIT,
+        semantic_candidate_limit: int = DEFAULT_SEMANTIC_CANDIDATE_LIMIT,
+        keyword_candidate_limit: int = DEFAULT_KEYWORD_CANDIDATE_LIMIT,
+        evidence_token_budget: int = DEFAULT_EVIDENCE_TOKEN_BUDGET,
         semantic_repository: SemanticSearchRepository | None = None,
         keyword_repository: KeywordSearchRepository | None = None,
         ranker: ReciprocalRankFusion | None = None,
         reranker: VoyageReranker | None = None,
+        evidence_selector: EvidenceSelector | None = None,
     ) -> None:
         if not isinstance(tenant_id, str) or not tenant_id.strip():
             raise ValueError("Tenant ID cannot be empty.")
 
-        if not isinstance(candidate_limit, int) or isinstance(candidate_limit, bool):
-            raise TypeError("Candidate limit must be an integer.")
-
-        if not 1 <= candidate_limit <= self.MAX_LIMIT:
-            raise ValueError(f"Candidate limit must be between 1 and {self.MAX_LIMIT}.")
+        self._validate_positive_limit(candidate_limit, "Candidate limit")
+        self._validate_positive_limit(
+            semantic_candidate_limit, "Semantic candidate limit"
+        )
+        self._validate_positive_limit(
+            keyword_candidate_limit, "Keyword candidate limit"
+        )
+        self._validate_positive_token_budget(evidence_token_budget)
 
         if not callable(getattr(embedding_provider, "embed", None)):
             raise TypeError("Embedding provider must implement embed().")
 
         self.tenant_id = tenant_id
         self.embedding_provider = embedding_provider
+
+        # Backward-compatible name: this is the post-fusion candidate limit.
         self.candidate_limit = candidate_limit
+        self.semantic_candidate_limit = semantic_candidate_limit
+        self.keyword_candidate_limit = keyword_candidate_limit
+        self.evidence_token_budget = evidence_token_budget
 
         self.semantic_repository = (
             semantic_repository
@@ -61,11 +82,27 @@ class RetrievalService:
         )
         self.ranker = ranker if ranker is not None else ReciprocalRankFusion()
         self.reranker = reranker
+        self.evidence_selector = (
+            evidence_selector
+            if evidence_selector is not None
+            else EvidenceSelector(
+                limit=candidate_limit,
+                token_budget=evidence_token_budget,
+            )
+        )
+
+    @staticmethod
+    def _validate_positive_token_budget(value: int) -> None:
+        if not isinstance(value, int) or isinstance(value, bool):
+            raise TypeError("Evidence token budget must be an integer.")
+
+        if value <= 0:
+            raise ValueError("Evidence token budget must be positive.")
 
     def retrieve(
         self,
         query_text: str,
-        limit: int = 10,
+        limit: int = DEFAULT_FINAL_LIMIT,
         filters: RetrievalFilters | None = None,
     ) -> list[HybridRankedChunk]:
         """Retrieve chunks, applying reranking when configured."""
@@ -90,7 +127,7 @@ class RetrievalService:
         self,
         query_text: str,
         embedding: EmbeddingResult,
-        limit: int = 10,
+        limit: int = DEFAULT_FINAL_LIMIT,
         filters: RetrievalFilters | None = None,
     ) -> list[HybridRankedChunk]:
         """Retrieve using an existing embedding."""
@@ -105,7 +142,7 @@ class RetrievalService:
     def retrieve_detailed(
         self,
         query_text: str,
-        limit: int = 10,
+        limit: int = DEFAULT_FINAL_LIMIT,
         filters: RetrievalFilters | None = None,
     ) -> RetrievalOutcome:
         """Retrieve and return detailed stage-by-stage results."""
@@ -132,7 +169,7 @@ class RetrievalService:
         self,
         query_text: str,
         embedding: EmbeddingResult,
-        limit: int = 10,
+        limit: int = DEFAULT_FINAL_LIMIT,
         filters: RetrievalFilters | None = None,
     ) -> RetrievalOutcome:
         """Retrieve with a supplied embedding and return detailed results."""
@@ -161,44 +198,47 @@ class RetrievalService:
         filters: RetrievalFilters | None,
         started_at: float,
     ) -> RetrievalOutcome:
-        """Execute hybrid retrieval and optional reranking."""
+        """Execute hybrid retrieval, reranking, and evidence selection."""
 
         semantic_results = self.semantic_repository.search(
             query_vector=embedding.vector,
             model=embedding.model,
-            limit=self.candidate_limit,
+            limit=self.semantic_candidate_limit,
             filters=filters,
         )
 
         keyword_results = self.keyword_repository.search(
             query_text=query_text,
-            limit=self.candidate_limit,
+            limit=self.keyword_candidate_limit,
             filters=filters,
         )
 
-        # Keep the full candidate pool so Voyage can reorder it.
         fused_results = self.ranker.fuse(
             semantic_results=semantic_results,
             keyword_results=keyword_results,
             limit=self.candidate_limit,
         )
 
-        selected_results = fused_results[:limit]
         reranking_model = None
         reranking_status = "disabled"
         reranking_latency_ms = 0
         reranking_tokens = 0
         reranking_scores: list[dict] = []
 
+        ranked_candidates = fused_results
+
         if self.reranker is not None and fused_results:
             reranking_model = self.reranker.MODEL
             rerank_started_at = perf_counter()
 
             try:
+                # Rerank the entire fused pool, not just the final five.
                 response = self.reranker.rerank(
                     query=query_text,
-                    documents=[result.chunk.content for result in fused_results],
-                    top_k=limit,
+                    documents=[
+                        result.chunk.content for result in fused_results
+                    ],
+                    top_k=len(fused_results),
                 )
 
                 reranking_latency_ms = round(
@@ -206,37 +246,65 @@ class RetrievalService:
                 )
                 reranking_tokens = response.total_tokens
 
-                reranked: list[HybridRankedChunk] = []
+                reranked_items = sorted(
+                    response.results,
+                    key=lambda item: (
+                        -item.relevance_score,
+                        fused_results[item.index].rank
+                        if 0 <= item.index < len(fused_results)
+                        else float("inf"),
+                    ),
+                )
 
-                for new_rank, item in enumerate(response.results, start=1):
+                reranked: list[HybridRankedChunk] = []
+                seen_indices: set[int] = set()
+
+                for new_rank, item in enumerate(reranked_items, start=1):
                     if not 0 <= item.index < len(fused_results):
                         raise ValueError(
                             "Reranker returned an invalid candidate index."
                         )
 
+                    if item.index in seen_indices:
+                        raise ValueError(
+                            "Reranker returned a duplicate candidate index."
+                        )
+
+                    seen_indices.add(item.index)
                     original = fused_results[item.index]
 
-                    reranked.append(replace(original, rank=new_rank))
+                    reranked_chunk = replace(
+                        original,
+                        rank=new_rank,
+                        cross_encoder_score=item.relevance_score,
+                    )
+                    reranked.append(reranked_chunk)
 
                     reranking_scores.append(
                         {
                             "chunk_id": original.chunk.chunk_id,
                             "rank": new_rank,
                             "relevance_score": item.relevance_score,
+                            "cross_encoder_score": item.relevance_score,
                         }
+                    )
+
+                if len(seen_indices) != len(fused_results):
+                    raise ValueError(
+                        "Reranker returned an incomplete candidate set."
                     )
 
                 if not reranked:
                     raise ValueError("Reranker returned no results.")
 
-                selected_results = reranked
+                ranked_candidates = reranked
                 reranking_status = "success"
 
             except Exception:
                 reranking_latency_ms = round(
                     (perf_counter() - rerank_started_at) * 1000
                 )
-                selected_results = fused_results[:limit]
+                ranked_candidates = fused_results
                 reranking_status = "fallback"
                 reranking_scores = []
 
@@ -244,7 +312,39 @@ class RetrievalService:
                     "Voyage reranking failed. Falling back to RRF results."
                 )
 
+        selection = self.evidence_selector.select(
+            query=query_text,
+            candidates=ranked_candidates,
+            limit=limit,
+        )
+
+        selected_results = selection.results
+        selection_ranks = {
+            result.chunk.chunk_id: result.final_selection_rank
+            for result in selected_results
+        }
+
+        # Record final selection rank alongside each Voyage score.
+        for score_record in reranking_scores:
+            score_record["final_selection_rank"] = selection_ranks.get(
+                score_record["chunk_id"]
+            )
+
         latency_ms = round((perf_counter() - started_at) * 1000)
+
+        evidence_selection = {
+            "limit": limit,
+            "estimated_tokens": selection.estimated_tokens,
+            "token_budget": self.evidence_token_budget,
+            "query_terms": list(selection.query_terms),
+            "covered_query_terms": list(selection.covered_query_terms),
+            "duplicate_count": selection.duplicate_count,
+            "token_budget_skips": selection.token_budget_skips,
+            "limit_skips": selection.limit_skips,
+            "selected_chunk_ids": [
+                result.chunk.chunk_id for result in selected_results
+            ],
+        }
 
         return RetrievalOutcome(
             semantic_results=semantic_results,
@@ -261,11 +361,31 @@ class RetrievalService:
             reranking_latency_ms=reranking_latency_ms,
             reranking_tokens=reranking_tokens,
             reranking_scores=reranking_scores,
+            semantic_candidate_limit=self.semantic_candidate_limit,
+            keyword_candidate_limit=self.keyword_candidate_limit,
+            evidence_token_budget=self.evidence_token_budget,
+            evidence_tokens_used=selection.estimated_tokens,
+            evidence_selection=evidence_selection,
         )
 
     def _validate_final_limit(self, limit: int) -> None:
         if limit > self.candidate_limit:
             raise ValueError("Final result limit cannot exceed the candidate limit.")
+
+        if limit > self.evidence_selector.limit:
+            raise ValueError(
+                "Final result limit cannot exceed the evidence selector limit."
+            )
+
+    @classmethod
+    def _validate_positive_limit(cls, value: int, label: str) -> None:
+        if not isinstance(value, int) or isinstance(value, bool):
+            raise TypeError(f"{label} must be an integer.")
+
+        if not 1 <= value <= cls.MAX_LIMIT:
+            raise ValueError(
+                f"{label} must be between 1 and {cls.MAX_LIMIT}."
+            )
 
     @staticmethod
     def _validate_query(query_text: str) -> None:
@@ -274,11 +394,7 @@ class RetrievalService:
 
     @classmethod
     def _validate_limit(cls, limit: int) -> None:
-        if not isinstance(limit, int) or isinstance(limit, bool):
-            raise TypeError("Limit must be an integer.")
-
-        if not 1 <= limit <= cls.MAX_LIMIT:
-            raise ValueError(f"Limit must be between 1 and {cls.MAX_LIMIT}.")
+        cls._validate_positive_limit(limit, "Limit")
 
     @staticmethod
     def _validate_filters(filters: RetrievalFilters | None) -> None:

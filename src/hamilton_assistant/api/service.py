@@ -1,4 +1,4 @@
-﻿
+
 import logging
 import os
 from collections.abc import Callable, Iterator
@@ -369,6 +369,7 @@ class ChatService:
 
         retrieved_chunks: list[str] = []
         evidence_sources: dict[str, dict[str, str]] = {}
+        retrieved_chunk_ids: list[int] = []
         retrieval_outcome = None
 
         if self.retrieval_service is not None:
@@ -384,7 +385,7 @@ class ChatService:
                     limit=self.retrieval_limit,
                 )
 
-                # Use Voyage-ranked results when available.
+               # Use Voyage-ranked results when available.
                 # Otherwise, preserve the existing RRF results when reranking is disabled.
                 results = (
                     retrieval_outcome.selected_results
@@ -393,7 +394,7 @@ class ChatService:
                 (
                     retrieved_chunks,
                     evidence_sources,
-                    _,
+                    retrieved_chunk_ids,
                 ) = format_retrieved_evidence_with_ids(results)
 
             else:
@@ -406,6 +407,10 @@ class ChatService:
                     format_retrieved_evidence(results)
                 )
 
+                retrieved_chunk_ids = [
+                    result.chunk.chunk_id for result in results
+                ]
+
         try:
             context_result = self.context_pipeline.prepare(
                 question=message,
@@ -414,6 +419,16 @@ class ChatService:
             )
 
             assembly = context_result.assembly
+
+            included_chunk_ids = [
+                retrieved_chunk_ids[index]
+                for index in assembly.included_retrieved_indices
+            ]
+
+            dropped_chunk_ids = [
+                retrieved_chunk_ids[index]
+                for index in assembly.dropped_retrieved_indices
+            ]
 
         except ContextBudgetExceededError:
             return None, [], False
@@ -428,6 +443,8 @@ class ChatService:
                 self.retrieval_repository.record_retrieval_run(
                     interaction_id=interaction_id,
                     outcome=retrieval_outcome,
+                    included_chunk_ids=included_chunk_ids,
+                    dropped_chunk_ids=dropped_chunk_ids,
                     tenant_id=self.tenant_id,
                 )
             except Exception:
@@ -943,7 +960,3 @@ def create_chat_service() -> ChatService:
         interaction_repository=interaction_repository,
         retrieval_repository=retrieval_repository,
     )
-
-
-
-

@@ -10,9 +10,9 @@ from hamilton_assistant.context import (
 def test_default_context_budget():
     budget = ContextBudget()
 
-    assert budget.max_context_tokens == 4000
-    assert budget.reserved_output_tokens == 500
-    assert budget.available_input_tokens == 3500
+    assert budget.max_context_tokens == 4500
+    assert budget.reserved_output_tokens == 800
+    assert budget.available_input_tokens == 3700
 
 
 def test_custom_context_budget():

@@ -8,7 +8,7 @@ def test_openai_config():
 
     assert config.provider == "openai"
     assert config.model == "gpt-6-luna"
-    assert config.max_output_tokens == 500
+    assert config.max_output_tokens == 800
 
 
 def test_cheap_config():

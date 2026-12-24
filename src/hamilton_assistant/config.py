@@ -8,7 +8,7 @@ ProviderName = Literal["openai", "cheap", "local"]
 class ModelConfig:
     provider: ProviderName
     model: str
-    max_output_tokens: int = 500
+    max_output_tokens: int = 800
 
 
 MODEL_CONFIGS = {

@@ -178,7 +178,7 @@ class OpenAIProvider:
         self,
         client,
         model: str,
-        max_output_tokens: int = 500,
+        max_output_tokens: int = 800,
         max_attempts: int = 3,
         trace_store: TraceStore | None = None,
     ):

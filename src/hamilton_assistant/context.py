@@ -10,8 +10,8 @@ class ContextBudgetExceededError(ValueError):
 class ContextBudget:
     """Defines the token budget available for one model request."""
 
-    max_context_tokens: int = 4000
-    reserved_output_tokens: int = 500
+    max_context_tokens: int = 4500
+    reserved_output_tokens: int = 800
 
     @property
     def available_input_tokens(self) -> int:

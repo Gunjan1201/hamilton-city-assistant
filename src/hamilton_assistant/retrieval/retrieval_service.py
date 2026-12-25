@@ -1,4 +1,5 @@
 import logging
+import math
 from collections.abc import Sequence
 from dataclasses import replace
 from time import perf_counter
@@ -171,6 +172,42 @@ class RetrievalService:
             started_at=started_at,
         )
 
+    @staticmethod
+    def _build_reranker_document(result: HybridRankedChunk) -> str:
+        """Add document metadata and heading context to reranker input."""
+
+        chunk = result.chunk
+        metadata = chunk.metadata or {}
+
+        heading_path = metadata.get("heading_path", [])
+
+        if isinstance(heading_path, (list, tuple)):
+            heading = " > ".join(
+                str(part).strip()
+                for part in heading_path
+                if part is not None and str(part).strip()
+            )
+        elif isinstance(heading_path, str):
+            heading = heading_path.strip()
+        else:
+            heading = ""
+
+        sections = []
+
+        if chunk.title:
+            sections.append(f"Document: {chunk.title}")
+
+        if chunk.category:
+            sections.append(f"Category: {chunk.category}")
+
+        if heading:
+            sections.append(f"Section: {heading}")
+
+        sections.append("")
+        sections.append(chunk.content)
+
+        return "\n".join(sections)
+
     def retrieve_with_embedding_detailed(
         self,
         query_text: str,
@@ -332,7 +369,10 @@ class RetrievalService:
                 # resident question rather than a rewritten alternative.
                 response = self.reranker.rerank(
                     query=rerank_query,
-                    documents=[result.chunk.content for result in fused_results],
+                    documents=[
+                        self._build_reranker_document(result)
+                        for result in fused_results
+                    ],
                     top_k=len(fused_results),
                 )
 
@@ -340,6 +380,16 @@ class RetrievalService:
                     (perf_counter() - rerank_started_at) * 1000
                 )
                 reranking_tokens = response.total_tokens
+
+                # Validate all reranker scores before sorting.
+                for item in response.results:
+                    score = item.relevance_score
+
+                    if isinstance(score, bool) or not isinstance(score, (int, float)):
+                        raise TypeError("Reranker relevance scores must be numeric.")
+
+                    if not math.isfinite(score):
+                        raise ValueError("Reranker relevance scores must be finite.")
 
                 reranked_items = sorted(
                     response.results,

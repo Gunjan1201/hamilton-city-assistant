@@ -383,7 +383,14 @@ def test_voyage_reranking_selects_results_in_provider_order(
 
     reranker.rerank.assert_called_once_with(
         query="Which City information is most relevant?",
-        documents=[candidate.chunk.content for candidate in candidates],
+        documents=[
+            (
+                f"Document: {candidate.chunk.title}\n"
+                f"Category: {candidate.chunk.category}\n\n"
+                f"{candidate.chunk.content}"
+            )
+            for candidate in candidates
+        ],
         top_k=3,
     )
 
@@ -650,7 +657,14 @@ def test_multi_query_retrieval_batches_embeddings_and_reranks_original_question(
 
     reranker.rerank.assert_called_once_with(
         query=primary_query,
-        documents=[candidate.chunk.content for candidate in candidates],
+        documents=[
+            (
+                f"Document: {candidate.chunk.title}\n"
+                f"Category: {candidate.chunk.category}\n\n"
+                f"{candidate.chunk.content}"
+            )
+            for candidate in candidates
+        ],
         top_k=4,
     )
 
@@ -701,3 +715,44 @@ def test_multi_query_retrieval_deduplicates_empty_and_repeated_alternatives(
 
     assert len(ranker.fuse_rankings.call_args.kwargs["semantic_rankings"]) == 2
     assert len(ranker.fuse_rankings.call_args.kwargs["keyword_rankings"]) == 2
+
+
+@pytest.mark.parametrize(
+    "invalid_score",
+    [
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+        "invalid",
+        True,
+    ],
+)
+def test_invalid_voyage_scores_fall_back_to_rrf(
+    service,
+    repositories,
+    invalid_score,
+):
+    _, _, ranker = repositories
+    candidates = make_reranking_candidates()
+    ranker.fuse.return_value = candidates
+
+    reranker = MagicMock()
+    reranker.MODEL = "rerank-3"
+    reranker.rerank.return_value = SimpleNamespace(
+        results=[
+            SimpleNamespace(index=0, relevance_score=invalid_score),
+            SimpleNamespace(index=1, relevance_score=0.85),
+            SimpleNamespace(index=2, relevance_score=0.40),
+        ],
+        total_tokens=100,
+    )
+    service.reranker = reranker
+
+    outcome = service.retrieve_detailed(
+        "City information",
+        limit=2,
+    )
+
+    assert outcome.reranking_status == "fallback"
+    assert outcome.reranking_scores == []
+    assert [item.chunk.chunk_id for item in outcome.selected_results] == [1, 2]

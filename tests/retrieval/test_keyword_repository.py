@@ -84,6 +84,33 @@ def test_keyword_search_uses_runtime_connection() -> None:
     mock_connection.assert_called_once_with("hamilton-city")
 
 
+def test_keyword_search_weights_heading_title_and_content(
+    mock_database: tuple[MagicMock, MagicMock],
+) -> None:
+    connection_context, connection = mock_database
+
+    with patch(
+        "hamilton_assistant.retrieval.keyword_repository.get_connection",
+        return_value=connection_context,
+    ):
+        KeywordSearchRepository().search("green bin accepted items")
+
+    query, parameters = connection.execute.call_args.args
+
+    assert "heading_path" in query
+    assert "jsonb_array_elements_text" in query
+    assert "setweight" in query
+    assert "'A'" in query
+    assert "'B'" in query
+    assert "'C'" in query
+    assert "documents.title" in query
+    assert "chunks.content" in query
+    assert "ts_rank_cd" in query
+
+    assert parameters[0] == "green OR bin OR accepted OR items"
+    assert parameters[5] == 10
+
+
 def test_keyword_search_applies_category_filter(
     mock_database: tuple[MagicMock, MagicMock],
 ) -> None:
@@ -100,8 +127,8 @@ def test_keyword_search_applies_category_filter(
     query, parameters = connection.execute.call_args.args
 
     assert "cardinality(%s::text[])" in query
+    assert parameters[1] == ["waste_recycling"]
     assert parameters[2] == ["waste_recycling"]
-    assert parameters[3] == ["waste_recycling"]
 
 
 def test_keyword_search_applies_source_url_filter(
@@ -121,8 +148,8 @@ def test_keyword_search_applies_source_url_filter(
     query, parameters = connection.execute.call_args.args
 
     assert "documents.source_url = ANY(%s::text[])" in query
+    assert parameters[3] == [source_url]
     assert parameters[4] == [source_url]
-    assert parameters[5] == [source_url]
 
 
 def test_keyword_search_applies_combined_filters(
@@ -144,10 +171,10 @@ def test_keyword_search_applies_combined_filters(
 
     _, parameters = connection.execute.call_args.args
 
+    assert parameters[1] == ["waste_recycling"]
     assert parameters[2] == ["waste_recycling"]
-    assert parameters[3] == ["waste_recycling"]
+    assert parameters[3] == [source_url]
     assert parameters[4] == [source_url]
-    assert parameters[5] == [source_url]
 
 
 def test_keyword_search_without_filters_uses_empty_filter_arrays(
@@ -163,10 +190,10 @@ def test_keyword_search_without_filters_uses_empty_filter_arrays(
 
     _, parameters = connection.execute.call_args.args
 
+    assert parameters[1] == []
     assert parameters[2] == []
     assert parameters[3] == []
     assert parameters[4] == []
-    assert parameters[5] == []
 
 
 def test_keyword_search_rejects_invalid_filters(

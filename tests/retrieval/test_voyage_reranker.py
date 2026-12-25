@@ -161,21 +161,22 @@ def test_empty_provider_response_is_rejected(client, response):
 
 
 @pytest.mark.parametrize(
-    ("indexes", "scores"),
+    ("indexes", "scores", "expected_exception"),
     [
-        ((0, 0), (0.9, 0.8)),
-        ((-1,), (0.9,)),
-        ((2,), (0.9,)),
-        ((True,), (0.9,)),
-        ((0,), (float("nan"),)),
-        ((0,), (float("inf"),)),
-        ((0,), ("invalid",)),
+        ((0, 0), (0.9, 0.8), ValueError),
+        ((-1,), (0.9,), ValueError),
+        ((2,), (0.9,), ValueError),
+        ((True,), (0.9,), TypeError),
+        ((0,), (float("nan"),), ValueError),
+        ((0,), (float("inf"),), ValueError),
+        ((0,), ("invalid",), ValueError),
     ],
 )
 def test_invalid_provider_results_are_rejected(
     client,
     indexes,
     scores,
+    expected_exception,
 ):
     client.rerank.return_value = make_response(
         indexes=indexes,
@@ -184,7 +185,7 @@ def test_invalid_provider_results_are_rejected(
 
     reranker = VoyageReranker(client=client)
 
-    with pytest.raises(ValueError):
+    with pytest.raises(expected_exception):
         reranker.rerank(
             query="recycling",
             documents=["Document A", "Document B"],

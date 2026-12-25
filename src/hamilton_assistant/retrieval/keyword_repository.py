@@ -9,7 +9,7 @@ from hamilton_assistant.retrieval.models import (
 
 
 class KeywordSearchRepository:
-    """Search active City document chunks using PostgreSQL full-text search."""
+    """Search active City document chunks using weighted full-text search."""
 
     DEFAULT_TENANT_ID = "hamilton-city"
     MAX_LIMIT = 100
@@ -26,11 +26,11 @@ class KeywordSearchRepository:
         limit: int = 10,
         filters: RetrievalFilters | None = None,
     ) -> list[RankedChunk]:
-        """Find matching chunks with optional metadata filters.
+        """Find matching chunks using weighted headings, titles and content.
 
-        Uses OR between query terms so relevant chunks do not need
-        to contain every meaningful word in the user's question.
-        PostgreSQL handles English stemming and stop-word removal.
+        Heading paths receive the strongest weight, followed by document
+        titles and then chunk content. OR-based query terms preserve the
+        existing behavior of allowing partial term matches.
 
         Metadata filters are applied before ranking and limiting.
         """
@@ -45,47 +45,100 @@ class KeywordSearchRepository:
         source_urls = list(filters.source_urls) if filters else []
 
         query = """
+            WITH query_terms AS (
+                SELECT websearch_to_tsquery('english', %s) AS query
+            ),
+            searchable_chunks AS (
+                SELECT
+                    chunks.id,
+                    chunks.source_document_id,
+                    chunks.chunk_index,
+                    chunks.content,
+                    documents.source_url,
+                    documents.title,
+                    COALESCE(
+                        NULLIF(chunks.metadata->>'category', ''),
+                        NULLIF(documents.source_metadata->>'category', ''),
+                        'uncategorized'
+                    ) AS category,
+                    chunks.metadata,
+                    (
+                        setweight(
+                            to_tsvector(
+                                'english',
+                                CASE
+                                    WHEN jsonb_typeof(
+                                        chunks.metadata->'heading_path'
+                                    ) = 'array'
+                                    THEN (
+                                        SELECT string_agg(
+                                            heading.value,
+                                            ' '
+                                        )
+                                        FROM jsonb_array_elements_text(
+                                            chunks.metadata->'heading_path'
+                                        ) AS heading(value)
+                                    )
+                                    ELSE COALESCE(
+                                        chunks.metadata->>'heading_path',
+                                        ''
+                                    )
+                                END
+                            ),
+                            'A'
+                        )
+                        ||
+                        setweight(
+                            to_tsvector(
+                                'english',
+                                COALESCE(documents.title, '')
+                            ),
+                            'B'
+                        )
+                        ||
+                        setweight(
+                            to_tsvector('english', chunks.content),
+                            'C'
+                        )
+                    ) AS search_vector
+                FROM document_chunks AS chunks
+                JOIN source_documents AS documents
+                    ON documents.id = chunks.source_document_id
+                WHERE documents.is_active = TRUE
+                  AND (
+                      cardinality(%s::text[]) = 0
+                      OR COALESCE(
+                          NULLIF(chunks.metadata->>'category', ''),
+                          NULLIF(documents.source_metadata->>'category', ''),
+                          'uncategorized'
+                      ) = ANY(%s::text[])
+                  )
+                  AND (
+                      cardinality(%s::text[]) = 0
+                      OR documents.source_url = ANY(%s::text[])
+                  )
+            )
             SELECT
-                chunks.id,
-                chunks.source_document_id,
-                chunks.chunk_index,
-                chunks.content,
-                documents.source_url,
-                documents.title,
-                COALESCE(
-                    NULLIF(chunks.metadata->>'category', ''),
-                    NULLIF(documents.source_metadata->>'category', ''),
-                    'uncategorized'
-                ) AS category,
-                chunks.metadata,
+                searchable_chunks.id,
+                searchable_chunks.source_document_id,
+                searchable_chunks.chunk_index,
+                searchable_chunks.content,
+                searchable_chunks.source_url,
+                searchable_chunks.title,
+                searchable_chunks.category,
+                searchable_chunks.metadata,
                 ts_rank_cd(
-                    to_tsvector('english', chunks.content),
-                    websearch_to_tsquery('english', %s)
+                    searchable_chunks.search_vector,
+                    query_terms.query
                 ) AS keyword_score
-            FROM document_chunks AS chunks
-            JOIN source_documents AS documents
-                ON documents.id = chunks.source_document_id
-            WHERE documents.is_active = TRUE
-              AND to_tsvector('english', chunks.content)
-                  @@ websearch_to_tsquery('english', %s)
-              AND (
-                  cardinality(%s::text[]) = 0
-                  OR COALESCE(
-                      NULLIF(chunks.metadata->>'category', ''),
-                      NULLIF(documents.source_metadata->>'category', ''),
-                      'uncategorized'
-                  ) = ANY(%s::text[])
-              )
-              AND (
-                  cardinality(%s::text[]) = 0
-                  OR documents.source_url = ANY(%s::text[])
-              )
-            ORDER BY keyword_score DESC, chunks.id ASC
+            FROM searchable_chunks
+            CROSS JOIN query_terms
+            WHERE searchable_chunks.search_vector @@ query_terms.query
+            ORDER BY keyword_score DESC, searchable_chunks.id ASC
             LIMIT %s
         """
 
         parameters = (
-            search_query,
             search_query,
             categories,
             categories,

@@ -399,6 +399,15 @@ class ChatService:
                 preprocessing_result = self.query_preprocessor.preprocess(message)
 
                 if preprocessing_result is not None:
+                    if preprocessing_result is not None:
+                        logger.info(
+                            "Query preprocessing diagnostics: rewritten_query=%r alternatives=%r categories=%r",
+                            preprocessing_result.rewritten_query,
+                            preprocessing_result.alternative_queries,
+                            preprocessing_result.categories,
+                        )
+
+                    rewritten_query = preprocessing_result.rewritten_query.strip()
                     rewritten_query = preprocessing_result.rewritten_query.strip()
 
                     if rewritten_query:

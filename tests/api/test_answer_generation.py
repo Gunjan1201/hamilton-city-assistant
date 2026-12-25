@@ -1,18 +1,12 @@
 from hamilton_assistant.api.answer_generation import (
     format_retrieved_evidence,
     get_included_sources,
+    get_included_sources_for_chunks,
     select_cited_sources,
 )
 from hamilton_assistant.retrieval.models import (
     HybridRankedChunk,
     RetrievedChunk,
-)
-
-from hamilton_assistant.api.answer_generation import (
-    format_retrieved_evidence,
-    get_included_sources,
-    get_included_sources_for_chunks,
-    select_cited_sources,
 )
 
 
@@ -177,12 +171,7 @@ def test_select_cited_sources_returns_only_sources_in_final_section():
         },
     ]
 
-    answer = (
-        "Garbage information [S1]. "
-        "Recycling information [S2].\n\n"
-        "Sources:\n"
-        "[S2]\n"
-    )
+    answer = "Garbage information [S1]. Recycling information [S2].\n\nSources:\n[S2]\n"
 
     selected = select_cited_sources(answer, sources)
 
@@ -265,12 +254,7 @@ def test_select_cited_sources_rejects_non_final_sources_section():
         "category": "waste_recycling",
     }
 
-    answer = (
-        "Answer.\n\n"
-        "Sources:\n"
-        "[S1]\n\n"
-        "Additional text after sources."
-    )
+    answer = "Answer.\n\nSources:\n[S1]\n\nAdditional text after sources."
 
     selected = select_cited_sources(answer, [source])
 
@@ -285,10 +269,14 @@ def test_select_cited_sources_returns_empty_without_sources_section():
         "category": "waste_recycling",
     }
 
-    assert select_cited_sources(
-        "I cannot verify this information.",
-        [source],
-    ) == []
+    assert (
+        select_cited_sources(
+            "I cannot verify this information.",
+            [source],
+        )
+        == []
+    )
+
 
 def test_format_retrieved_evidence_with_ids_preserves_chunk_identity():
     from hamilton_assistant.api.answer_generation import (

@@ -94,7 +94,7 @@ class VoyageReranker:
             score = getattr(result, "relevance_score", None)
 
             if not isinstance(index, int) or isinstance(index, bool):
-                raise ValueError("Voyage returned an invalid document index.")
+                raise TypeError("Voyage returned an invalid document index.")
 
             if index < 0 or index >= len(documents):
                 raise ValueError("Voyage returned an invalid document index.")

@@ -1,4 +1,3 @@
-﻿
 import json
 from pathlib import Path
 from unittest.mock import Mock
@@ -12,10 +11,9 @@ from hamilton_assistant.retrieval.evaluation import (
     RetrievalMetrics,
 )
 from hamilton_assistant.retrieval.models import (
-    HybridRankedChunk,
     RankedChunk,
-    RetrievedChunk,
     RetrievalFilters,
+    RetrievedChunk,
 )
 from hamilton_assistant.retrieval.retrieval_benchmark import (
     CATEGORY_FILTERS,
@@ -355,12 +353,8 @@ def test_run_comparison_reuses_one_embedding_for_both_searches() -> None:
         categories=("waste_recycling",)
     )
 
-    assert comparison.baseline_evaluations == [
-        ("garbage_collection", baseline_metrics)
-    ]
-    assert comparison.filtered_evaluations == [
-        ("garbage_collection", filtered_metrics)
-    ]
+    assert comparison.baseline_evaluations == [("garbage_collection", baseline_metrics)]
+    assert comparison.filtered_evaluations == [("garbage_collection", filtered_metrics)]
 
     assert comparison.baseline_summary.recall_at_k == 0.5
     assert comparison.filtered_summary.recall_at_k == 1.0
@@ -597,11 +591,7 @@ def test_traced_benchmark_uses_rewritten_query_but_original_context():
             "result": type(
                 "PreprocessingResultMock",
                 (),
-                {
-                    "rewritten_query": (
-                        "How to report missed garbage collection?"
-                    )
-                },
+                {"rewritten_query": ("How to report missed garbage collection?")},
             )(),
             "latency_ms": 125.0,
             "input_tokens": 50,
@@ -628,14 +618,10 @@ def test_traced_benchmark_uses_rewritten_query_but_original_context():
 
     context_pipeline.prepare.assert_called_once()
     assert context_pipeline.prepare.call_args.kwargs["question"] == case.query
-    assert context_pipeline.prepare.call_args.kwargs["retrieved_chunks"] == [
-        result
-    ]
+    assert context_pipeline.prepare.call_args.kwargs["retrieved_chunks"] == [result]
 
     assert traces[0].query == case.query
-    assert traces[0].rewritten_query == (
-        "How to report missed garbage collection?"
-    )
+    assert traces[0].rewritten_query == ("How to report missed garbage collection?")
     assert traces[0].preprocessing_status == "success"
     assert traces[0].preprocessing_input_tokens == 50
     assert traces[0].preprocessing_output_tokens == 20
@@ -706,5 +692,3 @@ def test_traced_benchmark_without_preprocessing_keeps_original_query():
         limit=5,
     )
     assert traces[0].preprocessing_status == "disabled"
-
-

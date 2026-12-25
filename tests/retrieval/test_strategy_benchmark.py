@@ -71,6 +71,7 @@ def create_summary(
         ndcg_at_k=ndcg,
     )
 
+
 def create_test_dependencies():
     embedding = create_embedding()
 

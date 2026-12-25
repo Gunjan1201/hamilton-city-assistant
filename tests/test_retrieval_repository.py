@@ -23,7 +23,6 @@ def make_result(
     return SimpleNamespace(chunk=chunk, rank=rank, score=score)
 
 
-
 def make_outcome():
     return SimpleNamespace(
         semantic_results=[
@@ -143,7 +142,6 @@ def test_record_retrieval_run_persists_all_stages(monkeypatch):
     assert payload["evidence_selection"]["token_budget"] == 2500
     assert payload["evidence_selection"]["estimated_tokens_used"] == 120
     assert payload["evidence_selection"]["selected_count"] == 2
-
 
     assert run_params[0] == "test-tenant"
     assert run_params[1] == retrieval_repository.UUID(interaction_id)

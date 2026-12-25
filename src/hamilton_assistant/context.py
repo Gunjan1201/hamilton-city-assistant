@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass, field
 
 from hamilton_assistant.retrieval.models import HybridRankedChunk
@@ -124,8 +123,7 @@ class ContextAssembler:
                 {
                     "role": "user",
                     "content": (
-                        "Relevant City information:\n"
-                        + "\n\n".join(evidence_parts)
+                        "Relevant City information:\n" + "\n\n".join(evidence_parts)
                     ),
                 }
             )
@@ -141,10 +139,7 @@ class ContextAssembler:
 
     @staticmethod
     def _estimate_messages(messages: list[dict]) -> int:
-        return sum(
-            estimate_tokens(message["content"])
-            for message in messages
-        )
+        return sum(estimate_tokens(message["content"]) for message in messages)
 
     @staticmethod
     def _build_source_labels(
@@ -196,8 +191,7 @@ class ContextAssembler:
                 )
 
         if not isinstance(retrieved_chunks, list) or not all(
-            isinstance(chunk, HybridRankedChunk)
-            for chunk in retrieved_chunks
+            isinstance(chunk, HybridRankedChunk) for chunk in retrieved_chunks
         ):
             raise TypeError(
                 "Retrieved evidence must contain HybridRankedChunk objects."

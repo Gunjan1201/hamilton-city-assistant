@@ -179,11 +179,7 @@ Rules:
             len(result.categories),
             input_tokens,
             output_tokens,
-            (
-                f"{estimated_cost:.8f}"
-                if estimated_cost is not None
-                else "unavailable"
-            ),
+            (f"{estimated_cost:.8f}" if estimated_cost is not None else "unavailable"),
         )
 
         return QueryPreprocessingRun(

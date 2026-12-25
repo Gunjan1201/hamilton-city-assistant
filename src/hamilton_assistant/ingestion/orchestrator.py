@@ -1,4 +1,3 @@
-
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -83,9 +82,7 @@ class DocumentIngestionService:
         chunks = self._chunk_page(page, content)
 
         if not chunks:
-            raise ValueError(
-                f"Document {document_id} has no usable content to chunk."
-            )
+            raise ValueError(f"Document {document_id} has no usable content to chunk.")
 
         self.chunk_repository.replace_chunks(document_id, chunks)
 
@@ -141,10 +138,14 @@ class DocumentIngestionService:
             )
 
             # Backfill missing chunks from previously stored HTML if needed.
-            if existing is not None and existing.id is not None:
-                if self.chunk_repository.count_chunks(existing.id) == 0:
-                    page, content = self._extract_stored_page(source_url)
-                    self._backfill_chunks(existing.id, page, content)
+            # Backfill missing chunks from previously stored HTML if needed.
+            if (
+                existing is not None
+                and existing.id is not None
+                and self.chunk_repository.count_chunks(existing.id) == 0
+            ):
+                page, content = self._extract_stored_page(source_url)
+                self._backfill_chunks(existing.id, page, content)
 
             return IngestionResult(
                 source_url=source_url,

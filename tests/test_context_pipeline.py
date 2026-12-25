@@ -1,4 +1,3 @@
-
 from hamilton_assistant.context_pipeline import ContextPipeline
 from hamilton_assistant.retrieval.models import HybridRankedChunk, RetrievedChunk
 
@@ -64,9 +63,7 @@ def test_pipeline_combines_memory_history_and_retrieved_information():
         {"role": "assistant", "content": "I can help with that."},
     ]
 
-    retrieved = make_result(
-        "The City provides recycling collection services."
-    )
+    retrieved = make_result("The City provides recycling collection services.")
 
     result = pipeline.prepare(
         question="What about my previous question?",
@@ -80,9 +77,7 @@ def test_pipeline_combines_memory_history_and_retrieved_information():
     assert len(result.session_memory.messages_to_summarize) == 2
     assert len(result.session_memory.recent_messages) == 2
 
-    assert assembly.included_memory_summary == (
-        "Resident is interested in recycling."
-    )
+    assert assembly.included_memory_summary == ("Resident is interested in recycling.")
 
     assert len(assembly.included_history) == 2
     assert assembly.included_history == history[-2:]
@@ -98,23 +93,24 @@ def test_pipeline_combines_memory_history_and_retrieved_information():
 
     # Conversation summary is a separate message.
     summary_index = next(
-        i for i, content in enumerate(contents)
-        if "Conversation memory:" in content
+        i for i, content in enumerate(contents) if "Conversation memory:" in content
     )
 
     # Recent conversation history remains separate and chronological.
-    history_messages = messages[summary_index + 1:summary_index + 3]
+    history_messages = messages[summary_index + 1 : summary_index + 3]
     assert history_messages == history[-2:]
 
     # Retrieved City evidence is a separate message.
     evidence_index = next(
-        i for i, content in enumerate(contents)
+        i
+        for i, content in enumerate(contents)
         if "Relevant City information:" in content
     )
 
     evidence_message = messages[evidence_index]
-    assert "The City provides recycling collection services." in (
-        evidence_message["content"]
+    assert (
+        "The City provides recycling collection services."
+        in (evidence_message["content"])
     )
 
     # The current resident question is always the final message.
@@ -196,9 +192,7 @@ def test_pipeline_compresses_older_messages_when_summarizer_is_configured():
         retrieved_chunks=[],
     )
 
-    assert result.session_memory.summary == (
-        "I live in Hamilton. How can I help?"
-    )
+    assert result.session_memory.summary == ("I live in Hamilton. How can I help?")
 
     assert result.session_memory.recent_messages == history[-2:]
     assert result.session_memory.messages_to_summarize == []

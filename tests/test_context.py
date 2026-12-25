@@ -1,4 +1,3 @@
-
 import pytest
 
 from hamilton_assistant.context import (
@@ -42,6 +41,7 @@ def test_default_context_budget():
     assert budget.max_evidence_tokens == 2500
     assert budget.max_history_tokens == 600
     assert budget.max_memory_summary_tokens == 250
+
 
 def test_custom_context_budget():
     budget = ContextBudget(
@@ -177,9 +177,7 @@ def test_assembler_places_retrieval_before_question():
     )
     question_message = result.messages[-1]
 
-    assert evidence_message["content"].index(
-        "Garbage collection happens weekly."
-    ) >= 0
+    assert evidence_message["content"].index("Garbage collection happens weekly.") >= 0
     assert "When is garbage collected?" in question_message["content"]
     assert result.messages.index(evidence_message) < result.messages.index(
         question_message
@@ -494,25 +492,17 @@ def test_context_assembly_preserves_identity_of_duplicate_chunks():
         question="Explain the available information.",
     )
 
-    all_indices = (
-        result.included_retrieved_indices
-        + result.dropped_retrieved_indices
-    )
+    all_indices = result.included_retrieved_indices + result.dropped_retrieved_indices
 
     assert sorted(all_indices) == [0, 1, 2]
     assert len(set(all_indices)) == 3
 
     for index in result.included_retrieved_indices:
-        assert any(
-            chunks[index] is included
-            for included in result.included_retrieved
-        )
+        assert any(chunks[index] is included for included in result.included_retrieved)
 
     for index in result.dropped_retrieved_indices:
-        assert any(
-            chunks[index] is dropped
-            for dropped in result.dropped_retrieved
-        )
+        assert any(chunks[index] is dropped for dropped in result.dropped_retrieved)
+
 
 def test_component_targets_are_soft_limits():
     budget = ContextBudget(
@@ -559,9 +549,7 @@ def test_component_targets_are_soft_limits():
 
 
 def test_question_is_never_truncated_to_component_target():
-    assembler = ContextAssembler(
-        ContextBudget(max_question_tokens=2)
-    )
+    assembler = ContextAssembler(ContextBudget(max_question_tokens=2))
 
     question = "one two three four five six"
 

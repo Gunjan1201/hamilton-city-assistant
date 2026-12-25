@@ -1,4 +1,3 @@
-
 from hamilton_assistant.context_pipeline import ContextPipeline
 from hamilton_assistant.providers import SimulatedLocalProvider
 from hamilton_assistant.retrieval.models import HybridRankedChunk, RetrievedChunk
@@ -89,8 +88,8 @@ def test_complete_context_to_model_trace_lifecycle(tmp_path):
         for message in messages
         if "Relevant City information:" in message["content"]
     )
-    assert "The City provides waste collection services." in (
-        evidence_message["content"]
+    assert (
+        "The City provides waste collection services." in (evidence_message["content"])
     )
 
     # Verify the resident's current question is the final message.
@@ -98,14 +97,13 @@ def test_complete_context_to_model_trace_lifecycle(tmp_path):
 
     assert final_user_message["role"] == "user"
     assert "When is garbage collection?" in final_user_message["content"]
-    assert "The City provides waste collection services." not in (
-        final_user_message["content"]
+    assert (
+        "The City provides waste collection services."
+        not in (final_user_message["content"])
     )
 
     # Retrieve model traces associated with this context.
-    model_traces = trace_store.get_by_context_trace_id(
-        result.context_trace_id
-    )
+    model_traces = trace_store.get_by_context_trace_id(result.context_trace_id)
 
     assert len(model_traces) == 1
 

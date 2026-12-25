@@ -1,5 +1,5 @@
-
 import logging
+from collections.abc import Sequence
 from dataclasses import replace
 from time import perf_counter
 
@@ -8,6 +8,7 @@ from hamilton_assistant.retrieval.hybrid_ranker import ReciprocalRankFusion
 from hamilton_assistant.retrieval.keyword_repository import KeywordSearchRepository
 from hamilton_assistant.retrieval.models import (
     HybridRankedChunk,
+    RankedChunk,
     RetrievalFilters,
     RetrievalOutcome,
 )
@@ -98,19 +99,10 @@ class RetrievalService:
         limit: int = DEFAULT_FINAL_LIMIT,
         filters: RetrievalFilters | None = None,
     ) -> list[HybridRankedChunk]:
-        """Retrieve chunks, applying reranking when configured."""
+        """Retrieve chunks using the original single-query interface."""
 
-        self._validate_query(query_text)
-        self._validate_limit(limit)
-        self._validate_filters(filters)
-        self._validate_final_limit(limit)
-
-        embedding_results = self.embedding_provider.embed([query_text])
-        self._validate_embedding_results(embedding_results)
-
-        outcome = self.retrieve_with_embedding_detailed(
+        outcome = self.retrieve_detailed(
             query_text=query_text,
-            embedding=embedding_results[0],
             limit=limit,
             filters=filters,
         )
@@ -137,22 +129,43 @@ class RetrievalService:
         query_text: str,
         limit: int = DEFAULT_FINAL_LIMIT,
         filters: RetrievalFilters | None = None,
+        *,
+        alternative_queries: Sequence[str] | None = None,
+        rerank_query: str | None = None,
     ) -> RetrievalOutcome:
-        """Retrieve and return detailed stage-by-stage results."""
+        """Retrieve using a primary query and optional alternative queries.
+
+        All distinct queries are embedded in one batch. Each query receives
+        independent semantic and keyword retrieval. The rankings are fused
+        together before one optional Voyage reranking pass.
+        """
 
         self._validate_query(query_text)
         self._validate_limit(limit)
         self._validate_filters(filters)
         self._validate_final_limit(limit)
 
+        if rerank_query is not None:
+            self._validate_query(rerank_query)
+
+        queries = self._normalize_queries(
+            query_text,
+            alternative_queries,
+        )
+
+        effective_rerank_query = rerank_query or query_text
         started_at = perf_counter()
 
-        embedding_results = self.embedding_provider.embed([query_text])
-        self._validate_embedding_results(embedding_results)
+        embedding_results = self.embedding_provider.embed(queries)
+        self._validate_embedding_results(
+            embedding_results,
+            expected_count=len(queries),
+        )
 
-        return self._retrieve_with_embedding_detailed(
-            query_text=query_text,
-            embedding=embedding_results[0],
+        return self._retrieve_with_embeddings_detailed(
+            queries=queries,
+            embeddings=embedding_results,
+            rerank_query=effective_rerank_query,
             limit=limit,
             filters=filters,
             started_at=started_at,
@@ -175,42 +188,132 @@ class RetrievalService:
 
         started_at = perf_counter()
 
-        return self._retrieve_with_embedding_detailed(
-            query_text=query_text,
-            embedding=embedding,
+        return self._retrieve_with_embeddings_detailed(
+            queries=[query_text],
+            embeddings=[embedding],
+            rerank_query=query_text,
             limit=limit,
             filters=filters,
             started_at=started_at,
         )
 
-    def _retrieve_with_embedding_detailed(
+    @staticmethod
+    def _normalize_queries(
+        primary_query: str,
+        alternative_queries: Sequence[str] | None,
+    ) -> list[str]:
+        """Return distinct, non-empty queries while preserving their order."""
+
+        if alternative_queries is None:
+            return [primary_query.strip()]
+
+        if isinstance(alternative_queries, (str, bytes)):
+            raise TypeError("Alternative queries must be a sequence of strings.")
+
+        if not isinstance(alternative_queries, Sequence):
+            raise TypeError("Alternative queries must be a sequence of strings.")
+
+        queries: list[str] = []
+        seen: set[str] = set()
+
+        for query in [primary_query, *alternative_queries]:
+            if not isinstance(query, str):
+                raise TypeError("Every alternative query must be a string.")
+
+            normalized = query.strip()
+
+            if not normalized:
+                continue
+
+            comparison_key = normalized.casefold()
+
+            if comparison_key in seen:
+                continue
+
+            seen.add(comparison_key)
+            queries.append(normalized)
+
+        if not queries:
+            raise ValueError("At least one non-empty retrieval query is required.")
+
+        return queries
+
+    def _retrieve_with_embeddings_detailed(
         self,
-        query_text: str,
-        embedding: EmbeddingResult,
+        queries: list[str],
+        embeddings: list[EmbeddingResult],
+        rerank_query: str,
         limit: int,
         filters: RetrievalFilters | None,
         started_at: float,
     ) -> RetrievalOutcome:
-        """Execute hybrid retrieval, reranking, and direct top-k selection."""
+        """Run independent retrieval, multi-query fusion and reranking."""
 
-        semantic_results = self.semantic_repository.search(
-            query_vector=embedding.vector,
-            model=embedding.model,
-            limit=self.semantic_candidate_limit,
-            filters=filters,
-        )
+        semantic_rankings: list[list[RankedChunk]] = []
+        keyword_rankings: list[list[RankedChunk]] = []
+        query_retrievals: list[dict] = []
 
-        keyword_results = self.keyword_repository.search(
-            query_text=query_text,
-            limit=self.keyword_candidate_limit,
-            filters=filters,
-        )
+        for query_index, (query, embedding) in enumerate(
+            zip(queries, embeddings, strict=True)
+        ):
+            semantic_results = self.semantic_repository.search(
+                query_vector=embedding.vector,
+                model=embedding.model,
+                limit=self.semantic_candidate_limit,
+                filters=filters,
+            )
 
-        fused_results = self.ranker.fuse(
-            semantic_results=semantic_results,
-            keyword_results=keyword_results,
-            limit=self.candidate_limit,
-        )
+            keyword_results = self.keyword_repository.search(
+                query_text=query,
+                limit=self.keyword_candidate_limit,
+                filters=filters,
+            )
+
+            semantic_rankings.append(semantic_results)
+            keyword_rankings.append(keyword_results)
+
+            query_retrievals.append(
+                {
+                    "query_index": query_index,
+                    "query_type": ("primary" if query_index == 0 else "alternative"),
+                    "semantic_count": len(semantic_results),
+                    "keyword_count": len(keyword_results),
+                    "semantic_results": [
+                        {
+                            "chunk_id": result.chunk.chunk_id,
+                            "rank": result.rank,
+                            "score": result.score,
+                        }
+                        for result in semantic_results
+                    ],
+                    "keyword_results": [
+                        {
+                            "chunk_id": result.chunk.chunk_id,
+                            "rank": result.rank,
+                            "score": result.score,
+                        }
+                        for result in keyword_results
+                    ],
+                }
+            )
+
+        # Preserve the primary query's individual result lists for existing
+        # retrieval-stage persistence and benchmark compatibility.
+        primary_semantic_results = semantic_rankings[0]
+        primary_keyword_results = keyword_rankings[0]
+
+        if len(queries) == 1:
+            fused_results = self.ranker.fuse(
+                semantic_results=primary_semantic_results,
+                keyword_results=primary_keyword_results,
+                limit=self.candidate_limit,
+            )
+        else:
+            fused_results = self.ranker.fuse_rankings(
+                semantic_rankings=semantic_rankings,
+                keyword_rankings=keyword_rankings,
+                limit=self.candidate_limit,
+            )
 
         reranking_model = None
         reranking_status = "disabled"
@@ -225,12 +328,11 @@ class RetrievalService:
             rerank_started_at = perf_counter()
 
             try:
-                # Rerank the entire fused pool, not just the final five.
+                # Rerank the entire fused pool once, using the original
+                # resident question rather than a rewritten alternative.
                 response = self.reranker.rerank(
-                    query=query_text,
-                    documents=[
-                        result.chunk.content for result in fused_results
-                    ],
+                    query=rerank_query,
+                    documents=[result.chunk.content for result in fused_results],
                     top_k=len(fused_results),
                 )
 
@@ -283,9 +385,7 @@ class RetrievalService:
                     )
 
                 if len(seen_indices) != len(fused_results):
-                    raise ValueError(
-                        "Reranker returned an incomplete candidate set."
-                    )
+                    raise ValueError("Reranker returned an incomplete candidate set.")
 
                 if not reranked:
                     raise ValueError("Reranker returned no results.")
@@ -305,9 +405,7 @@ class RetrievalService:
                     "Voyage reranking failed. Falling back to RRF results."
                 )
 
-        # Experiment mode: select the highest-ranked candidates directly.
-        # No coverage scoring, redundancy filtering, or retrieval-stage
-        # evidence token-budget filtering is applied.
+        # Direct top-k selection. ContextPipeline applies the context budget.
         selected_results = [
             replace(result, final_selection_rank=selection_rank)
             for selection_rank, result in enumerate(
@@ -321,26 +419,20 @@ class RetrievalService:
             for result in selected_results
         }
 
-        # Record final selection rank alongside each Voyage score.
         for score_record in reranking_scores:
             score_record["final_selection_rank"] = selection_ranks.get(
                 score_record["chunk_id"]
             )
 
         estimated_tokens = sum(
-            len(result.chunk.content.split())
-            for result in selected_results
+            len(result.chunk.content.split()) for result in selected_results
         )
 
         latency_ms = round((perf_counter() - started_at) * 1000)
 
         evidence_selection = {
             "method": "ranked_top_k",
-            "ranking_stage": (
-                "voyage"
-                if reranking_status == "success"
-                else "rrf"
-            ),
+            "ranking_stage": ("voyage" if reranking_status == "success" else "rrf"),
             "limit": limit,
             "estimated_tokens": estimated_tokens,
             "token_budget": self.evidence_token_budget,
@@ -352,10 +444,10 @@ class RetrievalService:
         }
 
         return RetrievalOutcome(
-            semantic_results=semantic_results,
-            keyword_results=keyword_results,
+            semantic_results=primary_semantic_results,
+            keyword_results=primary_keyword_results,
             fused_results=fused_results,
-            embedding_model=embedding.model,
+            embedding_model=embeddings[0].model,
             candidate_limit=self.candidate_limit,
             final_limit=limit,
             filters=filters,
@@ -371,6 +463,7 @@ class RetrievalService:
             evidence_token_budget=self.evidence_token_budget,
             evidence_tokens_used=estimated_tokens,
             evidence_selection=evidence_selection,
+            query_retrievals=query_retrievals,
         )
 
     def _validate_final_limit(self, limit: int) -> None:
@@ -383,9 +476,7 @@ class RetrievalService:
             raise TypeError(f"{label} must be an integer.")
 
         if not 1 <= value <= cls.MAX_LIMIT:
-            raise ValueError(
-                f"{label} must be between 1 and {cls.MAX_LIMIT}."
-            )
+            raise ValueError(f"{label} must be between 1 and {cls.MAX_LIMIT}.")
 
     @staticmethod
     def _validate_query(query_text: str) -> None:
@@ -404,16 +495,37 @@ class RetrievalService:
     @staticmethod
     def _validate_embedding_results(
         embedding_results: list[EmbeddingResult],
+        expected_count: int = 1,
     ) -> None:
         if not isinstance(embedding_results, list):
             raise TypeError("Embedding provider must return a list.")
 
-        if len(embedding_results) != 1:
+        if len(embedding_results) != expected_count:
+            if expected_count == 1:
+                raise ValueError(
+                    "Embedding provider must return exactly one query embedding."
+                )
+
             raise ValueError(
-                "Embedding provider must return exactly one query embedding."
+                "Embedding provider must return exactly one embedding "
+                "for each distinct query."
             )
 
-        RetrievalService._validate_embedding(embedding_results[0])
+        for embedding in embedding_results:
+            RetrievalService._validate_embedding(embedding)
+
+        if embedding_results:
+            expected_model = embedding_results[0].model
+            expected_dimensions = len(embedding_results[0].vector)
+
+            for embedding in embedding_results[1:]:
+                if embedding.model != expected_model:
+                    raise ValueError("All query embeddings must use the same model.")
+
+                if len(embedding.vector) != expected_dimensions:
+                    raise ValueError(
+                        "All query embeddings must have the same dimensions."
+                    )
 
     @staticmethod
     def _validate_embedding(embedding: EmbeddingResult) -> None:

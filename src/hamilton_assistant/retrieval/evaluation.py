@@ -1,4 +1,3 @@
-
 from collections.abc import Sequence
 from dataclasses import dataclass
 from math import log2
@@ -129,8 +128,7 @@ class RetrievalEvaluator:
 
         ideal_relevant_count = min(len(relevant_chunk_ids), k)
         ideal_dcg = sum(
-            1.0 / log2(position + 1)
-            for position in range(1, ideal_relevant_count + 1)
+            1.0 / log2(position + 1) for position in range(1, ideal_relevant_count + 1)
         )
 
         ndcg_at_k = dcg / ideal_dcg if ideal_dcg > 0 else 0.0

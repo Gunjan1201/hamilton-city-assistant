@@ -17,6 +17,7 @@ SOURCES_SECTION_PATTERN = re.compile(
     r"[ \t\r\n]*\Z"
 )
 
+
 def format_retrieved_evidence(
     results: Sequence[HybridRankedChunk],
 ) -> tuple[list[str], dict[str, dict[str, str]]]:
@@ -142,7 +143,6 @@ def get_included_sources_for_chunks(
     return citations
 
 
-
 def select_cited_sources(
     answer: str,
     available_sources: Sequence[dict[str, str]],
@@ -154,10 +154,7 @@ def select_cited_sources(
     if match is None:
         return []
 
-    sources_by_label = {
-        source["label"]: source
-        for source in available_sources
-    }
+    sources_by_label = {source["label"]: source for source in available_sources}
 
     selected: list[dict[str, str]] = []
     seen_labels: set[str] = set()

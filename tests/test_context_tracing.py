@@ -1,4 +1,3 @@
-
 from hamilton_assistant.context_pipeline import ContextPipeline
 from hamilton_assistant.retrieval.models import HybridRankedChunk, RetrievedChunk
 from hamilton_assistant.trace_store import TraceStore
@@ -33,9 +32,7 @@ def test_pipeline_saves_context_trace(tmp_path):
         trace_store=store,
     )
 
-    retrieved = make_result(
-        "The City provides waste collection services."
-    )
+    retrieved = make_result("The City provides waste collection services.")
 
     result = pipeline.prepare(
         question="When is garbage collection?",
@@ -57,17 +54,11 @@ def test_pipeline_saves_context_trace(tmp_path):
     saved_chunk = saved_evidence[0]["chunk"]
     assert saved_chunk["chunk_id"] == 1
     assert saved_chunk["source_document_id"] == 1
-    assert saved_chunk["content"] == (
-        "The City provides waste collection services."
-    )
-    assert saved_chunk["source_url"] == (
-        "https://hamilton.ca/waste-collection"
-    )
+    assert saved_chunk["content"] == ("The City provides waste collection services.")
+    assert saved_chunk["source_url"] == ("https://hamilton.ca/waste-collection")
     assert saved_chunk["title"] == "Waste Collection"
     assert saved_chunk["category"] == "waste"
-    assert saved_chunk["metadata"] == {
-        "section": "Collection schedule"
-    }
+    assert saved_chunk["metadata"] == {"section": "Collection schedule"}
 
     assert saved_evidence[0]["rank"] == 1
     assert saved_evidence[0]["score"] == 0.95
@@ -112,12 +103,8 @@ def test_context_trace_preserves_dropped_information(tmp_path):
     saved_trace = store.get_context(result.context_trace_id)
 
     assert saved_trace is not None
-    assert saved_trace["included_history"] == (
-        result.assembly.included_history
-    )
-    assert saved_trace["dropped_history"] == (
-        result.assembly.dropped_history
-    )
+    assert saved_trace["included_history"] == (result.assembly.included_history)
+    assert saved_trace["dropped_history"] == (result.assembly.dropped_history)
 
 
 def test_get_context_returns_none_for_unknown_id(tmp_path):
@@ -162,6 +149,4 @@ def test_context_trace_can_be_created():
 
     assert trace.trace_id
     assert trace.messages == result.assembly.messages
-    assert trace.estimated_input_tokens == (
-        result.assembly.estimated_input_tokens
-    )
+    assert trace.estimated_input_tokens == (result.assembly.estimated_input_tokens)

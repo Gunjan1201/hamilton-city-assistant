@@ -107,9 +107,7 @@ class HybridRankedChunk:
             ("Keyword score", self.keyword_score),
             ("Cross-encoder score", self.cross_encoder_score),
         ):
-            if value is not None and (
-                not math.isfinite(value) or value < 0
-            ):
+            if value is not None and (not math.isfinite(value) or value < 0):
                 raise ValueError(f"{name} must be finite and non-negative.")
 
 
@@ -144,3 +142,5 @@ class RetrievalOutcome:
     evidence_token_budget: int = 2500
     evidence_tokens_used: int = 0
     evidence_selection: dict[str, Any] = field(default_factory=dict)
+    # Per-query retrieval diagnostics. Query text is intentionally excluded.
+    query_retrievals: list[dict[str, Any]] = field(default_factory=list)

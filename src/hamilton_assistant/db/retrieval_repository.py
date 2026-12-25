@@ -51,8 +51,16 @@ class RetrievalRepository:
             **outcome.evidence_selection,
         }
 
+        query_retrievals = getattr(outcome, "query_retrievals", [])
+
+        payload["multi_query"] = {
+            "enabled": len(query_retrievals) > 1,
+            "query_count": len(query_retrievals),
+            "queries": query_retrievals,
+        }
+
         return payload
-    
+
     @staticmethod
     def _result_row(
         *,

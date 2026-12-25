@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass
 
 from hamilton_assistant.context import (
@@ -10,6 +9,7 @@ from hamilton_assistant.prompts.registry import (
     PromptEnvironment,
     PromptRegistry,
 )
+from hamilton_assistant.retrieval.models import HybridRankedChunk
 from hamilton_assistant.session_memory import (
     MemorySummarizer,
     SessionMemory,
@@ -17,8 +17,6 @@ from hamilton_assistant.session_memory import (
 )
 from hamilton_assistant.trace_store import TraceStore
 from hamilton_assistant.tracing import ContextTrace
-
-from hamilton_assistant.retrieval.models import HybridRankedChunk
 
 
 @dataclass
@@ -61,7 +59,7 @@ class ContextPipeline:
         self,
         question: str,
         history: list[dict],
-        retrieved_chunks: list[HybridRankedChunk] ,
+        retrieved_chunks: list[HybridRankedChunk],
         existing_summary: str = "",
     ) -> ContextPipelineResult:
         """Prepare, assemble, and optionally trace one request."""
@@ -79,10 +77,7 @@ class ContextPipeline:
         )
 
         # Compress older messages when a summarizer is configured.
-        if (
-            self.memory_summarizer is not None
-            and session_memory.messages_to_summarize
-        ):
+        if self.memory_summarizer is not None and session_memory.messages_to_summarize:
             session_memory = self.memory_manager.compress(
                 session_memory,
                 self.memory_summarizer,

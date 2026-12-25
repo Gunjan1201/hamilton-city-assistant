@@ -1,18 +1,14 @@
-﻿import argparse
+import argparse
+import atexit
 import json
 import os
+import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-import atexit
-import sys
 
 from dotenv import load_dotenv
 from openai import OpenAI
-
-from hamilton_assistant.query_preprocessing import (
-    QueryPreprocessor,
-)
 
 from hamilton_assistant.context_pipeline import ContextPipeline
 from hamilton_assistant.embeddings import (
@@ -21,6 +17,9 @@ from hamilton_assistant.embeddings import (
     OpenAIEmbeddingProvider,
 )
 from hamilton_assistant.ingestion.embedding_cost import EmbeddingCostEstimator
+from hamilton_assistant.query_preprocessing import (
+    QueryPreprocessor,
+)
 from hamilton_assistant.retrieval.evaluation import (
     RetrievalEvaluationSummary,
     RetrievalEvaluator,
@@ -32,6 +31,7 @@ from hamilton_assistant.retrieval.retrieval_service import RetrievalService
 DEFAULT_DATASET_PATH = Path("config/evaluation/retrieval_evaluation_cases.json")
 DEFAULT_K = 5
 DEFAULT_CANDIDATE_LIMIT = 20
+
 
 class TeeOutput:
     """Write output to both the terminal and a log file."""
@@ -63,6 +63,7 @@ def enable_output_file(path: Path) -> None:
     sys.stderr = TeeOutput(sys.stderr, log_file)
 
     atexit.register(log_file.close)
+
 
 CATEGORY_FILTERS = {
     "garbage_collection": ("waste_recycling",),
@@ -317,9 +318,7 @@ def run_traced_benchmark(
 
     for case in cases:
         retrieval_query = case.query
-        preprocessing_status = (
-            "disabled" if query_preprocessor is None else "pending"
-        )
+        preprocessing_status = "disabled" if query_preprocessor is None else "pending"
         rewritten_query = None
         preprocessing_latency_ms = None
         preprocessing_input_tokens = None
@@ -337,31 +336,23 @@ def run_traced_benchmark(
                     preprocessing_status = "skipped"
                 else:
                     preprocessing_status = "success"
-                    rewritten_query = (
-                        preprocessing_run.result.rewritten_query.strip()
-                    )
+                    rewritten_query = preprocessing_run.result.rewritten_query.strip()
 
                     if rewritten_query:
                         retrieval_query = rewritten_query
 
                     preprocessing_latency_ms = preprocessing_run.latency_ms
-                    preprocessing_input_tokens = (
-                        preprocessing_run.input_tokens
-                    )
-                    preprocessing_output_tokens = (
-                        preprocessing_run.output_tokens
-                    )
+                    preprocessing_input_tokens = preprocessing_run.input_tokens
+                    preprocessing_output_tokens = preprocessing_run.output_tokens
 
                     if preprocessing_run.estimated_cost_usd is not None:
                         preprocessing_cost_usd = float(
                             preprocessing_run.estimated_cost_usd
                         )
 
-            except Exception as error:
+            except Exception as error:  # noqa: BLE001
                 preprocessing_status = "failed"
-                preprocessing_error = (
-                    f"{type(error).__name__}: {error}"
-                )
+                preprocessing_error = f"{type(error).__name__}: {error}"
                 print(
                     f"WARNING: Query preprocessing failed for "
                     f"'{case.case_id}'. Using original query. "
@@ -381,9 +372,7 @@ def run_traced_benchmark(
             k=k,
         )
 
-        evidence_chunk_ids = [
-            result.chunk.chunk_id for result in selected_results
-        ]
+        evidence_chunk_ids = [result.chunk.chunk_id for result in selected_results]
 
         # Keep the original question for context assembly. This experiment
         # changes retrieval query rewriting only.
@@ -441,6 +430,7 @@ def run_traced_benchmark(
 
     return traces, summary
 
+
 def print_benchmark_traces(
     traces: Sequence[BenchmarkTrace],
     k: int,
@@ -458,10 +448,7 @@ def print_benchmark_traces(
             print(f"Rewritten retrieval query: {trace.rewritten_query}")
 
         if trace.preprocessing_latency_ms is not None:
-            print(
-                "Preprocessing latency: "
-                f"{trace.preprocessing_latency_ms:.2f} ms"
-            )
+            print(f"Preprocessing latency: {trace.preprocessing_latency_ms:.2f} ms")
 
         print(
             "Preprocessing input tokens: "
@@ -472,8 +459,7 @@ def print_benchmark_traces(
             f"{trace.preprocessing_output_tokens if trace.preprocessing_output_tokens is not None else 'unavailable'}"
         )
         print(
-            "Preprocessing estimated cost: "
-            f"${trace.preprocessing_cost_usd:.8f}"
+            f"Preprocessing estimated cost: ${trace.preprocessing_cost_usd:.8f}"
             if trace.preprocessing_cost_usd is not None
             else "Preprocessing estimated cost: unavailable"
         )
@@ -591,9 +577,7 @@ def main() -> None:
         parser.error("--compare-filters requires --execute.")
 
     if args.query_preprocessing and args.compare_filters:
-        parser.error(
-            "--query-preprocessing cannot be combined with --compare-filters."
-        )
+        parser.error("--query-preprocessing cannot be combined with --compare-filters.")
 
     try:
         cases = load_cases(args.dataset)
@@ -862,50 +846,38 @@ def main() -> None:
     print(f"\nEstimated embedding cost: ${estimate.estimated_cost_usd} USD")
 
     if query_preprocessor is not None:
-            print("\nQuery preprocessing usage")
-            print("-------------------------")
+        print("\nQuery preprocessing usage")
+        print("-------------------------")
 
-            successful = sum(
-                trace.preprocessing_status == "success" for trace in traces
-            )
-            skipped = sum(
-                trace.preprocessing_status == "skipped" for trace in traces
-            )
-            failed = sum(
-                trace.preprocessing_status == "failed" for trace in traces
-            )
+        successful = sum(trace.preprocessing_status == "success" for trace in traces)
+        skipped = sum(trace.preprocessing_status == "skipped" for trace in traces)
+        failed = sum(trace.preprocessing_status == "failed" for trace in traces)
 
-            input_tokens = sum(
-                trace.preprocessing_input_tokens or 0 for trace in traces
-            )
-            output_tokens = sum(
-                trace.preprocessing_output_tokens or 0 for trace in traces
-            )
-            total_preprocessing_cost = sum(
-                trace.preprocessing_cost_usd or 0.0 for trace in traces
-            )
+        input_tokens = sum(trace.preprocessing_input_tokens or 0 for trace in traces)
+        output_tokens = sum(trace.preprocessing_output_tokens or 0 for trace in traces)
+        total_preprocessing_cost = sum(
+            trace.preprocessing_cost_usd or 0.0 for trace in traces
+        )
 
-            measured_latencies = [
-                trace.preprocessing_latency_ms
-                for trace in traces
-                if trace.preprocessing_latency_ms is not None
-            ]
+        measured_latencies = [
+            trace.preprocessing_latency_ms
+            for trace in traces
+            if trace.preprocessing_latency_ms is not None
+        ]
 
-            print(f"Successful: {successful}")
-            print(f"Skipped: {skipped}")
-            print(f"Failed: {failed}")
-            print(f"Input tokens: {input_tokens:,}")
-            print(f"Output tokens: {output_tokens:,}")
-            print(f"Estimated preprocessing cost: ${total_preprocessing_cost:.8f} USD")
+        print(f"Successful: {successful}")
+        print(f"Skipped: {skipped}")
+        print(f"Failed: {failed}")
+        print(f"Input tokens: {input_tokens:,}")
+        print(f"Output tokens: {output_tokens:,}")
+        print(f"Estimated preprocessing cost: ${total_preprocessing_cost:.8f} USD")
 
-            if measured_latencies:
-                print(
-                    "Average preprocessing latency: "
-                    f"{sum(measured_latencies) / len(measured_latencies):.2f} ms"
-                )
+        if measured_latencies:
+            print(
+                "Average preprocessing latency: "
+                f"{sum(measured_latencies) / len(measured_latencies):.2f} ms"
+            )
 
 
 if __name__ == "__main__":
     main()
-
-

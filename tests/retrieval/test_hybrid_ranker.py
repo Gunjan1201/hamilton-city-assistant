@@ -195,3 +195,87 @@ def test_fuse_uses_chunk_id_for_tie_breaking(
     results = ReciprocalRankFusion().fuse(semantic, [])
 
     assert [item.chunk.chunk_id for item in results] == [1, 2]
+
+
+def test_fuse_rankings_combines_independent_query_rankings(
+    chunks: list[RetrievedChunk],
+) -> None:
+    semantic_primary = [
+        RankedChunk(chunks[0], rank=1, score=0.10),
+        RankedChunk(chunks[1], rank=2, score=0.20),
+    ]
+    semantic_alternative = [
+        RankedChunk(chunks[2], rank=1, score=0.30),
+        RankedChunk(chunks[1], rank=2, score=0.40),
+    ]
+    keyword_primary = [
+        RankedChunk(chunks[2], rank=1, score=0.80),
+    ]
+    keyword_alternative = [
+        RankedChunk(chunks[0], rank=1, score=0.90),
+    ]
+
+    results = ReciprocalRankFusion().fuse_rankings(
+        semantic_rankings=[semantic_primary, semantic_alternative],
+        keyword_rankings=[keyword_primary, keyword_alternative],
+    )
+
+    scores = {item.chunk.chunk_id: item.score for item in results}
+
+    assert scores[1] == pytest.approx((1 / 61) + (1 / 61))
+    assert scores[2] == pytest.approx((1 / 62) + (1 / 62))
+    assert scores[3] == pytest.approx((1 / 61) + (1 / 61))
+
+    assert results[0].chunk.chunk_id == 1
+    assert results[1].chunk.chunk_id == 3
+    assert results[2].chunk.chunk_id == 2
+
+
+def test_fuse_rankings_preserves_primary_query_metadata(
+    chunks: list[RetrievedChunk],
+) -> None:
+    primary = [
+        RankedChunk(chunks[0], rank=2, score=0.15),
+    ]
+    alternative = [
+        RankedChunk(chunks[0], rank=1, score=0.95),
+    ]
+
+    result = ReciprocalRankFusion().fuse_rankings(
+        semantic_rankings=[primary, alternative],
+        keyword_rankings=[[]],
+    )[0]
+
+    assert result.semantic_rank == 2
+    assert result.semantic_score == pytest.approx(0.15)
+
+
+def test_fuse_rankings_supports_empty_query_rankings(
+    chunks: list[RetrievedChunk],
+) -> None:
+    semantic = [
+        RankedChunk(chunks[0], rank=1, score=0.10),
+    ]
+
+    results = ReciprocalRankFusion().fuse_rankings(
+        semantic_rankings=[semantic, []],
+        keyword_rankings=[[], []],
+    )
+
+    assert len(results) == 1
+    assert results[0].chunk.chunk_id == chunks[0].chunk_id
+
+
+def test_fuse_rankings_rejects_duplicate_chunk_ids_within_one_ranking(
+    chunks: list[RetrievedChunk],
+) -> None:
+    duplicate_results = [
+        RankedChunk(chunks[0], rank=1, score=0.10),
+        RankedChunk(chunks[0], rank=2, score=0.20),
+    ]
+
+    with pytest.raises(ValueError, match="Duplicate"):
+        ReciprocalRankFusion().fuse_rankings(
+            semantic_rankings=[duplicate_results],
+            keyword_rankings=[],
+        )

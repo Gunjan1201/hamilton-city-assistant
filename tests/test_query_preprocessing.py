@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 from unittest.mock import MagicMock
-from decimal import Decimal
+
 import pytest
 
 from hamilton_assistant.query_preprocessing import (
@@ -82,6 +82,7 @@ def test_preprocessor_requires_structured_output_support():
     with pytest.raises(TypeError, match="responses.parse"):
         QueryPreprocessor(client=object(), model="test-model")
 
+
 def test_preprocess_with_metrics_returns_result_and_usage():
     preprocessor, client = create_preprocessor()
 
@@ -95,9 +96,7 @@ def test_preprocess_with_metrics_returns_result_and_usage():
     )
 
     assert run is not None
-    assert run.result.rewritten_query == (
-        "How do I report missed garbage collection?"
-    )
+    assert run.result.rewritten_query == ("How do I report missed garbage collection?")
     assert run.input_tokens == 100
     assert run.output_tokens == 30
     assert run.latency_ms >= 0
@@ -113,8 +112,6 @@ def test_preprocess_with_metrics_skips_simple_messages():
 def test_preprocess_remains_backward_compatible():
     preprocessor, _ = create_preprocessor()
 
-    result = preprocessor.preprocess(
-        "How do I report garbage that was not collected?"
-    )
+    result = preprocessor.preprocess("How do I report garbage that was not collected?")
 
     assert isinstance(result, QueryPreprocessingResult)

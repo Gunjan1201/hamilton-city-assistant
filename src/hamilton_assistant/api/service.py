@@ -1,4 +1,4 @@
-﻿import logging
+import logging
 import os
 from collections.abc import Callable, Iterator
 from decimal import Decimal
@@ -9,11 +9,8 @@ from dotenv import load_dotenv
 
 from hamilton_assistant.api.answer_generation import (
     NO_EVIDENCE_RESPONSE,
-    format_retrieved_evidence,
-    format_retrieved_evidence_with_ids,
-    get_included_sources,
-    select_cited_sources,
     get_included_sources_for_chunks,
+    select_cited_sources,
 )
 from hamilton_assistant.config import (
     ModelConfig,
@@ -384,7 +381,6 @@ class ChatService:
 
         self.repository.save_streamed_turn(**kwargs)
 
-
     def _prepare_context(
         self,
         message: str,
@@ -396,16 +392,51 @@ class ChatService:
         retrieved_chunks = []
         retrieval_outcome = None
         retrieval_query = message
+        alternative_queries = []
 
         if self.query_preprocessor is not None:
             try:
                 preprocessing_result = self.query_preprocessor.preprocess(message)
+
                 if preprocessing_result is not None:
                     rewritten_query = preprocessing_result.rewritten_query.strip()
+
                     if rewritten_query:
                         retrieval_query = rewritten_query
+
+                    raw_alternatives = getattr(
+                        preprocessing_result,
+                        "alternative_queries",
+                        [],
+                    )
+
+                    if isinstance(raw_alternatives, (list, tuple)):
+                        seen_queries = {retrieval_query.casefold()}
+
+                        for alternative in raw_alternatives:
+                            if not isinstance(alternative, str):
+                                continue
+
+                            alternative = alternative.strip()
+
+                            if not alternative:
+                                continue
+
+                            normalized = alternative.casefold()
+
+                            if normalized in seen_queries:
+                                continue
+
+                            seen_queries.add(normalized)
+                            alternative_queries.append(alternative)
+
+                            if len(alternative_queries) == 2:
+                                break
+
             except Exception:
                 logger.exception("Query preprocessing failed. Using original query.")
+                retrieval_query = message
+                alternative_queries = []
 
         if self.retrieval_service is not None:
             retrieve_detailed = getattr(
@@ -418,10 +449,10 @@ class ChatService:
                 retrieval_outcome = self.retrieval_service.retrieve_detailed(
                     retrieval_query,
                     limit=self.retrieval_limit,
+                    alternative_queries=alternative_queries,
+                    rerank_query=message,
                 )
 
-                # Prefer Voyage-ranked results when available.
-                # Otherwise, preserve the existing fused retrieval order.
                 retrieved_chunks = (
                     retrieval_outcome.selected_results
                     or retrieval_outcome.fused_results
@@ -442,13 +473,11 @@ class ChatService:
             assembly = context_result.assembly
 
             included_chunk_ids = [
-                result.chunk.chunk_id
-                for result in assembly.included_retrieved
+                result.chunk.chunk_id for result in assembly.included_retrieved
             ]
 
             dropped_chunk_ids = [
-                result.chunk.chunk_id
-                for result in assembly.dropped_retrieved
+                result.chunk.chunk_id for result in assembly.dropped_retrieved
             ]
 
         except ContextBudgetExceededError:
@@ -483,7 +512,6 @@ class ChatService:
         has_evidence = not retrieval_enabled or bool(assembly.included_retrieved)
 
         return context_result, citations, has_evidence
-
 
     def _reserve_quota(
         self,

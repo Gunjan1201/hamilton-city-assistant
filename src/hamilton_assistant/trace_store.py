@@ -1,7 +1,7 @@
 import json
 import sqlite3
-from pathlib import Path
 from dataclasses import asdict
+from pathlib import Path
 
 from hamilton_assistant.tracing import ContextTrace, ModelTrace
 

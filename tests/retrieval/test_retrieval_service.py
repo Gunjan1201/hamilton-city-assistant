@@ -1,4 +1,3 @@
-
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -90,9 +89,7 @@ def test_retrieve_passes_identical_metadata_filters_to_both_repositories(
 
     filters = RetrievalFilters(
         categories=("waste_recycling", "transportation"),
-        source_urls=(
-            "https://www.hamilton.ca/home-neighbourhood/garbage-recycling",
-        ),
+        source_urls=("https://www.hamilton.ca/home-neighbourhood/garbage-recycling",),
     )
 
     service.retrieve(
@@ -512,7 +509,6 @@ def test_voyage_failure_does_not_change_fused_candidates(
     assert outcome.reranking_status == "fallback"
 
 
-
 def test_direct_top_k_selection_does_not_apply_evidence_token_budget(
     service,
     repositories,
@@ -541,3 +537,167 @@ def test_direct_top_k_selection_does_not_apply_evidence_token_budget(
     assert outcome.evidence_selection["token_budget_enforced"] is False
     assert outcome.evidence_selection["selected_count"] == 2
     assert outcome.evidence_selection["selected_chunk_ids"] == [1, 2]
+
+
+def test_multi_query_retrieval_batches_embeddings_and_reranks_original_question(
+    service,
+    embedding_result,
+    repositories,
+):
+    semantic, keyword, ranker = repositories
+
+    primary_query = "What goes in Hamilton's green bin?"
+    alternative_query = "Hamilton accepted food scraps and organics"
+
+    def make_ranked_chunk(chunk_id, rank=1):
+        chunk = RetrievedChunk(
+            chunk_id=chunk_id,
+            source_document_id=100 + chunk_id,
+            chunk_index=0,
+            content=f"Waste information for chunk {chunk_id}.",
+            source_url=f"https://www.hamilton.ca/example/{chunk_id}",
+            title=f"Waste document {chunk_id}",
+            category="waste_recycling",
+        )
+        return RankedChunk(chunk=chunk, rank=rank, score=0.5)
+
+    primary_semantic = [make_ranked_chunk(1)]
+    alternative_semantic = [make_ranked_chunk(2)]
+    primary_keyword = [make_ranked_chunk(3)]
+    alternative_keyword = [make_ranked_chunk(4)]
+
+    semantic.search.side_effect = [
+        primary_semantic,
+        alternative_semantic,
+    ]
+    keyword.search.side_effect = [
+        primary_keyword,
+        alternative_keyword,
+    ]
+
+    candidates = [
+        HybridRankedChunk(
+            chunk=result.chunk,
+            rank=index,
+            score=1 / 61,
+        )
+        for index, result in enumerate(
+            [
+                primary_semantic[0],
+                alternative_semantic[0],
+                primary_keyword[0],
+                alternative_keyword[0],
+            ],
+            start=1,
+        )
+    ]
+    ranker.fuse_rankings.return_value = candidates
+
+    reranker = SimpleNamespace(
+        MODEL="rerank-3",
+        rerank=MagicMock(
+            return_value=SimpleNamespace(
+                results=[
+                    SimpleNamespace(index=1, relevance_score=0.95),
+                    SimpleNamespace(index=0, relevance_score=0.90),
+                    SimpleNamespace(index=2, relevance_score=0.80),
+                    SimpleNamespace(index=3, relevance_score=0.70),
+                ],
+                total_tokens=100,
+            )
+        ),
+    )
+    service.reranker = reranker
+
+    service.embedding_provider.embed.return_value = [
+        embedding_result,
+        embedding_result,
+    ]
+
+    outcome = service.retrieve_detailed(
+        query_text=primary_query,
+        alternative_queries=[alternative_query],
+        rerank_query=primary_query,
+        limit=2,
+    )
+
+    service.embedding_provider.embed.assert_called_once_with(
+        [primary_query, alternative_query]
+    )
+
+    assert semantic.search.call_count == 2
+    assert keyword.search.call_count == 2
+
+    assert [call.kwargs["query_text"] for call in keyword.search.call_args_list] == [
+        primary_query,
+        alternative_query,
+    ]
+
+    assert outcome.semantic_results == primary_semantic
+    assert outcome.keyword_results == primary_keyword
+
+    ranker.fuse_rankings.assert_called_once_with(
+        semantic_rankings=[
+            primary_semantic,
+            alternative_semantic,
+        ],
+        keyword_rankings=[
+            primary_keyword,
+            alternative_keyword,
+        ],
+        limit=20,
+    )
+
+    reranker.rerank.assert_called_once_with(
+        query=primary_query,
+        documents=[candidate.chunk.content for candidate in candidates],
+        top_k=4,
+    )
+
+    assert [item.chunk.chunk_id for item in outcome.selected_results] == [2, 1]
+    assert outcome.reranking_status == "success"
+
+    assert len(outcome.query_retrievals) == 2
+    assert outcome.query_retrievals[0]["query_type"] == "primary"
+    assert outcome.query_retrievals[1]["query_type"] == "alternative"
+
+    diagnostics = str(outcome.query_retrievals)
+    assert primary_query not in diagnostics
+    assert alternative_query not in diagnostics
+
+
+def test_multi_query_retrieval_deduplicates_empty_and_repeated_alternatives(
+    service,
+    repositories,
+):
+    _, _, ranker = repositories
+
+    service.embedding_provider.embed.return_value = (
+        service.embedding_provider.embed.return_value * 2
+    )
+
+    primary_query = "Hamilton green bin"
+    service.retrieve_detailed(
+        query_text=primary_query,
+        alternative_queries=[
+            "  Hamilton green bin  ",
+            "",
+            "Hamilton food scraps",
+            "   ",
+            "HAMILTON FOOD SCRAPS",
+        ],
+    )
+
+    service.embedding_provider.embed.assert_called_once_with(
+        [
+            primary_query,
+            "Hamilton food scraps",
+        ]
+    )
+
+    assert len(service.embedding_provider.embed.call_args.args[0]) == 2
+    ranker.fuse.assert_not_called()
+    ranker.fuse_rankings.assert_called_once()
+
+    assert len(ranker.fuse_rankings.call_args.kwargs["semantic_rankings"]) == 2
+    assert len(ranker.fuse_rankings.call_args.kwargs["keyword_rankings"]) == 2

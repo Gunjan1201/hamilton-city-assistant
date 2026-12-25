@@ -2,7 +2,6 @@ from unittest.mock import MagicMock
 
 from hamilton_assistant.api.answer_generation import (
     NO_EVIDENCE_RESPONSE,
-    format_retrieved_evidence_with_ids,
 )
 from hamilton_assistant.api.service import ChatService
 from hamilton_assistant.context import ContextBudget
@@ -49,11 +48,20 @@ class DetailedRetrievalService:
         self.outcome = outcome
         self.retrieve_detailed_calls = []
 
-    def retrieve_detailed(self, query, *, limit):
+    def retrieve_detailed(
+        self,
+        query,
+        *,
+        limit,
+        alternative_queries=None,
+        rerank_query=None,
+    ):
         self.retrieve_detailed_calls.append(
             {
                 "query": query,
                 "limit": limit,
+                "alternative_queries": alternative_queries or [],
+                "rerank_query": rerank_query,
             }
         )
         return self.outcome
@@ -210,9 +218,7 @@ def test_stream_reply_returns_only_source_cited_by_answer():
     streamed_answer = "".join(stream)
 
     assert conversation_id
-    assert streamed_answer == (
-    "Recycling information is available.\n\nSources:\n[S2]"
-    )
+    assert streamed_answer == ("Recycling information is available.\n\nSources:\n[S2]")
     assert sources == [
         {
             "label": "S2",
@@ -314,6 +320,8 @@ def test_detailed_retrieval_persists_included_and_dropped_chunk_ids():
         {
             "query": "Where can I find recycling information?",
             "limit": 5,
+            "alternative_queries": [],
+            "rerank_query": "Where can I find recycling information?",
         }
     ]
 
@@ -593,6 +601,7 @@ def test_preprocessing_rewrites_retrieval_query_but_preserves_original_question(
     preprocessor = MagicMock()
     preprocessing_result = MagicMock()
     preprocessing_result.rewritten_query = rewritten_query
+    preprocessing_result.alternative_queries = []
     preprocessor.preprocess.return_value = preprocessing_result
 
     service, retrieval_service, context_pipeline = create_preprocessing_test_service(
@@ -609,10 +618,48 @@ def test_preprocessing_rewrites_retrieval_query_but_preserves_original_question(
         {
             "query": rewritten_query,
             "limit": 5,
+            "alternative_queries": [],
+            "rerank_query": original_query,
         }
     ]
 
     preprocessor.preprocess.assert_called_once_with(original_query)
+
+    assert context_pipeline.prepare.call_args.kwargs["question"] == original_query
+
+
+def test_preprocessing_passes_alternative_queries_and_original_question():
+    original_query = "What goes in the green bin in Hamilton?"
+    rewritten_query = "Hamilton green bin accepted materials"
+    alternatives = [
+        "Hamilton food scraps and organics",
+        "Items accepted in Hamilton compost bins",
+    ]
+
+    preprocessor = MagicMock()
+    preprocessing_result = MagicMock()
+    preprocessing_result.rewritten_query = rewritten_query
+    preprocessing_result.alternative_queries = alternatives
+    preprocessor.preprocess.return_value = preprocessing_result
+
+    service, retrieval_service, context_pipeline = create_preprocessing_test_service(
+        preprocessor
+    )
+
+    service._prepare_context(
+        message=original_query,
+        history=[],
+        interaction_id="interaction-123",
+    )
+
+    assert retrieval_service.retrieve_detailed_calls == [
+        {
+            "query": rewritten_query,
+            "limit": 5,
+            "alternative_queries": alternatives,
+            "rerank_query": original_query,
+        }
+    ]
 
     assert context_pipeline.prepare.call_args.kwargs["question"] == original_query
 
@@ -637,6 +684,8 @@ def test_preprocessing_failure_falls_back_to_original_query():
         {
             "query": original_query,
             "limit": 5,
+            "alternative_queries": [],
+            "rerank_query": original_query,
         }
     ]
 
@@ -661,5 +710,7 @@ def test_simple_message_skips_preprocessing_and_uses_original_query():
         {
             "query": original_query,
             "limit": 5,
+            "alternative_queries": [],
+            "rerank_query": original_query,
         }
     ]

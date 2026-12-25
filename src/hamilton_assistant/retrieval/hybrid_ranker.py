@@ -25,39 +25,61 @@ class ReciprocalRankFusion:
         keyword_results: list[RankedChunk],
         limit: int = 10,
     ) -> list[HybridRankedChunk]:
-        """Fuse semantic and keyword results into one ranked list.
+        """Preserve the existing single-query fusion interface."""
 
-        Each chunk receives a contribution of 1 / (k + rank)
-        from every retrieval method in which it appears.
+        return self.fuse_rankings(
+            semantic_rankings=[semantic_results],
+            keyword_rankings=[keyword_results],
+            limit=limit,
+        )
+
+    def fuse_rankings(
+        self,
+        semantic_rankings: list[list[RankedChunk]],
+        keyword_rankings: list[list[RankedChunk]],
+        limit: int = 10,
+    ) -> list[HybridRankedChunk]:
+        """Fuse independent semantic and keyword rankings.
+
+        Each ranking contributes independently:
+            RRF(d) = sum(1 / (k + rank))
+
+        The first semantic and keyword rankings populate the legacy
+        semantic_rank, keyword_rank, semantic_score and keyword_score
+        fields. All rankings contribute to the combined RRF score.
         """
 
-        self._validate_results(semantic_results, "semantic")
-        self._validate_results(keyword_results, "keyword")
+        self._validate_rankings(semantic_rankings, "semantic")
+        self._validate_rankings(keyword_rankings, "keyword")
         self._validate_limit(limit)
 
         fused: dict[int, dict] = {}
 
-        for results, method in (
-            (semantic_results, "semantic"),
-            (keyword_results, "keyword"),
+        for query_rankings, method in (
+            (semantic_rankings, "semantic"),
+            (keyword_rankings, "keyword"),
         ):
-            for result in results:
-                chunk_id = result.chunk.chunk_id
+            for query_index, results in enumerate(query_rankings):
+                for result in results:
+                    chunk_id = result.chunk.chunk_id
 
-                if chunk_id not in fused:
-                    fused[chunk_id] = {
-                        "chunk": result.chunk,
-                        "score": 0.0,
-                        "semantic_rank": None,
-                        "keyword_rank": None,
-                        "semantic_score": None,
-                        "keyword_score": None,
-                    }
+                    if chunk_id not in fused:
+                        fused[chunk_id] = {
+                            "chunk": result.chunk,
+                            "score": 0.0,
+                            "semantic_rank": None,
+                            "keyword_rank": None,
+                            "semantic_score": None,
+                            "keyword_score": None,
+                        }
 
-                entry = fused[chunk_id]
-                entry["score"] += 1.0 / (self.k + result.rank)
-                entry[f"{method}_rank"] = result.rank
-                entry[f"{method}_score"] = result.score
+                    entry = fused[chunk_id]
+                    entry["score"] += 1.0 / (self.k + result.rank)
+
+                    # Preserve legacy metadata from the primary query.
+                    if query_index == 0:
+                        entry[f"{method}_rank"] = result.rank
+                        entry[f"{method}_score"] = result.score
 
         ordered = sorted(
             fused.values(),
@@ -79,6 +101,18 @@ class ReciprocalRankFusion:
             )
             for rank, entry in enumerate(ordered[:limit], start=1)
         ]
+
+    @classmethod
+    def _validate_rankings(
+        cls,
+        rankings: list[list[RankedChunk]],
+        method: str,
+    ) -> None:
+        if not isinstance(rankings, list):
+            raise TypeError(f"{method} rankings must be a list.")
+
+        for results in rankings:
+            cls._validate_results(results, method)
 
     @staticmethod
     def _validate_results(

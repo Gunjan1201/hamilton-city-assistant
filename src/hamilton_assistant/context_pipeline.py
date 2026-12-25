@@ -61,7 +61,7 @@ class ContextPipeline:
         self,
         question: str,
         history: list[dict],
-        retrieved_chunks: list[HybridRankedChunk],
+        retrieved_chunks: list[HybridRankedChunk] ,
         existing_summary: str = "",
     ) -> ContextPipelineResult:
         """Prepare, assemble, and optionally trace one request."""

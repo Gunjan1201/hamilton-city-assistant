@@ -11,6 +11,11 @@ NO_EVIDENCE_RESPONSE = (
 
 SOURCE_LABEL_PATTERN = re.compile(r"\[(S\d+)\]")
 
+SOURCES_SECTION_PATTERN = re.compile(
+    r"(?:^|\r?\n)Sources:[ \t]*\r?\n"
+    r"((?:[ \t]*\[S\d+\][ \t]*(?:\r?\n|$))*)"
+    r"[ \t\r\n]*\Z"
+)
 
 def format_retrieved_evidence(
     results: Sequence[HybridRankedChunk],
@@ -142,15 +147,23 @@ def select_cited_sources(
     answer: str,
     available_sources: Sequence[dict[str, str]],
 ) -> list[dict[str, str]]:
-    """Return only available sources explicitly cited in the generated answer."""
+    """Return available sources listed in the final Sources section."""
 
-    sources_by_label = {source["label"]: source for source in available_sources}
+    match = SOURCES_SECTION_PATTERN.search(answer)
+
+    if match is None:
+        return []
+
+    sources_by_label = {
+        source["label"]: source
+        for source in available_sources
+    }
 
     selected: list[dict[str, str]] = []
     seen_labels: set[str] = set()
 
-    for match in SOURCE_LABEL_PATTERN.finditer(answer):
-        label = match.group(1)
+    for label_match in SOURCE_LABEL_PATTERN.finditer(match.group(1)):
+        label = label_match.group(1)
 
         if label in seen_labels:
             continue

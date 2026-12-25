@@ -126,7 +126,7 @@ def test_reply_returns_only_source_cited_by_answer():
                 content="Recycling information.",
             ),
         ],
-        answer="Recycling information is available. [S2]",
+        answer="Recycling information is available.\n\nSources:\n[S2]",
     )
 
     result = service.reply("Where can I find recycling information?")
@@ -200,7 +200,7 @@ def test_stream_reply_returns_only_source_cited_by_answer():
                 content="Recycling information.",
             ),
         ],
-        answer="Recycling information is available. [S2]",
+        answer="Recycling information is available.\n\nSources:\n[S2]",
     )
 
     conversation_id, stream, sources = service.stream_reply_with_sources(
@@ -210,7 +210,9 @@ def test_stream_reply_returns_only_source_cited_by_answer():
     streamed_answer = "".join(stream)
 
     assert conversation_id
-    assert streamed_answer == "Recycling information is available. [S2]"
+    assert streamed_answer == (
+    "Recycling information is available.\n\nSources:\n[S2]"
+    )
     assert sources == [
         {
             "label": "S2",

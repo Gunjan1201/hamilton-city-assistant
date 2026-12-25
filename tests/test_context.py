@@ -33,11 +33,11 @@ def make_result(content, chunk_id=1, source_url="https://hamilton.ca/test"):
 def test_default_context_budget():
     budget = ContextBudget()
 
-    assert budget.max_context_tokens == 4800
+    assert budget.max_context_tokens == 5000
     assert budget.reserved_output_tokens == 800
-    assert budget.available_input_tokens == 4000
+    assert budget.available_input_tokens == 4200
 
-    assert budget.max_system_prompt_tokens == 500
+    assert budget.max_system_prompt_tokens == 700
     assert budget.max_question_tokens == 150
     assert budget.max_evidence_tokens == 2500
     assert budget.max_history_tokens == 600
@@ -80,8 +80,8 @@ def test_reject_negative_output_reservation():
 
 def test_reject_output_reservation_equal_to_context():
     budget = ContextBudget(
-        max_context_tokens=4000,
-        reserved_output_tokens=4000,
+        max_context_tokens=4200,
+        reserved_output_tokens=4200,
     )
 
     with pytest.raises(ValueError):
@@ -516,7 +516,7 @@ def test_context_assembly_preserves_identity_of_duplicate_chunks():
 
 def test_component_targets_are_soft_limits():
     budget = ContextBudget(
-        max_context_tokens=4800,
+        max_context_tokens=5000,
         reserved_output_tokens=800,
         max_system_prompt_tokens=2,
         max_question_tokens=2,

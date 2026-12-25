@@ -12,11 +12,11 @@ class ContextBudgetExceededError(ValueError):
 class ContextBudget:
     """Defines the total input budget and advisory component targets."""
 
-    max_context_tokens: int = 4800
+    max_context_tokens: int = 5000
     reserved_output_tokens: int = 800
 
     # Advisory targets only. These do not independently reject content.
-    max_system_prompt_tokens: int = 500
+    max_system_prompt_tokens: int = 700
     max_question_tokens: int = 150
     max_evidence_tokens: int = 2500
     max_history_tokens: int = 600

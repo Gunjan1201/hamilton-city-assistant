@@ -1,4 +1,4 @@
-import argparse
+﻿import argparse
 import json
 import os
 from collections.abc import Sequence
@@ -14,9 +14,6 @@ from hamilton_assistant.query_preprocessing import (
     QueryPreprocessor,
 )
 
-from hamilton_assistant.api.answer_generation import (
-    format_retrieved_evidence_with_ids,
-)
 from hamilton_assistant.context_pipeline import ContextPipeline
 from hamilton_assistant.embeddings import (
     DEFAULT_EMBEDDING_MODEL,
@@ -384,16 +381,16 @@ def run_traced_benchmark(
             k=k,
         )
 
-        evidence, _, evidence_chunk_ids = format_retrieved_evidence_with_ids(
-            selected_results
-        )
+        evidence_chunk_ids = [
+            result.chunk.chunk_id for result in selected_results
+        ]
 
         # Keep the original question for context assembly. This experiment
         # changes retrieval query rewriting only.
         context_result = context_pipeline.prepare(
             question=case.query,
             history=[],
-            retrieved_chunks=evidence,
+            retrieved_chunks=selected_results,
         )
 
         assembly = context_result.assembly
@@ -910,3 +907,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+

@@ -1,4 +1,4 @@
-
+﻿
 import json
 from pathlib import Path
 from unittest.mock import Mock
@@ -628,6 +628,9 @@ def test_traced_benchmark_uses_rewritten_query_but_original_context():
 
     context_pipeline.prepare.assert_called_once()
     assert context_pipeline.prepare.call_args.kwargs["question"] == case.query
+    assert context_pipeline.prepare.call_args.kwargs["retrieved_chunks"] == [
+        result
+    ]
 
     assert traces[0].query == case.query
     assert traces[0].rewritten_query == (
@@ -703,3 +706,5 @@ def test_traced_benchmark_without_preprocessing_keeps_original_query():
         limit=5,
     )
     assert traces[0].preprocessing_status == "disabled"
+
+

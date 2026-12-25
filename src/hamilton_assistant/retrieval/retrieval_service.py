@@ -4,7 +4,6 @@ from dataclasses import replace
 from time import perf_counter
 
 from hamilton_assistant.embeddings import EmbeddingProvider, EmbeddingResult
-from hamilton_assistant.retrieval.evidence_selector import EvidenceSelector
 from hamilton_assistant.retrieval.hybrid_ranker import ReciprocalRankFusion
 from hamilton_assistant.retrieval.keyword_repository import KeywordSearchRepository
 from hamilton_assistant.retrieval.models import (
@@ -19,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 
 class RetrievalService:
-    """Coordinate hybrid retrieval, reranking, and evidence selection."""
+    """Coordinate hybrid retrieval and optional reranking."""
 
     DEFAULT_TENANT_ID = "hamilton-city"
 
@@ -44,7 +43,6 @@ class RetrievalService:
         keyword_repository: KeywordSearchRepository | None = None,
         ranker: ReciprocalRankFusion | None = None,
         reranker: VoyageReranker | None = None,
-        evidence_selector: EvidenceSelector | None = None,
     ) -> None:
         if not isinstance(tenant_id, str) or not tenant_id.strip():
             raise ValueError("Tenant ID cannot be empty.")
@@ -68,6 +66,9 @@ class RetrievalService:
         self.candidate_limit = candidate_limit
         self.semantic_candidate_limit = semantic_candidate_limit
         self.keyword_candidate_limit = keyword_candidate_limit
+
+        # Retained for telemetry compatibility. It is not enforced during
+        # direct top-k selection; ContextPipeline enforces its own budget.
         self.evidence_token_budget = evidence_token_budget
 
         self.semantic_repository = (
@@ -82,14 +83,6 @@ class RetrievalService:
         )
         self.ranker = ranker if ranker is not None else ReciprocalRankFusion()
         self.reranker = reranker
-        self.evidence_selector = (
-            evidence_selector
-            if evidence_selector is not None
-            else EvidenceSelector(
-                limit=candidate_limit,
-                token_budget=evidence_token_budget,
-            )
-        )
 
     @staticmethod
     def _validate_positive_token_budget(value: int) -> None:
@@ -198,7 +191,7 @@ class RetrievalService:
         filters: RetrievalFilters | None,
         started_at: float,
     ) -> RetrievalOutcome:
-        """Execute hybrid retrieval, reranking, and evidence selection."""
+        """Execute hybrid retrieval, reranking, and direct top-k selection."""
 
         semantic_results = self.semantic_repository.search(
             query_vector=embedding.vector,
@@ -312,13 +305,17 @@ class RetrievalService:
                     "Voyage reranking failed. Falling back to RRF results."
                 )
 
-        selection = self.evidence_selector.select(
-            query=query_text,
-            candidates=ranked_candidates,
-            limit=limit,
-        )
+        # Experiment mode: select the highest-ranked candidates directly.
+        # No coverage scoring, redundancy filtering, or retrieval-stage
+        # evidence token-budget filtering is applied.
+        selected_results = [
+            replace(result, final_selection_rank=selection_rank)
+            for selection_rank, result in enumerate(
+                ranked_candidates[:limit],
+                start=1,
+            )
+        ]
 
-        selected_results = selection.results
         selection_ranks = {
             result.chunk.chunk_id: result.final_selection_rank
             for result in selected_results
@@ -330,17 +327,25 @@ class RetrievalService:
                 score_record["chunk_id"]
             )
 
+        estimated_tokens = sum(
+            len(result.chunk.content.split())
+            for result in selected_results
+        )
+
         latency_ms = round((perf_counter() - started_at) * 1000)
 
         evidence_selection = {
+            "method": "ranked_top_k",
+            "ranking_stage": (
+                "voyage"
+                if reranking_status == "success"
+                else "rrf"
+            ),
             "limit": limit,
-            "estimated_tokens": selection.estimated_tokens,
+            "estimated_tokens": estimated_tokens,
             "token_budget": self.evidence_token_budget,
-            "query_terms": list(selection.query_terms),
-            "covered_query_terms": list(selection.covered_query_terms),
-            "duplicate_count": selection.duplicate_count,
-            "token_budget_skips": selection.token_budget_skips,
-            "limit_skips": selection.limit_skips,
+            "token_budget_enforced": False,
+            "selected_count": len(selected_results),
             "selected_chunk_ids": [
                 result.chunk.chunk_id for result in selected_results
             ],
@@ -364,18 +369,13 @@ class RetrievalService:
             semantic_candidate_limit=self.semantic_candidate_limit,
             keyword_candidate_limit=self.keyword_candidate_limit,
             evidence_token_budget=self.evidence_token_budget,
-            evidence_tokens_used=selection.estimated_tokens,
+            evidence_tokens_used=estimated_tokens,
             evidence_selection=evidence_selection,
         )
 
     def _validate_final_limit(self, limit: int) -> None:
         if limit > self.candidate_limit:
             raise ValueError("Final result limit cannot exceed the candidate limit.")
-
-        if limit > self.evidence_selector.limit:
-            raise ValueError(
-                "Final result limit cannot exceed the evidence selector limit."
-            )
 
     @classmethod
     def _validate_positive_limit(cls, value: int, label: str) -> None:

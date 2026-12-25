@@ -510,3 +510,34 @@ def test_voyage_failure_does_not_change_fused_candidates(
     ]
 
     assert outcome.reranking_status == "fallback"
+
+
+
+def test_direct_top_k_selection_does_not_apply_evidence_token_budget(
+    service,
+    repositories,
+):
+    _, _, ranker = repositories
+    candidates = make_reranking_candidates()
+    ranker.fuse.return_value = candidates
+
+    # Deliberately set a budget below the size of the selected evidence.
+    service.evidence_token_budget = 1
+
+    outcome = service.retrieve_detailed(
+        "City information",
+        limit=2,
+    )
+
+    assert [item.chunk.chunk_id for item in outcome.selected_results] == [1, 2]
+    assert [item.final_selection_rank for item in outcome.selected_results] == [
+        1,
+        2,
+    ]
+
+    assert outcome.evidence_tokens_used > service.evidence_token_budget
+    assert outcome.evidence_selection["method"] == "ranked_top_k"
+    assert outcome.evidence_selection["ranking_stage"] == "rrf"
+    assert outcome.evidence_selection["token_budget_enforced"] is False
+    assert outcome.evidence_selection["selected_count"] == 2
+    assert outcome.evidence_selection["selected_chunk_ids"] == [1, 2]

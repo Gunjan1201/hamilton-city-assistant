@@ -1,3 +1,4 @@
+
 import logging
 from dataclasses import dataclass
 from decimal import Decimal
@@ -53,8 +54,8 @@ class QueryPreprocessingResult(BaseModel):
         default_factory=list,
         max_length=2,
         description=(
-            "Up to two short alternative search queries that use useful "
-            "synonyms or terminology. Avoid redundant alternatives."
+            "Up to two alternative queries that improve retrieval coverage "
+            "without repeating the primary query."
         ),
     )
     categories: list[QueryCategory] = Field(
@@ -97,16 +98,23 @@ You prepare user questions for retrieval from official City of Hamilton
 information.
 
 Rules:
-- Preserve the user's actual intent.
-- Rewrite informal, unclear, or poorly phrased questions into a clear,
-  concise search query.
-- Do not answer the question.
-- Do not invent details, locations, dates, or circumstances.
-- Keep proper nouns and important terms.
-- Provide up to two genuinely useful alternative search queries.
-- Select up to three relevant categories from the allowed taxonomy.
-- Use an empty category list if no category is sufficiently relevant.
-- Do not force alternatives or categories when they add no value.
+1. Preserve the user's intent, important terms, and proper nouns.
+2. Rewrite the question clearly and concisely.
+3. Do not answer or invent information.
+4. Identify all distinct topics and requested comparisons.
+5. The rewritten query must preserve every original topic.
+6. Generate zero, one, or two alternative queries as needed.
+7. When distinct topics require separate retrieval, actively generate
+   multiple queries targeting those topics.
+8. Use alternatives to improve coverage of underrepresented topics,
+   not merely paraphrase the primary query.
+9. Do not omit any original topic from the overall query set.
+10. Single-topic questions should normally use one query.
+11. Use no more than three queries in total.
+12. Select up to three relevant categories from the supplied taxonomy.
+13. Do not force alternatives or categories when they add no value.
+
+Keep queries concise and specific.
 """
 
     def __init__(self, client, model: str) -> None:

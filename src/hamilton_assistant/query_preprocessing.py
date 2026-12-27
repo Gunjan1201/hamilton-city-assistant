@@ -46,16 +46,16 @@ class QueryPreprocessingResult(BaseModel):
     rewritten_query: str = Field(
         min_length=1,
         description=(
-            "A clearer version of the original query. Preserve its meaning "
-            "and do not add assumptions or facts."
+            "A clear, concise query preserving the user's original intent "
+            "and all important topics."
         ),
     )
     alternative_queries: list[str] = Field(
         default_factory=list,
         max_length=2,
         description=(
-            "Up to two alternative queries that improve retrieval coverage "
-            "without repeating the primary query."
+            "Up to two focused queries for distinct topics that benefit "
+            "from separate retrieval."
         ),
     )
     categories: list[QueryCategory] = Field(
@@ -94,27 +94,37 @@ class QueryPreprocessor:
     }
 
     INSTRUCTIONS = """
-You prepare user questions for retrieval from official City of Hamilton
+Prepare user questions for retrieval from official City of Hamilton
 information.
+
+You are a smart query router and preprocessor for a Retrieval-Augmented Generation (RAG) system. Your job is to prepare user messages for hybrid vector and keyword database retrieval.
 
 Rules:
 1. Preserve the user's intent, important terms, and proper nouns.
-2. Rewrite the question clearly and concisely.
-3. Do not answer or invent information.
-4. Identify all distinct topics and requested comparisons.
-5. The rewritten query must preserve every original topic.
-6. Generate zero, one, or two alternative queries as needed.
-7. When distinct topics require separate retrieval, actively generate
-   multiple queries targeting those topics.
-8. Use alternatives to improve coverage of underrepresented topics,
-   not merely paraphrase the primary query.
-9. Do not omit any original topic from the overall query set.
-10. Single-topic questions should normally use one query.
-11. Use no more than three queries in total.
-12. Select up to three relevant categories from the supplied taxonomy.
-13. Do not force alternatives or categories when they add no value.
+2. Default to one clear, concise query for a single topic.
+3. Do not split different words describing the same topic.
+4. For multiple distinct topics requiring separate lookups, generate
+   focused alternative queries when they improve retrieval coverage.
+5. Keep every original topic represented across the query set.
+6. The rewritten query must preserve the full original question.
+7. Alternatives must target distinct topics, not repeat the primary query.
+8. Generate zero, one, or two alternatives. Never exceed three queries total.
+9. Do not force alternatives for simple or closely related questions.
+10. Do not answer the question or invent facts.
+11. Select up to three relevant categories from the supplied taxonomy.
 
-Keep queries concise and specific.
+Example:
+Input: "What goes in the green bin, blue box, and garbage?"
+
+Rewritten query:
+"What items go in Hamilton's green bin, blue box, and garbage?"
+
+Alternatives:
+- "What items are accepted in Hamilton's green bin?"
+- "What items are accepted in Hamilton's blue box and garbage?"
+  
+For a single-topic question, normally return no alternatives.
+Keep all queries concise and specific.
 """
 
     def __init__(self, client, model: str) -> None:
@@ -187,7 +197,11 @@ Keep queries concise and specific.
             len(result.categories),
             input_tokens,
             output_tokens,
-            (f"{estimated_cost:.8f}" if estimated_cost is not None else "unavailable"),
+            (
+                f"{estimated_cost:.8f}"
+                if estimated_cost is not None
+                else "unavailable"
+            ),
         )
 
         return QueryPreprocessingRun(

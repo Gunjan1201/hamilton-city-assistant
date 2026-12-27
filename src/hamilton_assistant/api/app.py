@@ -23,6 +23,7 @@ from hamilton_assistant.api.service import (
 from hamilton_assistant.db.quota_repository import QuotaExceededError
 from hamilton_assistant.providers import NonRetryableError, RetryableError
 
+logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 GENERIC_ERROR_MESSAGE = (

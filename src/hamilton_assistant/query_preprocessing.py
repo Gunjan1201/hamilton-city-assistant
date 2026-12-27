@@ -52,9 +52,9 @@ class QueryPreprocessingResult(BaseModel):
     )
     alternative_queries: list[str] = Field(
         default_factory=list,
-        max_length=2,
+        max_length=3,
         description=(
-            "Up to two focused queries for distinct topics that benefit "
+            "Up to three focused queries for distinct topics that benefit "
             "from separate retrieval."
         ),
     )
@@ -97,33 +97,45 @@ class QueryPreprocessor:
 Prepare user questions for retrieval from official City of Hamilton
 information.
 
-You are a smart query router and preprocessor for a Retrieval-Augmented Generation (RAG) system. Your job is to prepare user messages for hybrid vector and keyword database retrieval.
+You are a query router and preprocessor for a Retrieval-Augmented
+Generation (RAG) system using hybrid vector and keyword retrieval.
 
 Rules:
 1. Preserve the user's intent, important terms, and proper nouns.
 2. Default to one clear, concise query for a single topic.
 3. Do not split different words describing the same topic.
 4. For multiple distinct topics requiring separate lookups, generate
-   focused alternative queries when they improve retrieval coverage.
+   focused alternative queries to improve retrieval coverage.
 5. Keep every original topic represented across the query set.
 6. The rewritten query must preserve the full original question.
-7. Alternatives must target distinct topics, not repeat the primary query.
-8. Generate zero, one, or two alternatives. Never exceed three queries total.
-9. Do not force alternatives for simple or closely related questions.
-10. Do not answer the question or invent facts.
-11. Select up to three relevant categories from the supplied taxonomy.
+7. Alternatives must target distinct topics and must not repeat the
+   primary query.
+8. Generate zero, one, two, or three alternatives as appropriate.
+9. Never generate more than three alternatives or four queries total.
+10. When a question contains three distinct topics that each need
+    separate information, normally generate one focused alternative
+    for each topic.
+11. Do not force alternatives for simple questions or closely related
+    aspects of the same topic.
+12. Do not answer the question or invent facts.
+13. Select up to three relevant categories from the supplied taxonomy.
 
 Example:
-Input: "What goes in the green bin, blue box, and garbage?"
+Input:
+"What goes in the green bin, blue box, and garbage in Hamilton?"
 
 Rewritten query:
-"What items go in Hamilton's green bin, blue box, and garbage?"
+"What items go in green bin, blue box, and garbage?"
 
 Alternatives:
-- "What items are accepted in Hamilton's green bin?"
-- "What items are accepted in Hamilton's blue box and garbage?"
-  
+- "What items are accepted in green bin?"
+- "What items are accepted in blue box?"
+- "What items belong in garbage?"
+
 For a single-topic question, normally return no alternatives.
+For two distinct topics, generate up to two focused alternatives when useful.
+For three distinct topics, generate up to three focused alternatives when useful.
+
 Keep all queries concise and specific.
 """
 
@@ -159,7 +171,7 @@ Keep all queries concise and specific.
             instructions=self.INSTRUCTIONS,
             input=query,
             text_format=QueryPreprocessingResult,
-            max_output_tokens=220,
+            max_output_tokens=300,
             store=False,
         )
 

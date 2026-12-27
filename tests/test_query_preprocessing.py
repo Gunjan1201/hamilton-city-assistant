@@ -57,7 +57,7 @@ def test_preprocess_returns_structured_result():
 
     call_kwargs = client.responses.parse.call_args.kwargs
     assert call_kwargs["model"] == "test-model"
-    assert call_kwargs["max_output_tokens"] == 220
+    assert call_kwargs["max_output_tokens"] == 300
     assert call_kwargs["store"] is False
     assert call_kwargs["text_format"] is QueryPreprocessingResult
 

@@ -628,12 +628,15 @@ def test_preprocessing_rewrites_retrieval_query_but_preserves_original_question(
     assert context_pipeline.prepare.call_args.kwargs["question"] == original_query
 
 
-def test_preprocessing_passes_alternative_queries_and_original_question():
-    original_query = "What goes in the green bin in Hamilton?"
-    rewritten_query = "Hamilton green bin accepted materials"
+def test_preprocessing_passes_three_alternative_queries_and_original_question():
+    original_query = (
+        "What goes in the green bin, blue box, and garbage in Hamilton?"
+    )
+    rewritten_query = "Hamilton waste sorting accepted materials"
     alternatives = [
-        "Hamilton food scraps and organics",
-        "Items accepted in Hamilton compost bins",
+        "Hamilton green bin accepted materials and food scraps",
+        "Hamilton blue box accepted recyclable materials",
+        "Hamilton garbage accepted items and prohibited materials",
     ]
 
     preprocessor = MagicMock()
@@ -662,7 +665,6 @@ def test_preprocessing_passes_alternative_queries_and_original_question():
     ]
 
     assert context_pipeline.prepare.call_args.kwargs["question"] == original_query
-
 
 def test_preprocessing_failure_falls_back_to_original_query():
     original_query = "Where can I find my garbage collection schedule?"

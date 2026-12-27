@@ -439,7 +439,7 @@ class ChatService:
                             seen_queries.add(normalized)
                             alternative_queries.append(alternative)
 
-                            if len(alternative_queries) == 2:
+                            if len(alternative_queries) == 3:
                                 break
 
             except Exception:

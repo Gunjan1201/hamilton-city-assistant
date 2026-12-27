@@ -22,6 +22,9 @@ from hamilton_assistant.context_pipeline import ContextPipeline
 from hamilton_assistant.db.conversation_repository import (
     ConversationRepository,
 )
+from hamilton_assistant.db.interaction_metrics_repository import (
+    InteractionMetricsRepository,
+)
 from hamilton_assistant.db.interaction_repository import (
     InteractionRepository,
 )
@@ -203,6 +206,7 @@ class ChatService:
         interaction_repository: InteractionRepository | None = None,
         retrieval_repository: RetrievalRepository | None = None,
         query_preprocessor: QueryPreprocessor | None = None,
+        interaction_metrics_repository: (InteractionMetricsRepository | None) = None,
     ):
         self.provider = provider
         self.context_pipeline = context_pipeline
@@ -217,12 +221,83 @@ class ChatService:
         self.interaction_repository = interaction_repository
         self.retrieval_repository = retrieval_repository
         self.query_preprocessor = query_preprocessor
+        self.interaction_metrics_repository = interaction_metrics_repository
 
         if daily_token_limit <= 0:
             raise ValueError("Daily token limit must be positive.")
 
         if retrieval_limit <= 0:
             raise ValueError("Retrieval limit must be positive.")
+
+    def _new_metrics_state(self) -> dict:
+        """Create an empty per-interaction metrics snapshot."""
+
+        return {
+            "answer_total_tokens": None,
+            "answer_cost_usd": None,
+            "answer_latency_ms": None,
+            "preprocessing_total_tokens": None,
+            "preprocessing_cost_usd": None,
+            "preprocessing_latency_ms": None,
+            "voyage_total_tokens": None,
+            "voyage_cost_usd": None,
+            "voyage_latency_ms": None,
+        }
+
+    def _persist_interaction_metrics(
+        self,
+        interaction_id: str,
+        metrics_state: dict,
+    ) -> None:
+        """Persist terminal metrics without affecting interaction finalization."""
+
+        if self.interaction_metrics_repository is None:
+            return
+
+        metrics = dict(metrics_state)
+
+        token_values = [
+            metrics["answer_total_tokens"],
+            metrics["preprocessing_total_tokens"],
+            metrics["voyage_total_tokens"],
+        ]
+
+        metrics["total_tokens"] = sum(
+            value for value in token_values if value is not None
+        )
+
+        cost_values = [
+            metrics["answer_cost_usd"],
+            metrics["preprocessing_cost_usd"],
+            metrics["voyage_cost_usd"],
+        ]
+
+        metrics["total_cost_usd"] = sum(
+            (Decimal(str(value)) for value in cost_values if value is not None),
+            Decimal(0),
+        )
+
+        latency_values = [
+            metrics["answer_latency_ms"],
+            metrics["preprocessing_latency_ms"],
+            metrics["voyage_latency_ms"],
+        ]
+
+        metrics["total_latency_ms"] = sum(
+            value for value in latency_values if value is not None
+        )
+
+        try:
+            self.interaction_metrics_repository.record_metrics(
+                interaction_id=interaction_id,
+                metrics=metrics,
+                tenant_id=self.tenant_id,
+            )
+        except Exception:
+            logger.exception(
+                "Failed to persist interaction metrics for interaction %s",
+                interaction_id,
+            )
 
     def _prepare_conversation(
         self,
@@ -293,20 +368,43 @@ class ChatService:
         interaction_id: str | None,
         status: str,
         callback_state: dict | None = None,
+        metrics_state: dict | None = None,
     ) -> None:
-        """Finalize an interaction using the usage captured for this request."""
+        """Finalize an interaction and persist its metrics snapshot."""
 
         if interaction_id is None or self.interaction_repository is None:
             return
 
         state = callback_state or {}
 
-        self.interaction_repository.finalize_interaction(
+        finalized = self.interaction_repository.finalize_interaction(
             interaction_id=interaction_id,
             status=status,
             input_tokens=state.get("input_tokens", 0),
             output_tokens=state.get("output_tokens", 0),
             tenant_id=self.tenant_id,
+        )
+
+        if not finalized or metrics_state is None:
+            return
+
+        input_tokens = state.get("input_tokens")
+        output_tokens = state.get("output_tokens")
+
+        if input_tokens is not None and output_tokens is not None:
+            metrics_state["answer_total_tokens"] = input_tokens + output_tokens
+
+        estimated_cost = state.get("estimated_cost_usd")
+        if estimated_cost is not None:
+            metrics_state["answer_cost_usd"] = estimated_cost
+
+        latency_ms = state.get("latency_ms")
+        if latency_ms is not None:
+            metrics_state["answer_latency_ms"] = round(latency_ms)
+
+        self._persist_interaction_metrics(
+            interaction_id,
+            metrics_state,
         )
 
     def _save_turn(
@@ -386,6 +484,7 @@ class ChatService:
         message: str,
         history: list[dict],
         interaction_id: str | None = None,
+        metrics_state: dict | None = None,
     ) -> tuple[object | None, list[dict[str, str]], bool]:
         """Retrieve structured evidence, assemble context, and prepare citations."""
 
@@ -396,18 +495,53 @@ class ChatService:
 
         if self.query_preprocessor is not None:
             try:
-                preprocessing_result = self.query_preprocessor.preprocess(message)
+                metrics_method = getattr(
+                    type(self.query_preprocessor),
+                    "preprocess_with_metrics",
+                    None,
+                )
+
+                if callable(metrics_method):
+                    preprocessing_run = self.query_preprocessor.preprocess_with_metrics(
+                        message
+                    )
+
+                    preprocessing_result = (
+                        preprocessing_run.result
+                        if preprocessing_run is not None
+                        else None
+                    )
+
+                    if preprocessing_run is not None and metrics_state is not None:
+                        input_tokens = preprocessing_run.input_tokens
+                        output_tokens = preprocessing_run.output_tokens
+
+                        if input_tokens is not None and output_tokens is not None:
+                            metrics_state["preprocessing_total_tokens"] = (
+                                input_tokens + output_tokens
+                            )
+
+                        if preprocessing_run.estimated_cost_usd is not None:
+                            metrics_state["preprocessing_cost_usd"] = (
+                                preprocessing_run.estimated_cost_usd
+                            )
+
+                        if preprocessing_run.latency_ms is not None:
+                            metrics_state["preprocessing_latency_ms"] = round(
+                                preprocessing_run.latency_ms
+                            )
+                else:
+                    # Preserve compatibility with preprocess-only implementations.
+                    preprocessing_result = self.query_preprocessor.preprocess(message)
 
                 if preprocessing_result is not None:
-                    if preprocessing_result is not None:
-                        logger.info(
-                            "Query preprocessing diagnostics: rewritten_query=%r alternatives=%r categories=%r",
-                            preprocessing_result.rewritten_query,
-                            preprocessing_result.alternative_queries,
-                            preprocessing_result.categories,
-                        )
+                    logger.info(
+                        "Query preprocessing diagnostics: rewritten_query=%r alternatives=%r categories=%r",
+                        preprocessing_result.rewritten_query,
+                        preprocessing_result.alternative_queries,
+                        preprocessing_result.categories,
+                    )
 
-                    rewritten_query = preprocessing_result.rewritten_query.strip()
                     rewritten_query = preprocessing_result.rewritten_query.strip()
 
                     if rewritten_query:
@@ -466,6 +600,33 @@ class ChatService:
                     retrieval_outcome.selected_results
                     or retrieval_outcome.fused_results
                 )
+
+                if metrics_state is not None:
+                    reranking_status = getattr(
+                        retrieval_outcome,
+                        "reranking_status",
+                        "disabled",
+                    )
+
+                    if reranking_status in {"success", "fallback"}:
+                        reranking_tokens = getattr(
+                            retrieval_outcome,
+                            "reranking_tokens",
+                            None,
+                        )
+                        reranking_latency = getattr(
+                            retrieval_outcome,
+                            "reranking_latency_ms",
+                            None,
+                        )
+
+                        if reranking_tokens is not None:
+                            metrics_state["voyage_total_tokens"] = reranking_tokens
+
+                        if reranking_latency is not None:
+                            metrics_state["voyage_latency_ms"] = round(
+                                reranking_latency
+                            )
             else:
                 retrieved_chunks = self.retrieval_service.retrieve(
                     retrieval_query,
@@ -568,6 +729,7 @@ class ChatService:
             "output_tokens": 0,
             "model": None,
             "latency_ms": None,
+            "estimated_cost_usd": None,
         }
 
         def record_usage(usage: ModelUsage) -> None:
@@ -580,6 +742,7 @@ class ChatService:
             state["output_tokens"] = usage.output_tokens
             state["model"] = usage.model
             state["latency_ms"] = usage.latency_ms
+            state["estimated_cost_usd"] = usage.estimated_cost_usd
 
             if request_id is None or self.quota_repository is None:
                 return
@@ -641,12 +804,14 @@ class ChatService:
 
         interaction_id = self._create_interaction(conversation_id)
         callback_state = None
+        metrics_state = self._new_metrics_state()
 
         try:
             context_result, citations, has_evidence = self._prepare_context(
                 message,
                 history,
                 interaction_id=interaction_id,
+                metrics_state=metrics_state,
             )
 
             if not has_evidence:
@@ -662,6 +827,7 @@ class ChatService:
                 self._finalize_interaction(
                     interaction_id,
                     "completed",
+                    metrics_state=metrics_state,
                 )
 
                 return {
@@ -702,6 +868,7 @@ class ChatService:
                 interaction_id,
                 "completed",
                 callback_state,
+                metrics_state,
             )
 
             return {
@@ -722,6 +889,7 @@ class ChatService:
                 interaction_id,
                 "failed",
                 callback_state,
+                metrics_state,
             )
             raise
 
@@ -739,6 +907,7 @@ class ChatService:
 
         interaction_id = self._create_interaction(conversation_id)
         finalization_state = {"done": False}
+        metrics_state = self._new_metrics_state()
 
         def finalize_once(
             status: str,
@@ -751,6 +920,7 @@ class ChatService:
                 interaction_id,
                 status,
                 callback_state,
+                metrics_state,
             )
             finalization_state["done"] = True
 
@@ -759,6 +929,7 @@ class ChatService:
                 message,
                 history,
                 interaction_id=interaction_id,
+                metrics_state=metrics_state,
             )
         except Exception:
             finalize_once("failed")
@@ -1023,6 +1194,7 @@ def create_chat_service() -> ChatService:
     quota_repository = QuotaRepository()
     interaction_repository = InteractionRepository()
     retrieval_repository = RetrievalRepository()
+    interaction_metrics_repository = InteractionMetricsRepository()
 
     return ChatService(
         provider=provider,
@@ -1035,4 +1207,5 @@ def create_chat_service() -> ChatService:
         interaction_repository=interaction_repository,
         retrieval_repository=retrieval_repository,
         query_preprocessor=query_preprocessor,
+        interaction_metrics_repository=interaction_metrics_repository,
     )

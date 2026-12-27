@@ -1,4 +1,3 @@
-
 import logging
 from dataclasses import dataclass
 from decimal import Decimal
@@ -209,11 +208,7 @@ Keep all queries concise and specific.
             len(result.categories),
             input_tokens,
             output_tokens,
-            (
-                f"{estimated_cost:.8f}"
-                if estimated_cost is not None
-                else "unavailable"
-            ),
+            (f"{estimated_cost:.8f}" if estimated_cost is not None else "unavailable"),
         )
 
         return QueryPreprocessingRun(

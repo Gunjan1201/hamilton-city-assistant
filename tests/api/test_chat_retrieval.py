@@ -629,9 +629,7 @@ def test_preprocessing_rewrites_retrieval_query_but_preserves_original_question(
 
 
 def test_preprocessing_passes_three_alternative_queries_and_original_question():
-    original_query = (
-        "What goes in the green bin, blue box, and garbage in Hamilton?"
-    )
+    original_query = "What goes in the green bin, blue box, and garbage in Hamilton?"
     rewritten_query = "Hamilton waste sorting accepted materials"
     alternatives = [
         "Hamilton green bin accepted materials and food scraps",
@@ -665,6 +663,7 @@ def test_preprocessing_passes_three_alternative_queries_and_original_question():
     ]
 
     assert context_pipeline.prepare.call_args.kwargs["question"] == original_query
+
 
 def test_preprocessing_failure_falls_back_to_original_query():
     original_query = "Where can I find my garbage collection schedule?"

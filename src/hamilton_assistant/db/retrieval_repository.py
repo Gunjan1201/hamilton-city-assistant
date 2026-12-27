@@ -82,6 +82,47 @@ class RetrievalRepository:
             source_title,
         )
 
+    @staticmethod
+    def _query_result_rows(
+        query_retrievals: list[dict],
+    ) -> list[tuple]:
+        """Build ordered per-query semantic and keyword chunk ID arrays."""
+
+        rows = []
+
+        for query in query_retrievals:
+            semantic_chunk_ids = [
+                result["chunk_id"] for result in query.get("semantic_results", [])
+            ]
+            keyword_chunk_ids = [
+                result["chunk_id"] for result in query.get("keyword_results", [])
+            ]
+
+            rows.append(
+                (
+                    query["query_index"],
+                    query["query_type"],
+                    semantic_chunk_ids,
+                    keyword_chunk_ids,
+                )
+            )
+
+        return rows
+
+    @staticmethod
+    def _reranked_chunk_ids(outcome: RetrievalOutcome) -> list[int]:
+        """Return the complete Voyage ranking, or an empty list if unavailable."""
+
+        if getattr(outcome, "reranking_status", "disabled") != "success":
+            return []
+
+        scores = getattr(outcome, "reranking_scores", [])
+
+        return [
+            record["chunk_id"]
+            for record in sorted(scores, key=lambda record: record["rank"])
+        ]
+
     def record_retrieval_run(
         self,
         interaction_id: str,
@@ -102,7 +143,6 @@ class RetrievalRepository:
         fused_results = outcome.fused_results
 
         reranking_status = getattr(outcome, "reranking_status", "disabled")
-
         selected_results = getattr(outcome, "selected_results", None)
 
         # Preserve compatibility with outcomes created before reranking.
@@ -208,7 +248,7 @@ class RetrievalRepository:
                     )
                 )
 
-        insert_sql = """
+        legacy_insert_sql = """
             INSERT INTO retrieval_results (
                 tenant_id,
                 retrieval_run_id,
@@ -222,6 +262,38 @@ class RetrievalRepository:
             )
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
         """
+
+        query_insert_sql = """
+            INSERT INTO query_retrieval_results (
+                tenant_id,
+                retrieval_run_id,
+                query_index,
+                query_type,
+                semantic_chunk_ids,
+                keyword_chunk_ids
+            )
+            VALUES (%s, %s, %s, %s, %s, %s)
+        """
+
+        run_results_insert_sql = """
+            INSERT INTO retrieval_run_results (
+                tenant_id,
+                retrieval_run_id,
+                fused_chunk_ids,
+                reranked_chunk_ids,
+                selected_chunk_ids,
+                context_chunk_ids,
+                dropped_chunk_ids
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """
+
+        query_retrievals = getattr(outcome, "query_retrievals", [])
+        query_rows = self._query_result_rows(query_retrievals)
+
+        fused_chunk_ids = [result.chunk.chunk_id for result in fused_results]
+        reranked_chunk_ids = self._reranked_chunk_ids(outcome)
+        selected_chunk_ids = [result.chunk.chunk_id for result in selected_results]
 
         with get_connection(tenant_id) as connection:
             run_row = connection.execute(
@@ -263,13 +335,38 @@ class RetrievalRepository:
 
             retrieval_run_id = run_row[0]
 
+            # Preserve the existing legacy stage-level records.
             if result_rows:
                 rows = [(tenant_id, retrieval_run_id, *row) for row in result_rows]
 
                 if hasattr(connection, "cursor"):
                     with connection.cursor() as cursor:
-                        cursor.executemany(insert_sql, rows)
+                        cursor.executemany(legacy_insert_sql, rows)
                 else:
-                    connection.executemany(insert_sql, rows)
+                    connection.executemany(legacy_insert_sql, rows)
+
+            # Persist one record for each executed query.
+            if query_rows:
+                rows = [(tenant_id, retrieval_run_id, *row) for row in query_rows]
+
+                if hasattr(connection, "cursor"):
+                    with connection.cursor() as cursor:
+                        cursor.executemany(query_insert_sql, rows)
+                else:
+                    connection.executemany(query_insert_sql, rows)
+
+            # Persist the complete ordered stage arrays for this run.
+            connection.execute(
+                run_results_insert_sql,
+                (
+                    tenant_id,
+                    retrieval_run_id,
+                    fused_chunk_ids,
+                    reranked_chunk_ids,
+                    selected_chunk_ids,
+                    included_chunk_ids,
+                    dropped_chunk_ids,
+                ),
+            )
 
         return str(retrieval_run_id)
